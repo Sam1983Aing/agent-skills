@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The hidden starting state goes on before the first paint. Added later, the copy that was already on screen
+     fades out first and then comes back. From a script, so the page still reads with JavaScript off. -->
+<script>document.documentElement.classList.add('letters', 'pending')</script>
+<title>Frozen Letters · Vanilla JavaScript · DOM and CSS masks</title>
+<meta name="description" content="A headline whose letters set out of a scatter, a band of light that crosses each line once they have set, and a paragraph that arrives one left-to-right pass per line.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300..600&family=Marcellus&display=swap">
+<style>
+/* ---------- Staging: the Chronos hero (Ember palette, Engraved type). Not part of the technique. ---------- */
+:root {
+  --base: #0a0605; --pool: #43261a; --ink: #f2e4d0; --muted: #a08d78; --accent: #e39a5c;
+  --f-display: "Marcellus", "Trajan Pro", Georgia, serif; --f-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --f-label: "DM Mono", ui-monospace, monospace;
+  --gutter: clamp(22px, 6vw, 96px);
+  --k: 1;   /* time scale for every duration and delay below (the Slow motion control sets 4) */
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--base) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--f-body); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+.backdrop { position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 46% 62% at 74% 46%, rgb(67 38 26 / .62), rgb(67 38 26 / .16) 55%, transparent 78%),
+              radial-gradient(ellipse 90% 60% at 30% 110%, rgb(40 22 14 / .7), transparent 70%) }
+.backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; filter: blur(.6px) }
+.backdrop::after { content: ""; position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") }
+main { position: relative; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; padding: 0 var(--gutter) }
+.hero { align-self: center; padding: 14vh 0 6vh; max-width: 720px }
+.eyebrow { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .24em; font-size: 11px; color: var(--muted); margin: 0 0 18px }
+.h { font-family: var(--f-display); font-weight: 400; font-size: calc(clamp(38px, 5.2vw, 84px) * .94); line-height: 1.02; letter-spacing: -.01em; margin: 0; color: var(--ink) }
+.h em { font-style: normal; color: var(--accent) }
+.lede { font-size: 15px; line-height: 1.65; color: var(--muted); max-width: 36ch; margin: 22px 0 0 }
+.proof { font-family: var(--f-display); font-style: italic; font-size: 15px; line-height: 1.5; color: var(--accent); max-width: 40ch; margin: 16px 0 0 }
+.cta { display: inline-flex; align-items: center; gap: 12px; margin-top: 30px; border-radius: 999px; font: 500 16px var(--f-body); letter-spacing: .02em;
+  padding: 16px 30px; color: var(--ink); text-decoration: none; border: 2px solid transparent;
+  background: linear-gradient(180deg, #2f2622, #15100d) padding-box,
+              linear-gradient(170deg, #fff4e8 0%, #b49a83 18%, #3a2d25 45%, #4a3b31 62%, #d8bc9f 84%, #fff1e2 100%) border-box;
+  box-shadow: inset 0 1px 0 rgb(255 240 225 / .14), 0 14px 34px rgb(0 0 0 / .5) }
+.cta svg { width: 15px; height: 15px; margin-right: -2px; overflow: visible }
+.cta:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { align-self: end; justify-self: end; width: min(100%, 380px); margin: 0 0 clamp(20px, 4vh, 40px); padding: 18px 20px 16px;
+  border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .72); backdrop-filter: blur(8px) }
+.kicker, .panel legend { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .16em; font-size: 10px; color: var(--muted) }
+.kicker { margin: 0 }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 24px; margin: 8px 0 8px; color: var(--ink) }
+.panel p.about { font-size: 13px; line-height: 1.55; color: var(--muted); margin: 0 0 14px }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px }
+.chip { font: 500 12px var(--f-body); letter-spacing: .02em; color: var(--ink); background: #1a120e; border: 1px solid rgb(227 154 92 / .28);
+  border-radius: 999px; padding: 7px 13px; cursor: pointer }
+.chip:hover { border-color: rgb(227 154 92 / .6) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--accent); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--base) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--f-body); color: var(--ink); border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 7px 13px }
+.seg input:checked + span { background: rgb(227 154 92 / .16); border-color: var(--accent) }
+.note { margin: 12px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); min-height: 3.1em }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+.pending .hero { opacity: 0 }
+@media (min-width: 1000px) { .panel { position: absolute; right: var(--gutter); bottom: 0 } main { grid-template-rows: 1fr } }
+@media (max-width: 999px) { .hero { padding: 12vh 0 5vh } .panel { justify-self: stretch; width: 100% } }
+
+/* ---------- 1. Frozen Letters: scattered and blurred, setting into words while the block is .is-in ---------- */
+.letters .w { display: inline-block; white-space: nowrap }
+.letters .ch { display: inline-block; transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; filter: blur(6px);
+  transition: transform calc(.6s * var(--k)) ease-in, opacity calc(.5s * var(--k)) ease-in, filter calc(.5s * var(--k)) ease-in }
+.letters .is-in .ch { transform: none; opacity: 1; filter: none;
+  transition: transform calc(1.6s * var(--k)) cubic-bezier(.16, 1, .3, 1) calc(var(--d) * var(--k)),
+              opacity calc(1.1s * var(--k)) ease calc(var(--d) * var(--k)), filter calc(1.3s * var(--k)) ease calc(var(--d) * var(--k)) }
+/* The rest of the copy follows the headline in. */
+.letters .hero > :is(.eyebrow, .lede, .proof, .cta) { opacity: 0; translate: 0 10px; transition: opacity calc(.5s * var(--k)) ease, translate calc(.5s * var(--k)) ease }
+.letters .is-in > :is(.eyebrow, .lede, .proof, .cta) { opacity: 1; translate: 0 0;
+  transition: opacity calc(.9s * var(--k)) ease calc(.7s * var(--k)), translate calc(1.1s * var(--k)) cubic-bezier(.16, 1, .3, 1) calc(.7s * var(--k)) }
+.letters .is-in > .cta { transition: opacity calc(.8s * var(--k)) ease calc(var(--cta) * var(--k)), translate calc(1s * var(--k)) cubic-bezier(.16, 1, .3, 1) calc(var(--cta) * var(--k)) }
+
+/* ---------- 2. Light Sweep: a glowing copy of each glyph, let through by one band as wide as the line ---------- */
+.letters .h[data-lit] .ch { position: relative }
+.letters .h[data-lit] .ch::after {
+  --iw: calc(3 * var(--lw) + 8em);
+  --park: calc(var(--lw) + 1.4em - var(--iw) / 2 - var(--bx) + .3em);   /* the band waiting just past the line's end */
+  content: attr(data-c); position: absolute; inset: -.3em; padding: .3em; pointer-events: none;
+  color: #fff9f1; -webkit-text-fill-color: #fff9f1;
+  text-shadow: 0 0 .06em rgb(255 244 228 / .9), 0 0 .22em rgb(255 226 190 / .55), 0 0 .5em rgb(255 200 150 / .28);
+  -webkit-mask-image: linear-gradient(104deg, transparent calc(50% - 1.1em), rgb(0 0 0 / .35) calc(50% - .45em), #000 calc(50% - .1em), #000 calc(50% + .1em), rgb(0 0 0 / .35) calc(50% + .45em), transparent calc(50% + 1.1em));
+          mask-image: linear-gradient(104deg, transparent calc(50% - 1.1em), rgb(0 0 0 / .35) calc(50% - .45em), #000 calc(50% - .1em), #000 calc(50% + .1em), rgb(0 0 0 / .35) calc(50% + .45em), transparent calc(50% + 1.1em));
+  -webkit-mask-size: var(--iw) 100%; mask-size: var(--iw) 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: var(--park) 0; mask-position: var(--park) 0;
+}
+/* Once the letters have set (2.15 s), line after line (0.34 s apart). Then every 14 s while the copy is up. */
+.letters .is-in > .h[data-lit] .ch::after { animation: h-sweep calc(14s * var(--k)) calc((2.15s + var(--ln) * .34s) * var(--k)) infinite both }
+@keyframes h-sweep {
+  0% { -webkit-mask-position: calc(-1.4em - var(--iw) / 2 - var(--bx) + .3em) 0; mask-position: calc(-1.4em - var(--iw) / 2 - var(--bx) + .3em) 0;
+    animation-timing-function: cubic-bezier(.5, .05, .3, 1) }
+  13%, 100% { -webkit-mask-position: var(--park) 0; mask-position: var(--park) 0 }
+}
+
+/* ---------- 3. Dust, line by line: the paragraph stays put, its words and letters carry the reveal ---------- */
+.letters .hero > .is-dusted.is-dusted { opacity: 1; translate: none; transition: none }
+.dust .dw { display: inline-block; white-space: nowrap; translate: 0 .32em; transition: translate calc(.5s * var(--k)) cubic-bezier(.5, 0, .9, .4) calc(var(--do, 0s) * var(--k)) }
+.dust .dc { opacity: 0; filter: blur(1.4px); transition: opacity calc(.35s * var(--k)) ease calc(var(--do, 0s) * var(--k)), filter calc(.35s * var(--k)) ease calc(var(--do, 0s) * var(--k)) }
+/* In: each line as one soft pass from left to right, the letters out of a faint blur, the words rising a third of an em. */
+.dust-in .dust .dw { translate: 0 0; transition: translate calc(.9s * var(--k)) cubic-bezier(.2, .8, .2, 1) calc(var(--wl, 0s) * var(--k)) }
+.dust-in .dust .dc { opacity: 1; filter: none; transition: opacity calc(.75s * var(--k)) ease calc(var(--dl, 0s) * var(--k)), filter calc(.6s * var(--k)) ease calc(var(--dl, 0s) * var(--k)) }
+/* The first try (Chronos c02), kept to show what it fixed: every letter at its own random moment, a warm tint,
+   words drifting sideways. Up close it shimmers, and under a headline that is already the show it reads as noise. */
+.scatter .dust .dw { translate: var(--dx) var(--dy); transition: translate calc(.8s * var(--k)) cubic-bezier(.5, 0, .9, .4) calc(var(--do, 0s) * var(--k)) }
+.scatter .dust .dc { filter: blur(3.5px); color: color-mix(in srgb, var(--accent) 55%, #fff3e2);
+  transition: opacity calc(.55s * var(--k)) ease calc(var(--do, 0s) * var(--k)), filter calc(.6s * var(--k)) ease calc(var(--do, 0s) * var(--k)), color calc(.6s * var(--k)) ease }
+.scatter .dust-in .dust .dw { translate: 0 0; transition: translate calc(2.2s * var(--k)) cubic-bezier(.16, 1, .3, 1) calc(var(--wl, 0s) * var(--k)) }
+.scatter .dust-in .dust .dc { opacity: 1; filter: none; color: inherit;
+  transition: opacity calc(1.6s * var(--k)) ease calc(var(--dl, 0s) * var(--k)), filter calc(1.8s * var(--k)) ease calc(var(--dl, 0s) * var(--k)), color calc(2.4s * var(--k)) ease calc((var(--dl, 0s) + .3s) * var(--k)) }
+
+/* X-ray: the boxes the technique moves. Every outline is one element. */
+.xray .ch, .xray .dw { outline: 1px solid rgb(227 154 92 / .5); outline-offset: 0 }
+.xray .dust .dc { box-shadow: inset 0 -1px 0 rgb(227 154 92 / .35) }
+
+@media (prefers-reduced-motion: reduce) {
+  .letters .ch, .letters .hero > * { transform: none !important; opacity: 1 !important; filter: none !important; translate: none !important; transition: none !important }
+  .letters .is-in > .h[data-lit] .ch::after { animation: none; display: none }
+  .dust .dw, .dust .dc { translate: none !important; opacity: 1 !important; filter: none !important; color: inherit !important; transition: none !important }
+}
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#7a4f36" stroke-width="1.1" stroke-linecap="round">
+    <path d="M760 -20C820 160 790 300 905 410S1010 640 1160 920" opacity=".55"/>
+    <path d="M905 410C960 380 1040 400 1130 350S1300 260 1460 300" opacity=".35"/>
+    <path d="M1180 -10C1150 120 1220 220 1200 340S1260 560 1240 700" opacity=".3"/>
+    <path d="M520 920C600 820 690 790 760 700S880 600 905 410" opacity=".25"/>
+    <path d="M1020 620C1080 650 1150 640 1210 700S1330 820 1400 840" opacity=".3"/>
+  </svg>
+</div>
+<main>
+  <section class="hero" aria-label="Introduction">
+    <p class="eyebrow">Calibre C.01 · Frozen in time</p>
+    <h1 class="h">The second<br> <em>stands still.</em></h1>
+    <p class="lede">A hand-wound skeleton watch, caught at the instant it came apart. Every part holds its place, and the heart inside keeps beating.</p>
+    <p class="proof">Hand-wound · 21 jewels · 44 mm</p>
+    <a class="cta" href="#top">Reserve
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="rgb(242 228 208 / .4)" stroke-width=".85"/><path d="M8 1.6V3M14.4 8H13M8 14.4V13M1.6 8H3" stroke="rgb(242 228 208 / .46)" stroke-width=".85" stroke-linecap="round"/><path d="M8 8.8V3.6" stroke="#e39a5c" stroke-width="1.15" stroke-linecap="round"/><circle cx="8" cy="8" r="1.1" fill="#e39a5c"/></svg>
+    </a>
+  </section>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="kicker">Vanilla JavaScript · DOM and CSS · CSS masks</p>
+    <h2>Frozen Letters</h2>
+    <p class="about">Every letter is its own element, but its timing and its light come from where it sits in the line, read from layout. One band of light crosses all of them as if the line were one piece, and each line of the paragraph arrives as one pass from left to right. No canvas, WebGL or GSAP.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend>Paragraph</legend>
+        <label class="seg"><input type="radio" name="mode" value="line" checked><span>Line pass</span></label>
+        <label class="seg"><input type="radio" name="mode" value="scatter"><span>Scattered</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const hero = document.querySelector('.hero')
+  const head = hero.querySelector('.h')
+  const paras = [...hero.querySelectorAll(':scope > .lede, :scope > .proof')]
+  const note = document.getElementById('note')
+
+  // Seeded random (a linear congruential generator), so the scatter is the same on every visit.
+  const seeded = s => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296)
+
+  /* ---------- 1. Frozen Letters ---------- */
+  const rndL = seeded(3)
+  function letter(ch) {
+    const s = document.createElement('span'); s.className = 'ch'; s.textContent = ch
+    s.style.setProperty('--x', `${((rndL() * 2 - 1) * 140).toFixed(0)}px`)
+    s.style.setProperty('--y', `${((rndL() * 2 - 1) * 90).toFixed(0)}px`)
+    s.style.setProperty('--r', `${((rndL() * 2 - 1) * 38).toFixed(0)}deg`)
+    s.style.setProperty('--d', `${(rndL() * .5).toFixed(2)}s`)
+    return s
+  }
+  // Split the text into letters, words kept whole so lines still break between them. Elements inside (em, br) stay.
+  // Screen readers get one hidden plain copy, never the letters one by one.
+  function splitLetters(el) {
+    const walk = node => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment()
+        for (const part of node.textContent.split(/(\s+)/)) {
+          if (!part) continue
+          if (/^\s+$/.test(part)) { frag.append(part); continue }
+          const w = document.createElement('span'); w.className = 'w'; w.setAttribute('aria-hidden', 'true')
+          for (const ch of part) w.append(letter(ch))
+          frag.append(w)
+        }
+        node.parentNode.replaceChild(frag, node)
+      } else if (node instanceof HTMLElement && !node.matches('.w, .ch, .sr')) [...node.childNodes].forEach(walk)
+    }
+    const plain = el.textContent.replace(/\s+/g, ' ').trim()
+    ;[...el.childNodes].forEach(walk)
+    const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = plain
+    el.prepend(sr)
+  }
+
+  /* ---------- 2. Light Sweep ---------- */
+  // Each letter's mask is a window onto one band as wide as its line. The offsets come from offsetLeft and offsetTop,
+  // which ignore transforms, so this can be measured while the letters are still scattered.
+  const layoutKey = el => `${innerWidth}x${innerHeight}|${el.textContent.length}`
+  function layLight(h) {
+    const key = layoutKey(h)
+    if (h.dataset.lit === key) return
+    const rows = []
+    let top = -Infinity
+    const at = [...h.querySelectorAll('.ch')].map(c => {
+      const t = c.offsetTop, x = c.offsetLeft
+      if (t > top + c.offsetHeight / 2) { rows.push({ l: Infinity, r: -Infinity }); top = t }
+      const row = rows[rows.length - 1]
+      row.l = Math.min(row.l, x); row.r = Math.max(row.r, x + c.offsetWidth)
+      return { c, x, n: rows.length - 1 }
+    })
+    for (const { c, x, n } of at) {
+      c.dataset.c = c.textContent   // the glyph the light's copy draws
+      c.style.setProperty('--bx', `${(x - rows[n].l).toFixed(0)}px`)
+      c.style.setProperty('--lw', `${(rows[n].r - rows[n].l).toFixed(0)}px`)
+      c.style.setProperty('--ln', String(n))
+    }
+    h.dataset.lit = key
+  }
+
+  /* ---------- 3. Dust, line by line ---------- */
+  // line: seconds between lines. sweep: seconds for the pass to cross a line. jitter: a little unevenness per letter.
+  // out: spread of the exit. start: when the first line starts (the headline is mostly set). gap: between paragraphs.
+  // cta: when the button follows. SCATTER is the first try, for the comparison.
+  const MODES = {
+    line:    { line: .16, sweep: .42, jitter: .07, out: .25, start: .75, gap: .12, cta: 1.8 },
+    scatter: { line: .26, spread: .8, word: .3, out: .35, start: .85, gap: .25, cta: 2.3 },
+  }
+  let mode = 'line'
+  const rndD = seeded(7)
+  function splitDust(el) {
+    const plain = el.textContent.replace(/\s+/g, ' ').trim()
+    const vis = document.createElement('span'); vis.className = 'dust'; vis.setAttribute('aria-hidden', 'true')
+    for (const part of plain.split(/(\s+)/)) {
+      if (!part) continue
+      if (/^\s+$/.test(part)) { vis.append(' '); continue }
+      const w = document.createElement('span'); w.className = 'dw'
+      w.dataset.r = rndD().toFixed(3)
+      w.style.setProperty('--dx', `${((rndD() * 2 - 1) * 5).toFixed(1)}px`)
+      w.style.setProperty('--dy', `${(-2 - rndD() * 5).toFixed(1)}px`)
+      for (const ch of part) {
+        const c = document.createElement('span'); c.className = 'dc'; c.textContent = ch
+        c.dataset.r = rndD().toFixed(3); c.dataset.o = rndD().toFixed(3)
+        w.append(c)
+      }
+      vis.append(w)
+    }
+    const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = plain
+    el.replaceChildren(vis, sr)
+    el.classList.add('is-dusted')
+  }
+  // Which line each word sits on and where along it, from layout. Each letter's moment is its line's start plus its
+  // place along the line. Returns the number of lines.
+  function layDust(el, start) {
+    const m = MODES[mode]
+    const key = `${layoutKey(el)}|${start}|${mode}`
+    if (el.dataset.dust === key) return Number(el.dataset.lines)
+    const lines = []
+    let top = -Infinity
+    for (const w of el.querySelectorAll('.dw')) {
+      const t = w.offsetTop
+      if (t > top + w.offsetHeight / 2) { lines.push([]); top = t }
+      lines[lines.length - 1].push({ w, x: w.offsetLeft })
+    }
+    lines.forEach((row, n) => {
+      const l = row[0].x, last = row[row.length - 1], span = Math.max(1, last.x + last.w.offsetWidth - l)
+      const at = start + n * m.line
+      for (const { w, x } of row) {
+        const cs = w.querySelectorAll('.dc')
+        if (mode === 'line') {
+          w.style.setProperty('--wl', `${(at + (x - l) / span * m.sweep).toFixed(2)}s`)
+          let cx = x
+          for (const c of cs) {
+            c.style.setProperty('--dl', `${(at + (cx - l) / span * m.sweep + Number(c.dataset.r) * m.jitter).toFixed(2)}s`)
+            cx += c.offsetWidth
+          }
+        } else {
+          w.style.setProperty('--wl', `${(at + Number(w.dataset.r) * m.word).toFixed(2)}s`)
+          for (const c of cs) c.style.setProperty('--dl', `${(at + Number(c.dataset.r) * m.spread).toFixed(2)}s`)
+        }
+        for (const c of cs) c.style.setProperty('--do', `${(Number(c.dataset.o) * m.out).toFixed(2)}s`)
+      }
+    })
+    el.dataset.dust = key
+    el.dataset.lines = String(lines.length)
+    return lines.length
+  }
+
+  /* ---------- The block: measure, then let it in ---------- */
+  function layBlock() {
+    layLight(head)
+    const m = MODES[mode]
+    let t = m.start
+    for (const p of paras) t += layDust(p, t) * m.line + m.gap
+    hero.style.setProperty('--cta', `${m.cta}s`)
+  }
+  function show(on) {
+    if (on) layBlock()   // where each line falls, measured before the copy comes in
+    hero.classList.toggle('is-in', on)
+    paras.forEach(p => p.classList.toggle('dust-in', on))
+  }
+  let timer = 0
+  function replay() {
+    clearTimeout(timer)
+    show(false)
+    timer = setTimeout(() => show(true), 900 * Number(getComputedStyle(root).getPropertyValue('--k') || 1))
+  }
+
+  /* ---------- Controls ---------- */
+  const NOTES = {
+    line: 'Line pass: each letter waits for its place along the line. 0.42 s to cross a line, lines 0.16 s apart, 0.07 s of unevenness.',
+    scatter: 'Scattered: each letter picks its own random moment inside 0.8 s, with a warm tint and a sideways drift. Up close it shimmers and reads as noise.',
+  }
+  const setMode = v => { mode = v; root.classList.toggle('scatter', v === 'scatter'); note.textContent = NOTES[v] }
+  const setSlow = on => { root.style.setProperty('--k', on ? '4' : '1'); slowBtn.setAttribute('aria-pressed', String(on)) }
+  const setXray = on => { root.classList.toggle('xray', on); xrayBtn.setAttribute('aria-pressed', String(on)) }
+  const slowBtn = document.getElementById('slow'), xrayBtn = document.getElementById('xray')
+  document.getElementById('replay').addEventListener('click', replay)
+  slowBtn.addEventListener('click', () => { setSlow(slowBtn.getAttribute('aria-pressed') !== 'true'); replay() })
+  xrayBtn.addEventListener('click', () => setXray(xrayBtn.getAttribute('aria-pressed') !== 'true'))
+  document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { setMode(r.value); replay() }))
+  // Presets for links and recordings: ?mode=scatter&slow=1&xray=1
+  const q = new URLSearchParams(location.search)
+  if (q.get('mode') === 'scatter') { setMode('scatter'); document.querySelector('input[value=scatter]').checked = true } else setMode('line')
+  if (q.get('slow') === '1') setSlow(true)
+  if (q.get('xray') === '1') setXray(true)
+
+  // A new width breaks lines elsewhere: lay again whatever is up now.
+  let rt = 0
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (hero.classList.contains('is-in')) layBlock() }, 160) })
+
+  /* ---------- Start: measure only once the webfonts are in, or every offset is the fallback font's ---------- */
+  const fonts = Promise.all(['400 1em Marcellus', '400 1em Manrope', '400 1em "DM Mono"'].map(f => document.fonts.load(f))).then(() => document.fonts.ready)
+  // Fonts that miss the 2.5 s wait: measure again when they land.
+  fonts.then(() => { if (hero.classList.contains('is-in')) { delete head.dataset.lit; paras.forEach(p => delete p.dataset.dust); layBlock() } }).catch(() => {})
+  Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
+    splitLetters(head)
+    paras.forEach(splitDust)
+    root.classList.remove('pending')
+    void hero.offsetWidth   // the scattered state has to be on screen for one frame, or nothing transitions
+    requestAnimationFrame(() => requestAnimationFrame(() => { show(true); window.__frozen = { show, replay, layBlock, ready: performance.now() } }))
+  })
+})()
+</script>
+</body>
+</html>

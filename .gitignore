@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+# Teaching notes and working files for Sam's videos stay on this Mac.
+teach/
+*-workspace/

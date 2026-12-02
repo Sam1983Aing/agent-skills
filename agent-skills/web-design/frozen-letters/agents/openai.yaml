@@ -1,0 +1,4 @@
+interface:
+  display_name: "Frozen Letters"
+  short_description: "Letters that set, a light sweep, copy line by line"
+  default_prompt: "Use $frozen-letters to give this hero headline and the copy under it the Frozen Letters entrance."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "__TITLE__"
+  short_description: "Between 25 and 64 characters on what it makes"
+  default_prompt: "Use $__NAME__ to <one clear outcome>."
