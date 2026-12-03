@@ -12,7 +12,7 @@ Each folder is named after the part of the page its skills change, the word you'
 | Folder | What goes in it | Skills |
 | --- | --- | --- |
 | [text](agent-skills/text/) | Headlines, copy and type in motion | 1 |
-| [3d](agent-skills/3d/) | The 3D scene: light, camera moves, materials, transitions between products | 6 |
+| [3d](agent-skills/3d/) | The 3D scene: light, camera moves, materials, transitions between products | 7 |
 | [scroll](agent-skills/scroll/) | How the page moves under the scroll: rests, pace, pinned passages | 1 |
 | [ui](agent-skills/ui/) | Buttons, icons, cursors, the small things you hover | 2 |
 | [sound](agent-skills/sound/) | Sound that follows the page, off until the visitor turns it on | 1 |
@@ -33,6 +33,7 @@ Each folder is named after the part of the page its skills change, the word you'
 | <img src="agent-skills/3d/frozen-burst/demo/preview.jpg" width="240" alt="Frozen Burst demo"> | **[Frozen Burst](agent-skills/3d/frozen-burst/SKILL.md)**<br>[demo](agent-skills/3d/frozen-burst/demo/index.html) · [source](agent-skills/3d/frozen-burst/SOURCE.md) | Chronos · Frozen in Time | Turn a change of scene into one continuous object. |
 | <img src="agent-skills/3d/light-pass/demo/preview.jpg" width="240" alt="Light Pass demo"> | **[Light Pass](agent-skills/3d/light-pass/SKILL.md)**<br>[demo](agent-skills/3d/light-pass/demo/index.html) · [source](agent-skills/3d/light-pass/SOURCE.md) | Chronos · Frozen in Time | When the visitor stops scrolling or dragging and the moment holds still, a tall thin bar of light runs across whatever the camera is looking at, so its reflection travels over polished metal, glass or lacquer. |
 | <img src="agent-skills/3d/procedural-watch/demo/preview.jpg" width="240" alt="Procedural Watch demo"> | **[Procedural Watch](agent-skills/3d/procedural-watch/SKILL.md)**<br>[demo](agent-skills/3d/procedural-watch/demo/index.html) · [source](agent-skills/3d/procedural-watch/SOURCE.md) | Chronos · Frozen in Time | Build a believable luxury watch entirely in code with Three.js, no model file and no photograph. |
+| <img src="agent-skills/3d/pull-cord-lamp/demo/preview.jpg" width="240" alt="Pull-Cord Lamp demo"> | **[Pull-Cord Lamp](agent-skills/3d/pull-cord-lamp/SKILL.md)**<br>[demo](agent-skills/3d/pull-cord-lamp/demo/index.html) · [source](agent-skills/3d/pull-cord-lamp/SOURCE.md) | Atelier Lux | A pendant lamp hero in Three.js that you switch by pulling its brass ball chain. |
 | <img src="agent-skills/3d/light-blades/demo/preview.jpg" width="240" alt="Scroll-Reactive Light Blades demo"> | **[Scroll-Reactive Light Blades](agent-skills/3d/light-blades/SKILL.md)**<br>[demo](agent-skills/3d/light-blades/demo/index.html) · [source](agent-skills/3d/light-blades/SOURCE.md) | Chronos · Frozen in Time | Make tall blades of light in a 3D scene answer the scroll. |
 
 ## Scroll

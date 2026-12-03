@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pull-Cord Lamp"
+  short_description: "Pull a brass chain to switch a swinging lamp over 3D type"
+  default_prompt: "Use $pull-cord-lamp to make a hero where pulling a chain switches a swinging lamp that lights 3D type and the dust in the room."
