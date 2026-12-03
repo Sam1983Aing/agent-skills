@@ -13,6 +13,16 @@ Extract a skill from <project folder>: the <technique>. Follow EXTRACT.md in my 
 | Test | Watch the with and without clips | Run a fresh agent on a new page with and without the skill |
 | Ship | Say yes to the push | Commit the one folder, push, install it |
 
+## 0. Or harvest a finished page
+
+When the ask is "what in this page could become skills", read the page's `teach/journal.md` and `teach/decisions.md` first (they name every technique and who decided it), then the headers of its modules, then Meng's list for overlaps. Keep a candidate only if it passes three tests:
+
+- it is one mechanism that would work on another page
+- Sam approved it on the page
+- Meng's repo doesn't already cover it
+
+Put the candidates on the project's review page, one card each with a clip from the page, "Make this a skill" and "Skip this one", and a short list of what was left off and why. Build only the ones Sam picks, then run steps 1 to 7 for each. Chronos went this way on 2 December 2026 (rounds 20 and 21): ten candidates, all picked, plus the watch.
+
 ## 1. Pick one technique
 
 - [ ] Something you approved on a real page, ideally the moment you said it was right.
@@ -22,7 +32,7 @@ Extract a skill from <project folder>: the <technique>. Follow EXTRACT.md in my 
 
 ## 2. Find where it lives
 
-- [ ] The code, and a git tag on the version you approved (`git tag <name>` in that project if it has none).
+- [ ] The code, and a git tag on the version you approved. Never edit the source project: read the code at the tag (`git show <tag>:<path>`) and copy what the skill needs into this repo. If the project has no tag on that version, tag it, but ask Sam first when the project is frozen or belongs to someone else.
 - [ ] The journal entries (`teach/journal.md`), your words from the review page, the before and after.
 - [ ] Search this repo and Meng's (`~/.claude/skill-repos/MengTo-Skills`) for a skill that already does it. If one does, extend it or say in the opening lines when to use which.
 
@@ -72,6 +82,8 @@ When a skill touches two parts, it goes where someone would look for it first (a
 ## 7. Ship it
 
 - [ ] `node scripts/gallery.mjs` lists it in `README.md` and in its folder's README (title from `agents/openai.yaml`, page from `SOURCE.md`, line from the first sentence of the description).
-- [ ] Commit only the new skill folder and the README changes, push.
-- [ ] Install it for Claude Code: `ln -s "$PWD/agent-skills/<category>/<skill-name>" ~/.claude/skills/<skill-name>`.
-- [ ] One line in the source project's `teach/journal.md`: which skill it became and where.
+- [ ] Put it on the project's review page: a clip of the demo, a link to the skill, "Approve this" and "Needs more work". Sam approves there, not in the chat.
+- [ ] Commit only the new skill folder and the README changes. Push when Sam has said yes (asking to add it to his repo counts as yes).
+- [ ] Install it for Claude Code, only when Sam says so: `ln -s "$PWD/agent-skills/<category>/<skill-name>" ~/.claude/skills/<skill-name>`.
+- [ ] One line in the source project's `teach/journal.md`: which skill it became and where. If that project is frozen, leave the line in a hand-over note instead and say where.
+- [ ] Log the round in this repo's `teach/` (journal, session log, decisions). It stays out of git.
