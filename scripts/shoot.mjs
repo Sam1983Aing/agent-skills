@@ -22,7 +22,13 @@ const dir = resolve(args[0] || '.')
 const phone = args.includes('--phone')
 const [W, H] = String(opt('size', phone ? '390x844' : opt('clip') ? '1440x900' : '1280x720')).split('x').map(Number)
 const url = pathToFileURL(opt('html') ? resolve(String(opt('html'))) : join(dir, 'demo', 'index.html')).href + (opt('query', '') || '')
-const started = '(window.__demo || window.__frozen) ? (window.__demo || window.__frozen).ready : (document.readyState === "complete" ? 0 : null)'
+const started = '(window.__demo || window.__frozen) ? (window.__demo || window.__frozen).ready : null'
+// A 3D demo may set its hook only after an await (the watch takes seconds to build), so wait for it, and count from
+// page load only when no hook shows up at all.
+async function waitStart() {
+  try { await page.until(`(${started}) != null`, 'demo start', 30000) }
+  catch { await page.js('window.__demo = window.__demo || { ready: 0 }') }
+}
 
 const page = await openChrome({ timeout: 600000 })
 try {
@@ -30,7 +36,7 @@ try {
   const clip = opt('clip')
   if (!clip) {
     await page.goto(url)
-    await page.until(`(${started}) !== null`, 'demo start')
+    await waitStart()
     const at = Number(opt('at', 3))
     const now = await page.js(`(performance.now() - (${started})) / 1000`)
     if (at > now) await wait((at - now) * 1000)
@@ -42,7 +48,7 @@ try {
     await page.send('Animation.enable')
     await page.send('Animation.setPlaybackRate', { playbackRate: rate })
     await page.goto(url)
-    await page.until(`(${started}) !== null`, 'demo start')
+    await waitStart()
     const t0 = Date.now(), frames = []
     for (;;) {
       const t = (Date.now() - t0) / 1000 * rate

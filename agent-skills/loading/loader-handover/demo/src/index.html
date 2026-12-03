@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loader Handover · pictures of the watch, then the live watch in the dark</title>
+<meta name="description" content="A loader made of pictures of the page's own 3D watch, rendered from the opening camera. The live watch takes over in the dark while the hands still spin, the hands land on 10:08:37, the light spreads from them and the camera pulls back in one image.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300..600&family=Marcellus&display=swap">
+<style>
+/* ---------- Staging: the Chronos page (Ember palette, Engraved type). Not part of the technique. ---------- */
+:root {
+  --base: #0a0605; --pool: #43261a; --ink: #f2e4d0; --muted: #a08d78; --accent: #e39a5c;
+  --f-display: "Marcellus", "Trajan Pro", Georgia, serif; --f-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --f-label: "DM Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 5vw, 80px);
+  /* The page's pool of ember light behind the watch (stage.js POOL), and the same pool at the loader's brightness. */
+  --poolx: 50%; --pooly: 50%;
+  --pool-bg: radial-gradient(ellipse 46% 62% at var(--poolx) var(--pooly), #43261a 0%, color-mix(in srgb, #43261a 35%, #0a0605) 45%, transparent 78%), #0a0605;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--base) }
+body { min-height: 100svh; color: var(--ink); font-family: var(--f-body); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: var(--pool-bg) }
+.grain { position: fixed; inset: 0; z-index: 12; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") }
+main { position: relative; z-index: 20; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+  width: min(100%, calc(410px + 2 * var(--gutter))); padding: clamp(40px, 9vh, 96px) var(--gutter) clamp(16px, 3vh, 32px); pointer-events: none }
+main > * { pointer-events: auto }
+.hero { max-width: 410px; opacity: var(--copy, 1) }
+.eyebrow { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .24em; font-size: 11px; color: var(--muted); margin: 0 0 18px }
+.h { font-family: var(--f-display); font-weight: 400; font-size: calc(clamp(34px, 4.4vw, 70px) * .94); line-height: 1.02; letter-spacing: -.01em; margin: 0; color: var(--ink); text-wrap: balance }
+.h em { font-style: normal; color: var(--accent) }
+.lede { font-size: 15px; line-height: 1.65; color: var(--muted); max-width: 36ch; margin: 22px 0 0 }
+.proof { font-family: var(--f-display); font-style: italic; font-size: 15px; line-height: 1.5; color: var(--accent); margin: 16px 0 0 }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { width: 100%; padding: 15px 17px 13px;
+  border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.kicker, .panel legend, .stats { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .14em; font-size: 10px; color: var(--muted) }
+.kicker { margin: 0 }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 23px; margin: 7px 0 6px; color: var(--ink) }
+.panel p.about { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0 0 11px }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; min-width: 64px }
+.chip { font: 500 12px var(--f-body); letter-spacing: .02em; color: var(--ink); background: #1a120e; border: 1px solid rgb(227 154 92 / .28);
+  border-radius: 999px; padding: 7px 13px; cursor: pointer }
+.chip:hover { border-color: rgb(227 154 92 / .6) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--accent); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--base) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--f-body); color: var(--ink); border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 6px 11px }
+.seg input:checked + span { background: rgb(227 154 92 / .16); border-color: var(--accent) }
+.note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); min-height: 4.5em }
+.stats { margin: 8px 0 0; letter-spacing: .08em; color: rgb(160 141 120 / .8); text-transform: none }
+
+/* ---------- The technique: the loader is pictures of the watch, from the camera the page opens on ---------- */
+/* Painted before any script: a dark page and the loader's place, so the first frame is never the raw page. */
+.loader { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none;
+  /* The pool behind the watch at the loader's brightness (0.22 of --pool-bg, every stop), so the live canvas under the
+     dark layer shows exactly this once the loader's background goes. */
+  background: radial-gradient(ellipse 46% 62% at 50% var(--dial-y, 50%), rgb(14.74 8.36 5.72) 0%, rgb(6.59 3.78 2.72) 45%, transparent 78%), rgb(2.2 1.32 1.1) }
+.loader::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--vignette, 1);
+  background: radial-gradient(circle at 50% var(--dial-y, 50%), transparent 0, transparent 22vmin, color-mix(in srgb, var(--base) 70%, transparent) 46vmin, var(--base) 80vmin) }
+.loader.is-done { visibility: hidden }
+.lh-dial, .lh-rings { position: absolute; left: 50%; top: var(--dial-y, 50%); width: var(--dial, 100vh); height: var(--dial, 100vh); translate: -50% -50% }
+.lh-dial img { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; opacity: 0 }
+.has-pictures .lh-dial img { opacity: 1 }
+/* The face and the wheels at 22% brightness. The dark layer over the live watch is black at 78% (1 - 0.22). */
+.lh-face, .lh-dial .lh-gear { filter: brightness(var(--face-b, .22)) }
+.lh-dial .lh-gear { inset: auto }
+.lh-rings { z-index: 1; pointer-events: none }
+.lh-ring { position: absolute; left: 50%; top: 50%; translate: -50% -50%; mix-blend-mode: plus-lighter; will-change: transform }
+.lh-name { position: absolute; left: 0; right: 0; bottom: calc(var(--name-low, 40px) + 18px); margin: 0; z-index: 1; display: grid; justify-items: center; gap: 9px; text-align: center }
+.lh-mark { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.1; margin-bottom: 4px }
+.lh-mark .inner { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-width: .6 }
+.lh-name b { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; letter-spacing: .5em; font-size: 15px; color: var(--ink); padding-left: .5em }
+.lh-name span { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .34em; font-size: 8px; color: var(--muted); padding-left: .34em }
+.lh-line { position: absolute; left: 50%; bottom: var(--name-low, 40px); width: 140px; height: 1px; translate: -50% 0; z-index: 1; overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 16%, transparent) }
+.lh-line i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; scale: 0 1 }
+/* The dark layer: a 2D canvas over the live watch, under the loader (assets/handover.js createDarkLayer). */
+#dark { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; visibility: hidden }
+
+/* X-ray: what is a picture (cyan rim), what is live, the dark layer (violet) and where the handover is. */
+.xray .lh-dial { outline: 1px dashed #7fd0e6; outline-offset: -1px }
+.xray .lh-hand { filter: drop-shadow(0 0 1.5px #7fd0e6) drop-shadow(0 0 5px rgb(127 208 230 / .85)) }
+.xray .lh-face, .xray .lh-dial .lh-gear { filter: brightness(var(--face-b, .22)) sepia(1) hue-rotate(150deg) saturate(2.4) brightness(1.3) }
+.xray .lh-dial .lh-gear { filter: brightness(var(--face-b, .22)) sepia(1) hue-rotate(150deg) saturate(2.4) brightness(1.3) drop-shadow(0 0 2px #7fd0e6) }
+#legend { position: fixed; z-index: 25; top: clamp(12px, 3vh, 28px); right: var(--gutter); width: min(330px, calc(100vw - 2 * var(--gutter)));
+  padding: 12px 14px; border-radius: 12px; border: 1px solid rgb(127 208 230 / .25); background: rgb(8 10 12 / .78); backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); font-family: var(--f-label); font-size: 10.5px; letter-spacing: .06em; color: var(--muted); display: none }
+.xray #legend { display: block }
+#legend ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 5px }
+#legend li { display: flex; align-items: center; gap: 8px; opacity: .45; transition: opacity .2s }
+#legend li.on { opacity: 1; color: var(--ink) }
+#legend li i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c) }
+#legend li.dash i { background: none; border: 1px dashed var(--c); border-radius: 50% }
+.track { position: relative; display: flex; height: 18px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .04) }
+.track span { position: relative; flex: var(--w) 0 0; border-right: 1px solid rgb(0 0 0 / .6); background: var(--c); opacity: .35; font-size: 8.5px;
+  line-height: 18px; color: #0b0705; padding-left: 4px; white-space: nowrap; overflow: hidden; text-transform: uppercase }
+.track span.on { opacity: 1 }
+.track b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; left: var(--at, 0%); box-shadow: 0 0 6px #fff }
+#swapflag { margin: 8px 0 0; color: #7fd0e6; text-transform: uppercase; letter-spacing: .2em; opacity: 0 }
+#swapflag.on { opacity: 1 }
+
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+@media (max-height: 820px) and (min-width: 1000px) { .lede { display: none } .h { font-size: 52px } }
+@media (max-width: 999px) {
+  main { width: 100%; min-height: 100svh; padding-top: 64px }
+  .hero { max-width: 100% }
+  .h { font-size: 34px } .lede { display: none } .proof { margin-top: 10px }
+  .panel { padding: 12px 14px 10px } .panel h2 { font-size: 20px; margin: 4px 0 8px } .panel p.about, .stats { display: none }
+  .note { min-height: 3em; margin-top: 8px }
+  #legend { top: auto; bottom: auto; top: 12px }
+}
+@media (prefers-reduced-motion: reduce) { #legend li { transition: none } }
+</style>
+<!-- importmap -->
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="dark" aria-hidden="true"></canvas>
+<!-- The loader: pictures of the page's own watch from the opening camera (demo/src/pictures.js, made by
+     scripts/render-pictures.mjs from this demo's stage), a face at 22% and two hands at full, spun while the watch builds. -->
+<div id="loader" class="loader" aria-hidden="true">
+  <div class="lh-dial" id="dial"></div>
+  <div class="lh-rings"><canvas class="lh-ring"></canvas><canvas class="lh-ring"></canvas></div>
+  <p class="lh-name"><svg class="lh-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.6"/><circle cx="20" cy="20" r="15.4" class="inner"/><path d="M13.5 11.5h13L13.5 28.5h13Z"/></svg><b>Chronos</b><span>Calibre C.01 · Haute horlogerie</span></p>
+  <span class="lh-line"><i></i></span>
+</div>
+<div class="grain" aria-hidden="true"></div>
+<div id="legend" aria-hidden="true">
+  <ul>
+    <li id="lg-pic" style="--c:#7fd0e6"><i></i>Picture (cyan): face and wheels at 22%, hands at full</li>
+    <li id="lg-live" style="--c:#e39a5c"><i></i>Live: the watch in Three.js</li>
+    <li id="lg-dark" style="--c:#8f6fc4"><i></i>Dark layer (violet here): black at 78%, hands cut out</li>
+    <li id="lg-light" class="dash" style="--c:#fff3e2"><i></i>Light: spreads from the hands over 2.2 s</li>
+  </ul>
+  <div class="track" id="track"></div>
+  <p id="swapflag">Swap: picture to live, in the dark</p>
+</div>
+<main>
+  <section class="hero" aria-label="Introduction">
+    <p class="eyebrow">Calibre C.01 · Frozen in time</p>
+    <h1 class="h">The second<br> <em>stands still.</em></h1>
+    <p class="lede">A hand-wound skeleton watch, caught at the instant it came apart. Every part holds its place, and the heart inside keeps beating.</p>
+    <p class="proof">Hand-wound · 21 jewels · 44 mm</p>
+  </section>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="kicker">Three.js r180 · Canvas 2D · Web Animations · no video</p>
+    <h2>Loader Handover</h2>
+    <p class="about">The loader is pictures of this watch from the opening camera. The live watch takes over in the dark while the hands still spin, they land on 10:08:37, the light spreads from them and the camera pulls back.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="hold" type="button" aria-pressed="false">Hold on the loader</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend>Handover</legend>
+        <label class="seg"><input type="radio" name="mode" value="dark" checked><span>In the dark</span></label>
+        <label class="seg"><input type="radio" name="mode" value="first"><span>Crossfade, the first try</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <p class="stats" id="stats"></p>
+  </aside>
+</main>
+<!-- bundle -->
+</body>
+</html>

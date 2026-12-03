@@ -1,0 +1,4 @@
+interface:
+  display_name: "Running Hourglass"
+  short_description: "A logo hourglass with honest sand that turns over on hover"
+  default_prompt: "Use $running-hourglass to give this logo mark a small physical behaviour that runs on real time and answers the pointer."

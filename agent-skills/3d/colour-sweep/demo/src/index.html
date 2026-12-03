@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colour Sweep · Three.js · one watch, four editions</title>
+<meta name="description" content="One watch in four editions standing in the same place. The camera rests on a part of the watch and pans to the next, and the next edition sweeps across the watch the way the camera travels, behind a thin seam of light.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300..600&family=Marcellus&display=swap">
+<style>
+/* ---------- Staging: the Chronos collection section (Ember palette, Engraved type). Not part of the technique. ---------- */
+:root {
+  --base: #0a0605; --pool: #43261a; --ink: #f2e4d0; --muted: #a08d78; --accent: #e39a5c;
+  --f-display: "Marcellus", "Trajan Pro", Georgia, serif; --f-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --f-label: "DM Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 5vw, 80px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--base) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--f-body); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block }
+#xr { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible }
+.grain { position: fixed; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") }
+.scrim { position: fixed; inset: 0 auto 0 0; width: min(62vw, 760px); pointer-events: none;
+  background: linear-gradient(90deg, rgb(10 6 5 / .72) 0%, rgb(10 6 5 / .45) 55%, transparent 100%) }
+main { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+  width: min(100%, calc(410px + 2 * var(--gutter))); padding: clamp(40px, 9vh, 96px) var(--gutter) clamp(16px, 3vh, 32px); pointer-events: none }
+main > * { pointer-events: auto }
+.collection { max-width: 410px }
+.eyebrow { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .24em; font-size: 11px; color: var(--muted); margin: 0 0 18px }
+.h { font-family: var(--f-display); font-weight: 400; font-size: calc(clamp(34px, 4.4vw, 70px) * .94); line-height: 1.02; letter-spacing: -.01em; margin: 0; color: var(--ink) }
+.h em { font-style: normal; color: var(--accent) }
+/* One story per edition, stacked in one grid cell so the tallest sets the height and the name below never moves.
+   Only the one on the watch shows. Its opacity follows the sweep (main.js), so copy and colour can never disagree. */
+.stories { display: grid; margin: 22px 0 0; max-width: 36ch }
+.story { grid-area: 1 / 1; font-size: 15px; line-height: 1.65; color: var(--muted); margin: 0; opacity: 0; will-change: opacity, filter, translate }
+.ed { margin: 18px 0 0; display: grid; gap: 4px; will-change: opacity }
+.ed b { font-family: var(--f-display); font-weight: 400; font-size: 20px; color: var(--accent) }
+.ed span { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .16em; font-size: 10px; color: var(--muted) }
+.dots { display: flex; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none }
+.dots li { width: 22px; height: 2px; background: rgb(242 228 208 / .18); position: relative; overflow: hidden }
+.dots li i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)) }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { width: 100%; padding: 15px 17px 13px;
+  border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.kicker, .panel legend, .stats { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .14em; font-size: 10px; color: var(--muted) }
+.kicker { margin: 0 }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 23px; margin: 7px 0 6px; color: var(--ink) }
+.panel p.about { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0 0 11px }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; min-width: 64px }
+.chip { font: 500 12px var(--f-body); letter-spacing: .02em; color: var(--ink); background: #1a120e; border: 1px solid rgb(227 154 92 / .28);
+  border-radius: 999px; padding: 7px 13px; cursor: pointer }
+.chip:hover { border-color: rgb(227 154 92 / .6) }
+.chip--main { border-color: var(--accent) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--accent); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--base) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--f-body); color: var(--ink); border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 6px 11px }
+.seg input:checked + span { background: rgb(227 154 92 / .16); border-color: var(--accent) }
+.note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); min-height: 4.5em }
+.stats { margin: 8px 0 0; letter-spacing: .08em; color: rgb(160 141 120 / .8); text-transform: none; line-height: 1.3; min-height: 2.6em }
+
+/* Loading: the watch builds in code and blocks the page for a few seconds, so this is painted first. */
+.loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s }
+.loading p { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .3em; font-size: 10.5px; color: var(--muted); margin: 0;
+  padding-bottom: 14px; background: linear-gradient(90deg, var(--accent), var(--accent)) left bottom / 40% 1px no-repeat; animation: load 1.4s ease-in-out infinite alternate }
+@keyframes load { to { background-position: right bottom } }
+.is-built .loading { opacity: 0; visibility: hidden }
+
+/* X-ray: which edition each side of the plane keeps, and a dot on each part the plane crosses (drawn twice). */
+#xr .dot { fill: var(--accent); stroke: var(--base); stroke-width: 1.5 }
+#xr text { font: 500 10px var(--f-label); letter-spacing: .14em; text-transform: uppercase; fill: var(--ink) }
+#xr .tag { fill: rgb(10 6 5 / .72) }
+
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+@media (max-height: 820px) and (min-width: 1000px) { .h { font-size: 52px } .stories { margin-top: 16px } }
+@media (max-width: 999px) {
+  main { width: 100%; min-height: 0; padding-top: 64px }
+  .scrim { width: 100%; height: 46svh; inset: 0 0 auto 0; background: linear-gradient(180deg, rgb(10 6 5 / .8) 0%, rgb(10 6 5 / .5) 60%, transparent 100%) }
+  .collection { max-width: 100% }
+  .h { font-size: 34px } .stories { margin-top: 14px } .story { font-size: 14px; line-height: 1.55 } .ed { margin-top: 12px } .ed b { font-size: 17px }
+  .panel { margin-top: 52svh }
+}
+@media (prefers-reduced-motion: reduce) { .loading { transition: none } .loading p { animation: none } }
+</style>
+<!-- importmap -->
+</head>
+<body>
+<canvas id="gl" aria-label="The Calibre C.01 watch in three dimensions. The camera rests on one part of it at a time, and each pan brings the next edition across the watch." role="img"></canvas>
+<div class="scrim" aria-hidden="true"></div>
+<svg id="xr" aria-hidden="true"></svg>
+<div class="grain" aria-hidden="true"></div>
+<div class="loading" aria-hidden="true"><p>Building one watch in four editions</p></div>
+<main>
+  <section class="collection" aria-label="The collection">
+    <p class="eyebrow">06 · The collection</p>
+    <h1 class="h">Four <em>editions.</em></h1>
+    <!-- Screen readers read all four stories. Only the one on the watch is visible. -->
+    <div class="stories">
+      <p class="story" data-edition="midnight">Black titanium, light enough to forget. In a dark room the case falls away and only the rose gold is left: two hands, eight screws and the second they hold. For the hours after midnight.</p>
+      <p class="story" data-edition="glacier">Platinum, nearly three times the weight of steel. You notice it first when you turn the crown, cool and heavy between two fingers. The dial is the blue of ice at first light on a winter morning.</p>
+      <p class="story" data-edition="verde">Forest green ceramic, fired until it is harder than steel. Almost nothing marks it, and in twenty years it will still be this exact green under its pale gold hands. Wear it outdoors.</p>
+      <p class="story" data-edition="sable">Before wheels and springs, time ran through sand. This is its colour, in a ceramic as smooth as glass, with rose gold down the middle of the bracelet. It belongs to summer evenings that never quite end.</p>
+    </div>
+    <p class="ed" aria-live="polite"><b id="edName">Midnight</b><span id="edNote">Black titanium, rose gold</span></p>
+    <ol class="dots" aria-hidden="true"><li><i></i></li><li><i></i></li><li><i></i></li><li><i></i></li></ol>
+  </section>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="kicker">Three.js r180 · onBeforeCompile · discard behind a moving plane</p>
+    <h2>Colour Sweep</h2>
+    <p class="about">Four editions stand in exactly the same place, all but one hidden. On every pan the next one sweeps across the watch the way the camera travels, behind a thin seam of light.</p>
+    <div class="controls">
+      <button class="chip chip--main" id="next" type="button">Next edition</button>
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend>Change</legend>
+        <label class="seg"><input type="radio" name="mode" value="wipe" checked><span>Wipe</span></label>
+        <label class="seg"><input type="radio" name="mode" value="fade"><span>Crossfade, the first try</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <p class="stats" id="stats"></p>
+  </aside>
+</main>
+<!-- bundle -->
+</body>
+</html>

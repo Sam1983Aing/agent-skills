@@ -43,7 +43,7 @@ Pick the folder by the part of the page the skill changes:
 | `sound` | Sound that follows the page |
 | `loading` | Loaders, intros and the handover to the page |
 
-When a skill touches two parts, it goes where someone would look for it first (a loader that hands over to a 3D scene goes in `loading`). Add a new folder only when none of these fits, and name it after the word someone would search for, never something broad like `web-design` or `effects`. A new folder gets its own `README.md` and a row in the root README's folder table.
+When a skill touches two parts, it goes where someone would look for it first (a loader that hands over to a 3D scene goes in `loading`). Add a new folder only when none of these fits, and name it after the word someone would search for, never something broad like `web-design` or `effects`. A new folder gets its own `README.md` and an entry in `FOLDERS` at the top of `scripts/gallery.mjs`.
 
 ## 4. Build the demo first
 
@@ -52,6 +52,7 @@ When a skill touches two parts, it goes where someone would look for it first (a
 - [ ] A small panel names the technique and its stack (for example Vanilla JavaScript · DOM and CSS).
 - [ ] Controls that teach: Replay, Slow motion, an X-ray that shows the moving parts, and a switch to the first try that didn't work, when there was one.
 - [ ] Reduced motion shows a composed still. 390 px to 1440 px. Tab reaches every control.
+- [ ] A 3D demo keeps its sources in `demo/src/` (`index.html` with `<!-- importmap -->` and `<!-- bundle -->` where they go, and `main.js`) and is built into the one file with `node scripts/bundle-demo.mjs <skill>` (`npm install` once). three.js comes from unpkg, pinned to the version in that script, and everything else is bundled in. A demo that needs a watch imports it from `agent-skills/3d/procedural-watch/assets/`.
 
 ## 5. Write the skill
 
@@ -70,7 +71,7 @@ When a skill touches two parts, it goes where someone would look for it first (a
 
 ## 7. Ship it
 
-- [ ] Add the row to the table in `README.md`.
-- [ ] Commit only the new skill folder and the README row, push.
+- [ ] `node scripts/gallery.mjs` lists it in `README.md` and in its folder's README (title from `agents/openai.yaml`, page from `SOURCE.md`, line from the first sentence of the description).
+- [ ] Commit only the new skill folder and the README changes, push.
 - [ ] Install it for Claude Code: `ln -s "$PWD/agent-skills/<category>/<skill-name>" ~/.claude/skills/<skill-name>`.
 - [ ] One line in the source project's `teach/journal.md`: which skill it became and where.

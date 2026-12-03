@@ -1,0 +1,4 @@
+interface:
+  display_name: "Light Pass"
+  short_description: "A bar of light across a 3D product when you stop"
+  default_prompt: "Use $light-pass to run a bar of light across the 3D product whenever the visitor holds still, with no shader compile and no cost between passes."

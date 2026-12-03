@@ -1,0 +1,4 @@
+interface:
+  display_name: "Procedural Watch"
+  short_description: "A luxury watch built entirely in Three.js code"
+  default_prompt: "Use $procedural-watch to put a luxury watch built in code, in its studio, on this page."

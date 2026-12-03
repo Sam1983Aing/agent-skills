@@ -1,0 +1,4 @@
+interface:
+  display_name: "Frozen Burst"
+  short_description: "A product bursts, freezes, then rewinds at the next stop"
+  default_prompt: "Use $frozen-burst to blow this 3D product apart in slow motion, freeze it, and rewind it into a whole product at the next section."

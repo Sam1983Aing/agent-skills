@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light Pass · Three.js · a light that only exists while it shines</title>
+<meta name="description" content="When the visitor holds still, a tall thin area light runs across the watch, so its reflection travels over the polished metal. It only exists during a pass, and both versions of every shader are built behind the loader.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300..600&family=Marcellus&display=swap">
+<style>
+/* ---------- Staging: the Chronos page (Ember palette, Engraved type). Not part of the technique. ---------- */
+:root {
+  --base: #0a0605; --pool: #43261a; --ink: #f2e4d0; --muted: #a08d78; --accent: #e39a5c; --light: #fff1dc;
+  --f-display: "Marcellus", "Trajan Pro", Georgia, serif; --f-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --f-label: "DM Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 5vw, 80px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--base) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--f-body); -webkit-font-smoothing: antialiased; overflow: hidden }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab }
+#gl.is-dragging { cursor: grabbing }
+.grain { position: fixed; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") }
+main { position: relative; height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+  width: min(100%, calc(410px + 2 * var(--gutter))); padding: clamp(40px, 9vh, 96px) var(--gutter) clamp(16px, 3vh, 32px); pointer-events: none }
+main > * { pointer-events: auto }
+.hero { max-width: 410px }
+.eyebrow { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .24em; font-size: 11px; color: var(--muted); margin: 0 0 18px }
+.h { font-family: var(--f-display); font-weight: 400; font-size: calc(clamp(34px, 4.4vw, 70px) * .94); line-height: 1.02; letter-spacing: -.01em; margin: 0; color: var(--ink); text-wrap: balance }
+.h em { font-style: normal; color: var(--accent) }
+.lede { font-size: 15px; line-height: 1.65; color: var(--muted); max-width: 36ch; margin: 22px 0 0 }
+.cue { display: inline-flex; align-items: center; gap: 10px; margin: 22px 0 0; font-family: var(--f-label); text-transform: uppercase; letter-spacing: .2em; font-size: 10.5px; color: var(--ink) }
+.cue i { width: 22px; height: 1px; background: var(--accent); position: relative; overflow: hidden }
+.cue i::after { content: ""; position: absolute; inset: 0; background: var(--light); transform: translateX(-100%); animation: cue 2.4s ease-in-out infinite }
+@keyframes cue { 60%, 100% { transform: translateX(100%) } }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { width: 100%; padding: 15px 17px 13px;
+  border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.kicker, .panel legend, .stats { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .14em; font-size: 10px; color: var(--muted) }
+.kicker { margin: 0 }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 23px; margin: 7px 0 6px; color: var(--ink) }
+.panel p.about { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0 0 11px }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; min-width: 50px }
+.chip { font: 500 12px var(--f-body); letter-spacing: .02em; color: var(--ink); background: #1a120e; border: 1px solid rgb(227 154 92 / .28);
+  border-radius: 999px; padding: 7px 13px; cursor: pointer }
+.chip:hover { border-color: rgb(227 154 92 / .6) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--accent); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--base) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--f-body); color: var(--ink); border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 6px 11px }
+.seg input:checked + span { background: rgb(227 154 92 / .16); border-color: var(--accent) }
+.note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); min-height: 4.5em }
+.stats { margin: 8px 0 0; letter-spacing: .08em; color: rgb(160 141 120 / .85); text-transform: none; display: flex; flex-wrap: wrap; gap: 4px 14px }
+.stats b { font-weight: 500; color: var(--ink) }
+.stats .on { color: var(--light) }
+
+/* X-ray: the bar seen from above, where it runs and what it reflects into the lens. */
+.plan { display: none; margin: 10px 0 0; padding: 8px 10px 6px; border: 1px solid rgb(227 154 92 / .14); border-radius: 10px; background: rgb(10 6 5 / .55) }
+.xray .plan { display: block }
+.plan figcaption { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .14em; font-size: 9.5px; color: var(--muted); margin: 0 0 4px }
+.plan svg { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto; overflow: visible }
+.xray .panel p.about { display: none }
+.plan text { font-family: var(--f-label); font-size: 8.5px; letter-spacing: .08em; fill: var(--muted); text-transform: uppercase }
+
+/* Loading: the build blocks the page for a few seconds, so this is painted first. */
+.loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s }
+.loading p { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .3em; font-size: 10.5px; color: var(--muted); margin: 0;
+  padding-bottom: 14px; background: linear-gradient(90deg, var(--accent), var(--accent)) left bottom / 40% 1px no-repeat; animation: load 1.4s ease-in-out infinite alternate }
+@keyframes load { to { background-position: right bottom } }
+.is-built .loading { opacity: 0; visibility: hidden }
+
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+@media (max-height: 820px) and (min-width: 1000px) { .lede { display: none } .h { font-size: 52px } }
+@media (max-width: 999px) {
+  main { width: 100%; padding-top: 64px }
+  .hero { max-width: 100% }
+  .h { font-size: 34px } .lede { display: none } .cue { margin-top: 12px }
+  .panel { padding: 12px 14px 10px }
+  .panel p.about { display: none }
+  .note { min-height: 3em }
+  .plan svg { max-width: 210px }
+}
+@media (prefers-reduced-motion: reduce) { .loading { transition: none } .loading p, .cue i::after { animation: none } }
+</style>
+<!-- importmap -->
+</head>
+<body>
+<canvas id="gl" aria-label="The Calibre C.01 watch. Drag or scroll to turn it, then hold still for a pass of light." role="img"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="loading" aria-hidden="true"><p>Building the watch, then its shaders</p></div>
+<main>
+  <section class="hero" aria-label="Introduction">
+    <p class="eyebrow">Calibre C.01 · Frozen in time</p>
+    <h1 class="h">The second<br> <em>stands still.</em></h1>
+    <p class="lede">A hand-wound skeleton watch, caught at the instant it came apart. Every part holds its place, and the heart inside keeps beating.</p>
+    <p class="cue" id="cue"><i aria-hidden="true"></i>Turn the watch, then hold still</p>
+  </section>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="kicker">Three.js r180 · RectAreaLight · shader warm-up</p>
+    <h2>Light Pass</h2>
+    <p class="about">When you stop, a bar of light runs across the watch and its reflection travels over the metal. The light only exists during a pass.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend>Light</legend>
+        <label class="seg"><input type="radio" name="mode" value="pass" checked><span>Only during a pass</span></label>
+        <label class="seg"><input type="radio" name="mode" value="always"><span>Always there, the first try</span></label>
+      </fieldset>
+    </div>
+    <figure class="plan" aria-hidden="true">
+      <figcaption>Seen from above</figcaption>
+      <svg id="plan" viewBox="0 0 260 112"></svg>
+    </figure>
+    <p class="note" id="note" aria-live="polite"></p>
+    <p class="stats" id="stats"></p>
+  </aside>
+</main>
+<!-- bundle -->
+</body>
+</html>

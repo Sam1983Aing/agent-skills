@@ -2,8 +2,9 @@
 
 Techniques from the landing pages I build, packaged so Claude Code, Codex or any coding agent can rebuild them on a new page. One skill per technique. Every one started on a real page I shipped, has a working demo, and links back to where it came from.
 
-![Frozen Letters](agent-skills/text/frozen-letters/demo/preview.jpg)
+![Procedural Watch](agent-skills/3d/procedural-watch/demo/preview.jpg)
 
+<!-- gallery -->
 ## Folders
 
 Each folder is named after the part of the page its skills change, the word you'd look for.
@@ -11,17 +12,54 @@ Each folder is named after the part of the page its skills change, the word you'
 | Folder | What goes in it | Skills |
 | --- | --- | --- |
 | [text](agent-skills/text/) | Headlines, copy and type in motion | 1 |
-| [3d](agent-skills/3d/) | The 3D scene: light, camera moves, materials, transitions between products | coming |
-| [scroll](agent-skills/scroll/) | How the page moves under the scroll: rests, pace, pinned passages | coming |
-| [ui](agent-skills/ui/) | Buttons, icons, cursors, the small things you hover | coming |
-| [sound](agent-skills/sound/) | Sound that follows the page, off until the visitor turns it on | coming |
-| [loading](agent-skills/loading/) | Loaders, intros and the handover to the page | coming |
+| [3d](agent-skills/3d/) | The 3D scene: light, camera moves, materials, transitions between products | 6 |
+| [scroll](agent-skills/scroll/) | How the page moves under the scroll: rests, pace, pinned passages | 1 |
+| [ui](agent-skills/ui/) | Buttons, icons, cursors, the small things you hover | 2 |
+| [sound](agent-skills/sound/) | Sound that follows the page, off until the visitor turns it on | 1 |
+| [loading](agent-skills/loading/) | Loaders, intros and the handover to the page | 1 |
 
 ## Text
 
 | | Skill | From the page | What it does |
 | --- | --- | --- | --- |
-| <img src="agent-skills/text/frozen-letters/demo/preview.jpg" width="240" alt="Frozen Letters demo"> | **[Frozen Letters](agent-skills/text/frozen-letters/SKILL.md)**<br>[demo](agent-skills/text/frozen-letters/demo/index.html) · [source](agent-skills/text/frozen-letters/SOURCE.md) | Chronos · Frozen in Time | A headline whose letters set out of a scatter, a band of light across each line once they have, and copy that arrives one line at a time. No library. |
+| <img src="agent-skills/text/frozen-letters/demo/preview.jpg" width="240" alt="Frozen Letters demo"> | **[Frozen Letters](agent-skills/text/frozen-letters/SKILL.md)**<br>[demo](agent-skills/text/frozen-letters/demo/index.html) · [source](agent-skills/text/frozen-letters/SOURCE.md) | Chronos · Frozen in Time | Give a hero headline and the copy under it a calm, premium entrance with no animation library. |
+
+## 3D
+
+| | Skill | From the page | What it does |
+| --- | --- | --- | --- |
+| <img src="agent-skills/3d/colour-sweep/demo/preview.jpg" width="240" alt="Colour Sweep demo"> | **[Colour Sweep](agent-skills/3d/colour-sweep/SKILL.md)**<br>[demo](agent-skills/3d/colour-sweep/demo/index.html) · [source](agent-skills/3d/colour-sweep/SOURCE.md) | Chronos · Frozen in Time | Change a 3D product from one colourway, finish or material to the next with a wipe that follows the camera. |
+| <img src="agent-skills/3d/exploded-view-flight/demo/preview.jpg" width="240" alt="Exploded View Flight demo"> | **[Exploded View Flight](agent-skills/3d/exploded-view-flight/SKILL.md)**<br>[demo](agent-skills/3d/exploded-view-flight/demo/index.html) · [source](agent-skills/3d/exploded-view-flight/SOURCE.md) | Chronos · Frozen in Time | Fly a scroll-driven camera into a product's exploded view and through its layers, with a stop and a name at each one. |
+| <img src="agent-skills/3d/frozen-burst/demo/preview.jpg" width="240" alt="Frozen Burst demo"> | **[Frozen Burst](agent-skills/3d/frozen-burst/SKILL.md)**<br>[demo](agent-skills/3d/frozen-burst/demo/index.html) · [source](agent-skills/3d/frozen-burst/SOURCE.md) | Chronos · Frozen in Time | Turn a change of scene into one continuous object. |
+| <img src="agent-skills/3d/light-pass/demo/preview.jpg" width="240" alt="Light Pass demo"> | **[Light Pass](agent-skills/3d/light-pass/SKILL.md)**<br>[demo](agent-skills/3d/light-pass/demo/index.html) · [source](agent-skills/3d/light-pass/SOURCE.md) | Chronos · Frozen in Time | When the visitor stops scrolling or dragging and the moment holds still, a tall thin bar of light runs across whatever the camera is looking at, so its reflection travels over polished metal, glass or lacquer. |
+| <img src="agent-skills/3d/procedural-watch/demo/preview.jpg" width="240" alt="Procedural Watch demo"> | **[Procedural Watch](agent-skills/3d/procedural-watch/SKILL.md)**<br>[demo](agent-skills/3d/procedural-watch/demo/index.html) · [source](agent-skills/3d/procedural-watch/SOURCE.md) | Chronos · Frozen in Time | Build a believable luxury watch entirely in code with Three.js, no model file and no photograph. |
+| <img src="agent-skills/3d/light-blades/demo/preview.jpg" width="240" alt="Scroll-Reactive Light Blades demo"> | **[Scroll-Reactive Light Blades](agent-skills/3d/light-blades/SKILL.md)**<br>[demo](agent-skills/3d/light-blades/demo/index.html) · [source](agent-skills/3d/light-blades/SOURCE.md) | Chronos · Frozen in Time | Make tall blades of light in a 3D scene answer the scroll. |
+
+## Scroll
+
+| | Skill | From the page | What it does |
+| --- | --- | --- | --- |
+| <img src="agent-skills/scroll/scroll-rests/demo/preview.jpg" width="240" alt="Scroll Rests demo"> | **[Scroll Rests](agent-skills/scroll/scroll-rests/SKILL.md)**<br>[demo](agent-skills/scroll/scroll-rests/demo/index.html) · [source](agent-skills/scroll/scroll-rests/SOURCE.md) | Chronos · Frozen in Time | Hold a fast scroll down at each chapter of a scroll page until that chapter's content has had time to land, then let it go. |
+
+## UI
+
+| | Skill | From the page | What it does |
+| --- | --- | --- | --- |
+| <img src="agent-skills/ui/chronograph-button/demo/preview.jpg" width="240" alt="Chronograph Button demo"> | **[Chronograph Button](agent-skills/ui/chronograph-button/SKILL.md)**<br>[demo](agent-skills/ui/chronograph-button/demo/index.html) · [source](agent-skills/ui/chronograph-button/SOURCE.md) | Chronos · Frozen in Time | Replace a button's generic arrow with a small icon that tells a story about the product when you reach for it, with real timing. |
+| <img src="agent-skills/ui/running-hourglass/demo/preview.jpg" width="240" alt="Running Hourglass demo"> | **[Running Hourglass](agent-skills/ui/running-hourglass/SKILL.md)**<br>[demo](agent-skills/ui/running-hourglass/demo/index.html) · [source](agent-skills/ui/running-hourglass/SOURCE.md) | Chronos · Frozen in Time | Give a logo mark a small physical behaviour that runs on real time and answers the pointer. |
+
+## Sound
+
+| | Skill | From the page | What it does |
+| --- | --- | --- | --- |
+| <img src="agent-skills/sound/scroll-soundtrack/demo/preview.jpg" width="240" alt="Scroll Soundtrack demo"> | **[Scroll Soundtrack](agent-skills/sound/scroll-soundtrack/SKILL.md)**<br>[demo](agent-skills/sound/scroll-soundtrack/demo/index.html) · [source](agent-skills/sound/scroll-soundtrack/SOURCE.md) | Chronos · Frozen in Time | Give a scroll page its own sound, synthesized in the browser with the Web Audio API and off until the visitor presses a Sound switch. |
+
+## Loading
+
+| | Skill | From the page | What it does |
+| --- | --- | --- | --- |
+| <img src="agent-skills/loading/loader-handover/demo/preview.jpg" width="240" alt="Loader Handover demo"> | **[Loader Handover](agent-skills/loading/loader-handover/SKILL.md)**<br>[demo](agent-skills/loading/loader-handover/demo/index.html) · [source](agent-skills/loading/loader-handover/SOURCE.md) | Chronos · Frozen in Time | Make a page's loader and its 3D hero one continuous shot. |
+<!-- /gallery -->
 
 ## What a skill is
 
@@ -68,11 +106,12 @@ agent-skills/<category>/<skill-name>/
 
 ```bash
 node scripts/validate.mjs                                         # every folder against the contract
+node scripts/gallery.mjs                                          # rewrites the skill listings in the READMEs
 node scripts/check-demo.mjs agent-skills/text/frozen-letters      # drives the demo in headless Chrome
 node scripts/shoot.mjs agent-skills/text/frozen-letters --at 2.85
 ```
 
-Node 22 or newer and Google Chrome. No packages to install.
+Node 22 or newer and Google Chrome. Rebuilding a 3D demo (`node scripts/bundle-demo.mjs <skill>`) needs `npm install` once, for esbuild. The skills themselves need nothing installed, and the 3D demos load three.js r180 from unpkg.
 
 ## Thanks
 

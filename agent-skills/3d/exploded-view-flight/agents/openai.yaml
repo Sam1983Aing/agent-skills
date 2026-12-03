@@ -1,0 +1,4 @@
+interface:
+  display_name: "Exploded View Flight"
+  short_description: "A camera flight through an exploded product, a stop per layer"
+  default_prompt: "Use $exploded-view-flight to fly the camera through this product's exploded view, with a stop and a name at each layer."

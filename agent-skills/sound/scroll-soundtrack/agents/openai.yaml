@@ -1,0 +1,4 @@
+interface:
+  display_name: "Scroll Soundtrack"
+  short_description: "A synthesized beat and accents that follow the scroll"
+  default_prompt: "Use $scroll-soundtrack to give this scroll page a sound that follows it, off until the visitor presses Sound."

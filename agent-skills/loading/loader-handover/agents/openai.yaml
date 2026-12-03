@@ -1,0 +1,4 @@
+interface:
+  display_name: "Loader Handover"
+  short_description: "A loader of your 3D hero that hands over in the dark"
+  default_prompt: "Use $loader-handover to make this page's loader pictures of its 3D hero that hand over to the live scene in the dark."

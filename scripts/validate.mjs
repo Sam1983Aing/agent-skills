@@ -2,8 +2,10 @@
 // Check every skill in agent-skills/<category>/<skill>/ against the folder contract (README.md, "What a skill folder holds").
 //   node scripts/validate.mjs
 // Static checks only. Drive the demo with scripts/check-demo.mjs before calling a skill done.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
 import vm from 'node:vm'
 
 const root = process.cwd()
@@ -11,8 +13,9 @@ const base = join(root, 'agent-skills')
 const failures = []
 const fail = (file, message) => failures.push(`${relative(root, file)}: ${message}`)
 const read = file => existsSync(file) ? readFileSync(file, 'utf8') : (fail(file, 'missing'), '')
-// Fonts by link are allowed (OFL webfonts). Anything else remote makes the demo depend on someone else's server.
-const REMOTE_OK = /^https:\/\/fonts\.(googleapis|gstatic)\.com(\/|$)/
+// Fonts by link are allowed (OFL webfonts), and three.js pinned to an exact version on unpkg (the 3D demos load it
+// through an import map, see scripts/bundle-demo.mjs). Anything else remote makes the demo depend on someone else's server.
+const REMOTE_OK = /^https:\/\/(fonts\.(googleapis|gstatic)\.com(\/|$)|unpkg\.com\/three@\d+\.\d+\.\d+\/)/
 
 // Sam's writing rules, on prose only (code blocks and inline code are skipped).
 function writing(file, text) {
@@ -81,7 +84,16 @@ for (const { s, dir } of skills) {
     if (/\/Users\/|file:\/\//.test(html)) fail(htmlFile, 'personal absolute path')
     if (/[\w.+-]+@[a-z][\w-]*\.[a-z]{2,}\b/i.test(html.replace(/https?:\/\/[^"'\s<>)]+/g, ''))) fail(htmlFile, 'email address')
     for (const [u] of html.matchAll(/https?:\/\/[^"'\s<>)]+/g)) if (!REMOTE_OK.test(u) && !u.startsWith('http://www.w3.org/')) fail(htmlFile, 'remote URL: ' + u)
-    for (const [, code] of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+    for (const [, attrs, code] of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      if (/type="importmap"/.test(attrs)) { try { JSON.parse(code) } catch (e) { fail(htmlFile, 'import map is not JSON: ' + e.message) } continue }
+      if (/type="module"/.test(attrs)) {
+        // A module can't go through vm.Script (import statements), so node --check it from a temporary .mjs.
+        const tmp = join(mkdtempSync(join(tmpdir(), 'validate-')), 'inline.mjs')
+        writeFileSync(tmp, code)
+        const r = spawnSync(process.execPath, ['--check', tmp], { encoding: 'utf8' })
+        if (r.status !== 0) fail(htmlFile, 'inline module syntax error: ' + (r.stderr.split('\n').find(l => /Error/.test(l)) || r.stderr.trim()))
+        continue
+      }
       try { new vm.Script(code) } catch (e) { fail(htmlFile, 'inline script syntax error: ' + e.message) }
     }
   }

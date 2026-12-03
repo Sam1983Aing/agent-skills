@@ -1,0 +1,4 @@
+interface:
+  display_name: "Scroll Rests"
+  short_description: "Hold a fast scroll at each chapter until its text lands"
+  default_prompt: "Use $scroll-rests so a fast scroll down rests on each chapter of this pinned section until its content has come in."

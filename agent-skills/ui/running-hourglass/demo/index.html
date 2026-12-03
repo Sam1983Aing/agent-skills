@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Running Hourglass · Vanilla JavaScript · SVG transforms</title>
+<meta name="description" content="A logo whose hourglass runs on real time: honest sand that drains over a minute in an SVG, and turns over when you hover it, carrying on from where it was.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300..600&family=Marcellus&display=swap">
+<style>
+/* ---------- Staging: the Chronos hero (Ember palette, Engraved type). Not part of the technique. ---------- */
+:root {
+  --base: #0a0605; --pool: #43261a; --ink: #f2e4d0; --muted: #a08d78; --accent: #e39a5c;
+  --f-display: "Marcellus", "Trajan Pro", Georgia, serif; --f-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --f-label: "DM Mono", ui-monospace, monospace;
+  --gutter: clamp(20px, 6vw, 96px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--base) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--f-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; background: var(--base) }
+.backdrop { position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 40% 58% at 76% 40%, rgb(67 38 26 / .62), rgb(67 38 26 / .16) 55%, transparent 78%),
+              radial-gradient(ellipse 90% 60% at 30% 110%, rgb(40 22 14 / .7), transparent 70%) }
+.backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .45; filter: blur(.6px) }
+.backdrop::after { content: ""; position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") }
+main { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 var(--gutter) clamp(16px, 3vh, 40px); gap: 0 48px }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding: 26px 0 0 }
+
+/* The Chronos wordmark, doubled so the hourglass reads (the page: a 30 px mark, 15 px capitals). */
+.logo { display: inline-flex; align-items: center; gap: 22px; color: var(--ink); text-decoration: none; border-radius: 10px }
+.logo:focus-visible { outline: 1px solid var(--accent); outline-offset: 8px }
+.logo__mark { width: 60px; height: 60px; flex: none }
+.logo__word { display: grid; gap: 9px; font-family: var(--f-display); text-transform: uppercase; letter-spacing: .46em; font-size: 28px; line-height: 1; padding-left: 2px }
+.logo__word small { font-family: var(--f-label); font-size: 12px; letter-spacing: .42em; color: var(--muted); padding-left: 2px }
+.try { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .2em; font-size: 10px; color: var(--muted); margin: 0 }
+.try .touch { display: none }
+@media (hover: none) { .try .touch { display: inline } .try .mouse { display: none } }
+
+.hero { align-self: center; padding: 7vh 0 5vh; max-width: 640px }
+.eyebrow { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .24em; font-size: 11px; color: var(--muted); margin: 0 0 18px }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: calc(clamp(42px, 6vw, 100px) * .94); line-height: 1.02; letter-spacing: -.01em; margin: 0 }
+h1 em { font-style: normal; color: var(--accent) }
+.lede { font-size: 15px; line-height: 1.65; color: var(--muted); max-width: 36ch; margin: 22px 0 0 }
+.proof { font-family: var(--f-display); font-style: italic; font-size: 15px; line-height: 1.5; color: var(--accent); margin: 16px 0 0 }
+.pill { display: inline-flex; align-items: center; gap: 12px; margin-top: 30px; border-radius: 999px; font: 500 16px var(--f-body); letter-spacing: .02em;
+  padding: 16px 30px; color: var(--ink); text-decoration: none; border: 2px solid transparent;
+  background: linear-gradient(180deg, #2f2622 0%, #15100d 100%) padding-box,
+              linear-gradient(170deg, #fff4e8 0%, #b49a83 18%, #3a2d25 45%, #4a3b31 62%, #d8bc9f 84%, #fff1e2 100%) border-box;
+  box-shadow: inset 0 1px 0 rgb(255 240 225 / .14), 0 14px 34px rgb(0 0 0 / .5) }
+.pill:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px }
+.pill svg { width: 15px; height: 15px; margin-right: -2px; overflow: visible }
+
+/* ---------- The technique: the mark's hourglass, with sand that runs ---------- */
+/* The mark: a bezel ring, a fainter inner ring, and the hourglass drawn as a Z (two triangles meeting at the neck). */
+.mark { fill: none; stroke: var(--accent); stroke-width: 1.1 }
+.mark .inner { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-width: .6 }
+.mark .frame { stroke-linejoin: round }
+.sand { fill: color-mix(in srgb, var(--accent) 62%, transparent); stroke: none }
+.stream { fill: none; stroke: var(--accent); stroke-width: .5; stroke-dasharray: .55 1.05; stroke-linecap: round; transition: opacity .4s }
+
+/* ---------- The loupe: the logo's glass, magnified. It is drawn by the same code from the same state. ---------- */
+.side { display: flex; flex-direction: column; gap: 14px; align-items: stretch; padding-bottom: 8px }
+.loupe { --lz: clamp(180px, calc(46vh - 130px), 290px); margin: 0; display: grid; justify-items: center; gap: 12px }
+.loupe__disc { width: var(--lz); height: var(--lz); border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid transparent;
+  background: radial-gradient(circle at 50% 38%, #1f1611, #0d0806 72%) padding-box,
+              linear-gradient(170deg, #fff4e8 0%, #b49a83 18%, #3a2d25 45%, #4a3b31 62%, #d8bc9f 84%, #fff1e2 100%) border-box;
+  box-shadow: inset 0 2px 14px rgb(0 0 0 / .6), 0 24px 60px rgb(0 0 0 / .55) }
+.loupe__disc svg { width: 74%; height: 74%; overflow: visible }
+.loupe figcaption { display: grid; justify-items: center; gap: 8px; text-align: center }
+.kicker { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .16em; font-size: 10px; color: var(--muted); margin: 0 }
+.runclock { font: 400 12px var(--f-label); letter-spacing: .06em; color: var(--ink); margin: 0 }
+.runclock span { color: var(--muted) }
+
+/* X-ray: the two volumes, the shapes they are, and the points they scale about. */
+.xr { display: none }
+.xray .xr { display: inline }
+.xr .ghost { fill: none; stroke: var(--ink); stroke-width: .12; stroke-dasharray: .5 .35; opacity: .7 }
+.xr .floor { stroke: var(--ink); stroke-width: .12; stroke-dasharray: .5 .35; opacity: .7 }
+.xr .neck { fill: var(--ink); stroke: var(--base); stroke-width: .25 }
+.xray .loupe .sand { stroke: #fff4e8; stroke-width: 1px; vector-effect: non-scaling-stroke }
+.vol { display: none; margin: 0; width: min(100%, 300px) }
+.xray .vol { display: grid; gap: 7px }
+.vol dl { display: flex; justify-content: space-between; margin: 0; font: 400 11px var(--f-label); letter-spacing: .06em; color: var(--muted) }
+.vol dl div { display: flex; gap: 6px }
+.vol dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums }
+.bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgb(227 154 92 / .12) }
+.bar i { display: block; height: 100% }
+.bar .t { background: var(--accent) }
+.bar .b { background: color-mix(in srgb, var(--accent) 45%, #3a2a20) }
+.vol .legend { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); text-align: left }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { padding: 18px 20px 16px; border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .72); backdrop-filter: blur(8px) }
+.panel legend { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .16em; font-size: 10px; color: var(--muted) }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 24px; margin: 8px 0 8px }
+.panel p.about { font-size: 13px; line-height: 1.55; color: var(--muted); margin: 0 0 14px }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px }
+.chip { font: 500 12px var(--f-body); letter-spacing: .02em; color: var(--ink); background: #1a120e; border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 7px 13px; cursor: pointer }
+.chip:hover { border-color: rgb(227 154 92 / .6) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--accent); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--base) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--f-body); color: var(--ink); border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 7px 13px }
+.seg input:checked + span { background: rgb(227 154 92 / .16); border-color: var(--accent) }
+.note { margin: 12px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); min-height: 3.1em }
+
+@media (min-width: 1000px) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(340px, 380px); grid-template-rows: auto 1fr }
+  .top { grid-column: 1; grid-row: 1 }
+  .hero { grid-column: 1; grid-row: 2 }
+  .side { grid-column: 2; grid-row: 1 / span 2; justify-content: space-between; padding-top: 24px }
+}
+@media (max-width: 999px) { .hero { padding: 7vh 0 6vh } .loupe { --lz: 230px } }
+@media (max-width: 520px) { .logo { gap: 16px } .logo__mark { width: 48px; height: 48px } .logo__word { font-size: 22px; letter-spacing: .4em } .logo__word small { font-size: 10px; letter-spacing: .36em } }
+
+@media (prefers-reduced-motion: reduce) { .stream { display: none } }
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#7a4f36" stroke-width="1.1" stroke-linecap="round">
+    <path d="M760 -20C820 160 790 300 905 410S1010 640 1160 920" opacity=".55"/>
+    <path d="M905 410C960 380 1040 400 1130 350S1300 260 1460 300" opacity=".35"/>
+    <path d="M1180 -10C1150 120 1220 220 1200 340S1260 560 1240 700" opacity=".3"/>
+    <path d="M520 920C600 820 690 790 760 700S880 600 905 410" opacity=".25"/>
+  </svg>
+</div>
+<main>
+  <header class="top">
+    <a class="logo" id="logo" href="#" aria-label="Chronos">
+      <svg class="logo__mark mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.6"/><circle class="inner" cx="20" cy="20" r="15.4"/><path class="frame" d="M13.5 11.5h13L13.5 28.5h13Z"/></svg>
+      <span class="logo__word">Chronos<small>Haute horlogerie</small></span>
+    </a>
+    <p class="try"><span class="mouse">Hover the mark, or Tab to it, to turn the glass over</span><span class="touch">Tap the mark to turn the glass over</span></p>
+  </header>
+
+  <section class="hero" aria-label="Introduction">
+    <p class="eyebrow">Calibre C.01 · Frozen in time</p>
+    <h1>The second<br> <em>stands still.</em></h1>
+    <p class="lede">A hand-wound skeleton watch, caught at the instant it came apart. Every part holds its place, and the heart inside keeps beating.</p>
+    <p class="proof">Hand-wound · 21 jewels · 44 mm</p>
+    <a class="pill" href="#">Reserve<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.7" fill="none" stroke="rgb(242 228 208 / .38)" stroke-width=".85"/><path d="M8 1.3v1.5M14.7 8h-1.5M8 14.7v-1.5M1.3 8h1.5" stroke="rgb(242 228 208 / .46)" stroke-width=".85" stroke-linecap="round"/><path d="M8 9.9V3.5" stroke="#e39a5c" stroke-width="1.15" stroke-linecap="round"/><circle cx="8" cy="8" r="1.05" fill="#e39a5c"/></svg></a>
+  </section>
+
+  <div class="side">
+    <figure class="loupe" aria-hidden="true">
+      <div class="loupe__disc">
+        <svg class="mark" id="loupe" viewBox="10 10 20 20"><path class="frame" d="M13.5 11.5h13L13.5 28.5h13Z"/></svg>
+      </div>
+      <figcaption>
+        <p class="kicker" id="loupeNote">Loupe · the logo's glass, magnified</p>
+        <p class="runclock" id="runclock">0:00 <span>of 1:00</span></p>
+        <div class="vol">
+          <dl><div><dt>Top</dt><dd id="vTop">0%</dd></div><div><dt>Bottom</dt><dd id="vBot">0%</dd></div><div><dt>Total</dt><dd id="vTot">0%</dd></div></dl>
+          <div class="bar"><i class="t" id="barT"></i><i class="b" id="barB"></i></div>
+          <p class="legend">Dashed: each shape when full. The top scales about the neck (dot), the heap grows from the floor (line).</p>
+        </div>
+      </figcaption>
+    </figure>
+
+    <aside class="panel" aria-label="About this demo">
+      <p class="kicker">Vanilla JavaScript · SVG transforms</p>
+      <h2>Running Hourglass</h2>
+      <p class="about">The logo's hourglass runs on real time. The sand on top is the top triangle scaled about the neck, the heap below grows from the floor, and their areas always add up to the same amount. A run lasts a minute. Reach for the mark and the glass turns over.</p>
+      <div class="controls">
+        <button class="chip" id="replay" type="button">Replay</button>
+        <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+        <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+        <fieldset>
+          <legend>Turn</legend>
+          <label class="seg"><input type="radio" name="mode" value="carry" checked><span>Carries on</span></label>
+          <label class="seg"><input type="radio" name="mode" value="reset"><span>Starts over (Chronos)</span></label>
+        </fieldset>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+    </aside>
+  </div>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const q = new URLSearchParams(location.search)
+  const logo = document.getElementById('logo'), note = document.getElementById('note')
+
+  // The demo's clock: the document timeline (it follows Chrome's animation playback rate, so a slowed recording
+  // stays in step), divided by the Slow motion factor.
+  let k = 1, clockT = 0, last = document.timeline.currentTime ?? performance.now()
+  const clock = () => { const t = document.timeline.currentTime ?? performance.now(); clockT += (t - last) / k; last = t; return clockT }
+
+  /* ---------- The glass: sand drawn as two scaled triangles whose areas always add up ---------- */
+  // The hourglass is the Z of the mark: two triangles meeting at the neck (20, 20). Sand in the top bulb rests on the
+  // neck, so it is the top bulb's triangle scaled about the neck. In the bottom it heaps into a mound on the floor,
+  // scaled up from the floor. Top full (k = 0.82): 28.77 square units. Mound full: 28.78. So the total holds.
+  const SVGNS = 'http://www.w3.org/2000/svg'
+  const NECK = 20, FLOOR = 27.48, K0 = .82, MOUND = 5.33
+  function addSand(svg) {
+    const frame = svg.querySelector('.frame')
+    const el = (tag, cls, d) => { const e = document.createElementNS(SVGNS, tag); e.setAttribute('class', cls); if (d) e.setAttribute('d', d); return e }
+    const glass = el('g', 'glass')
+    const top = el('path', 'sand sand--top', 'M14.28 12.52H25.72L20 20Z')           // the top bulb, inside the outline's centre line
+    const heap = el('path', 'sand sand--heap', `M14.6 ${FLOOR}H25.4L20 ${FLOOR - MOUND}Z`)
+    const stream = el('path', 'stream', `M20 20.2V${FLOOR}`)
+    frame.replaceWith(glass)
+    glass.append(top, heap, stream, frame)                                          // the outline drawn last, over the sand's edges
+    return { glass, top, heap, stream, last: new Map() }
+  }
+  // Only touch an attribute when its value changes.
+  const set = (v, el, name, value) => { const key = name + value; if (v.last.get(el) === key) return; v.last.set(el, key); el.setAttribute(name, value) }
+  /** Draw `a` of a run gone (0 full on top, 1 all below), the glass turned `deg`, the stream on while it runs. */
+  function draw(v, a, deg, running, t) {
+    const k = K0 * Math.sqrt(1 - a)   // area goes with k squared, so the top's area falls in a straight line with time
+    set(v, v.glass, 'transform', deg ? `rotate(${deg.toFixed(2)} ${NECK} ${NECK})` : '')
+    set(v, v.top, 'transform', `translate(${NECK} ${NECK}) scale(${k.toFixed(4)}) translate(${-NECK} ${-NECK})`)
+    set(v, v.heap, 'transform', `translate(0 ${FLOOR}) scale(1 ${a.toFixed(4)}) translate(0 ${-FLOOR})`)
+    set(v, v.stream, 'opacity', running ? '1' : '0')
+    if (running) {
+      set(v, v.stream, 'd', `M20 20.2V${(FLOOR - MOUND * a + .3).toFixed(2)}`)    // from the neck to the top of the heap
+      v.stream.style.strokeDashoffset = (-(t / 1000) * 5 % 1.6).toFixed(2)          // grains falling 5 units a second
+    }
+  }
+
+  const clamp01 = x => Math.max(0, Math.min(1, x))
+  const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2       // a weighted turn: slow off, slow down
+  /** One glass, drawn into every view. run: ms from full to empty. turn: ms to turn over. carry: the sand carries on. */
+  function runningHourglass(views, { run = 60000, rest = 1600, turn = 1700, start = 0, carry = true, now = () => performance.now() } = {}) {
+    let runAt = now() - start * run, turnAt = -1, from = 0, next = 0
+    const gone = t => clamp01((t - runAt) / run)
+    const turnOver = () => {
+      if (turnAt >= 0) return
+      const t = now()
+      from = gone(t)
+      next = g.carry ? 1 - from : 0   // what had run is on top now, so only that much is left to run
+      turnAt = t
+    }
+    function frame() {
+      const t = now()
+      if (turnAt >= 0) {
+        const u = clamp01((t - turnAt) / turn), e = ease(u)
+        // The outline is the same upside down: past halfway (the glass on its side, neither bulb above), draw it
+        // 180 degrees back with the next state, and the turn finishes on an upright glass.
+        if (u < .5) views.forEach(v => draw(v, from, 180 * e, false, t))
+        else views.forEach(v => draw(v, next, 180 * e - 180, false, t))
+        if (u >= 1) { turnAt = -1; runAt = t - next * run }
+        return
+      }
+      const a = gone(t)
+      views.forEach(v => draw(v, a, 0, a > 0 && a < 1, t))
+      if (t - runAt > run + rest) turnOver()   // run out: the glass turns itself over after a short rest
+    }
+    const g = { carry, frame, turnOver, restart(s = start) { turnAt = -1; runAt = now() - s * run },
+      get turning() { return turnAt >= 0 }, get gone() { return turnAt >= 0 ? (g.half ? next : from) : gone(now()) },
+      get half() { return turnAt >= 0 && now() - turnAt >= turn / 2 }, run }
+    return g
+  }
+
+  /* ---------- Wire it: the logo and the loupe, hover and keyboard, reduced motion ---------- */
+  const RUN = (Number(q.get('run')) || 60) * 1000, START = q.has('at') ? clamp01(Number(q.get('at'))) : .38
+  const views = [addSand(logo.querySelector('svg')), addSand(document.getElementById('loupe'))]
+  // The X-ray layer of the loupe rides in its glass, over the outline, so the neck and the floor turn with it.
+  views[1].glass.insertAdjacentHTML('beforeend', `<g class="xr"><path class="ghost" d="M14.28 12.52H25.72L20 20Z" transform="translate(20 20) scale(${K0}) translate(-20 -20)"/>
+    <path class="ghost" d="M14.6 ${FLOOR}H25.4L20 ${FLOOR - MOUND}Z"/><line class="floor" x1="13.6" y1="${FLOOR}" x2="26.4" y2="${FLOOR}"/><circle class="neck" cx="20" cy="20" r=".42"/></g>`)
+  const glass = runningHourglass(views, { run: RUN, start: START, carry: q.get('mode') !== 'reset', now: clock })
+  if (reduced) views.forEach(v => draw(v, .4, 0, false, 0))   // a still: the glass part-way through, no stream
+  else {
+    logo.addEventListener('pointerenter', () => glass.turnOver())                                 // a tap does this too
+    logo.addEventListener('focus', () => { if (logo.matches(':focus-visible')) glass.turnOver() })  // keyboard, not a click
+  }
+  logo.addEventListener('click', e => e.preventDefault())
+  document.querySelector('.pill').addEventListener('click', e => e.preventDefault())
+
+  /* ---------- Readouts: the run clock, and in X-ray the two volumes measured from the drawn paths ---------- */
+  function area(path) {
+    const m = path.transform.baseVal.consolidate()?.matrix, pts = []
+    let x = 0, y = 0
+    for (const [, c, args] of path.getAttribute('d').matchAll(/([MLHV])([^MLHVZ]*)/g)) {
+      const n = args.trim().split(/[\s,]+/).map(Number)
+      if (c === 'H') x = n[0]; else if (c === 'V') y = n[0]; else { x = n[0]; y = n[1] }
+      pts.push(m ? [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f] : [x, y])
+    }
+    let s = 0
+    for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; s += x1 * y2 - x2 * y1 }
+    return Math.abs(s) / 2
+  }
+  const FULL = 42.7856 * K0 * K0   // the top bulb's triangle (11.44 by 7.48) at k = 0.82
+  const out = id => document.getElementById(id)
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+  function frame() {
+    requestAnimationFrame(frame)
+    if (!reduced) glass.frame()
+    const top = area(views[0].top) / FULL * 100, bot = area(views[0].heap) / FULL * 100
+    out('vTop').textContent = `${top.toFixed(1)}%`; out('vBot').textContent = `${bot.toFixed(1)}%`; out('vTot').textContent = `${(top + bot).toFixed(1)}%`
+    out('barT').style.width = `${top}%`; out('barB').style.width = `${bot}%`
+    const s = (reduced ? .4 : glass.gone) * RUN / 1000
+    out('runclock').innerHTML = glass.turning && !reduced ? `turning over <span>· the sand waits</span>` : `${fmt(s)} <span>of ${fmt(RUN / 1000)} · ${Math.ceil(RUN / 1000 - s)} s of sand on top</span>`
+  }
+
+  /* ---------- Controls ---------- */
+  const NOTES = {
+    carry: 'Carries on: after the turn, the sand that had run is on top, so a glass turned 23 s into its minute runs out 23 s later. The total never changes.',
+    reset: 'Starts over, as on Chronos: at the turn the top bulb fills again and a fresh minute starts, wherever the sand was. The heap in the bottom vanishes.',
+  }
+  const slowBtn = out('slow'), xrayBtn = out('xray')
+  const setMode = v => { glass.carry = v === 'carry'; note.textContent = NOTES[v] + (k > 1 ? ' Four times slower, the sand too.' : '') }
+  const setSlow = on => { k = on ? 4 : 1; slowBtn.setAttribute('aria-pressed', String(on)); setMode(glass.carry ? 'carry' : 'reset') }
+  const setXray = on => { root.classList.toggle('xray', on); xrayBtn.setAttribute('aria-pressed', String(on)) }
+  out('replay').addEventListener('click', () => glass.restart())
+  slowBtn.addEventListener('click', () => setSlow(slowBtn.getAttribute('aria-pressed') !== 'true'))
+  xrayBtn.addEventListener('click', () => setXray(xrayBtn.getAttribute('aria-pressed') !== 'true'))
+  document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { setMode(r.value); glass.restart() }))
+  // Presets for links and recordings: ?mode=reset&slow=1&xray=1, ?run=12 (seconds a run lasts), ?at=0.5 (how far in it starts)
+  if (q.get('mode') === 'reset') document.querySelector('input[value=reset]').checked = true
+  setMode(q.get('mode') === 'reset' ? 'reset' : 'carry')
+  if (q.get('slow') === '1') setSlow(true)
+  if (q.get('xray') === '1') setXray(true)
+  if (reduced) note.textContent = 'Reduced motion is on: the glass shows a still, part-way through its minute, and does not turn.'
+
+  // The loupe's magnification, against the logo above.
+  const mag = () => { const w = document.getElementById('loupe').getBoundingClientRect().width, l = logo.querySelector('svg').getBoundingClientRect().width
+    out('loupeNote').textContent = `Loupe · the logo's glass, ${Math.round(2 * w / l)} times over` }   // 20 units across against the logo's 40
+  mag(); addEventListener('resize', mag)
+
+  requestAnimationFrame(frame)
+  window.__demo = { ready: performance.now(), glass, views, area, FULL, clock }
+})()
+</script>
+</body>
+</html>

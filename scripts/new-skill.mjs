@@ -23,5 +23,5 @@ const fill = d => { for (const f of readdirSync(d)) { const p = join(d, f)
   if (statSync(p).isDirectory()) fill(p)
   else writeFileSync(p, readFileSync(p, 'utf8').replaceAll('__NAME__', name).replaceAll('__TITLE__', title)) } }
 fill(dir)
-console.log(`Created ${dir}. Next: build demo/index.html, then follow EXTRACT.md from step 4. List it in agent-skills/${category}/README.md and in the root README.`)
-if (!folders.includes(category)) console.log(`agent-skills/${category} is a new folder: give it a README.md and a row in the root README's folder table.`)
+console.log(`Created ${dir}. Next: build demo/index.html, then follow EXTRACT.md from step 4. Then node scripts/gallery.mjs lists it in the READMEs.`)
+if (!folders.includes(category)) console.log(`agent-skills/${category} is a new folder: give it a README.md and an entry in FOLDERS in scripts/gallery.mjs.`)

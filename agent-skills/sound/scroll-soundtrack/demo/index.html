@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scroll Soundtrack · Vanilla JavaScript · Web Audio API</title>
+<meta name="description" content="A watch page whose sound follows the scroll: the page builds one state per frame, a small engine turns the stream into a beat and accents, all synthesized, off until the visitor presses Sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300..600&family=Marcellus&display=swap">
+<style>
+/* ---------- Staging: the Chronos page (Ember palette, Engraved type). Not part of the technique. ---------- */
+:root {
+  --base: #0a0605; --raised: #170e0a; --pool: #43261a; --ink: #f2e4d0; --muted: #a08d78; --accent: #e39a5c; --heart: #c9705e;
+  --ed: var(--accent);   /* the edition's colour on the watch, set while the collection is in view */
+  --f-display: "Marcellus", "Trajan Pro", Georgia, serif; --f-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --f-label: "DM Mono", ui-monospace, monospace;
+  --gutter: clamp(18px, 5vw, 72px);
+  --panel-w: 360px; --xr-h: clamp(132px, 24vh, 184px); --dock: calc(var(--xr-h) + 40px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--base) }
+body { margin: 0; color: var(--ink); font-family: var(--f-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; background: var(--base) }
+.backdrop { position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 40% 56% at 72% 42%, rgb(67 38 26 / .62), rgb(67 38 26 / .16) 55%, transparent 78%),
+              radial-gradient(ellipse 90% 60% at 30% 110%, rgb(40 22 14 / .7), transparent 70%) }
+.backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; filter: blur(.6px) }
+.backdrop::after { content: ""; position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") }
+
+/* Header: the wordmark, the Sound switch (as on Chronos) and Reserve. */
+.top { position: fixed; z-index: 30; left: 0; right: 0; top: 0; padding: 22px var(--gutter) 0; display: flex; justify-content: space-between; align-items: center; pointer-events: none }
+.top::before { content: ""; position: absolute; inset: 0 0 -40px; z-index: -1; background: linear-gradient(to bottom, rgb(10 6 5 / .86), rgb(10 6 5 / .4) 60%, transparent) }
+.top > * { pointer-events: auto }
+.logo { display: inline-flex; align-items: center; gap: 14px; color: var(--ink); text-decoration: none; border-radius: 4px }
+.logo svg { width: 30px; height: 30px; fill: none; stroke: var(--accent); stroke-width: 1.1; flex: none }
+.logo svg .in { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-width: .6 }
+.logo__word { display: grid; gap: 5px; font-family: var(--f-display); text-transform: uppercase; letter-spacing: .46em; font-size: 15px; line-height: 1; padding-left: 2px }
+.logo__word small { font-family: var(--f-label); font-size: 7.5px; letter-spacing: .42em; color: var(--muted); padding-left: 1px }
+.top__right { display: flex; align-items: center; gap: 14px }
+.sound-wrap { position: relative }
+.sound { appearance: none; background: none; border: 0; border-radius: 999px; padding: 9px 12px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+  font-family: var(--f-label); text-transform: uppercase; letter-spacing: .22em; font-size: 10.5px; color: var(--muted); transition: color .4s ease, box-shadow .4s ease }
+.sound:hover, .sound.is-on { color: var(--ink) }
+.sound:focus-visible { color: var(--ink); outline: 1px solid var(--accent); outline-offset: 2px }
+.sound__bars { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 12px }
+.sound__bars i { display: block; width: 1.5px; height: 12px; background: currentColor; transform-origin: bottom; scale: 1 .22; transition: scale .5s ease, background-color .4s ease }
+.sound.is-on .sound__bars i { background: var(--accent); animation: sound-bar 1.6s ease-in-out infinite alternate }
+.sound.is-on .sound__bars i:nth-child(2) { animation-duration: 1.1s; animation-delay: -.4s }
+.sound.is-on .sound__bars i:nth-child(3) { animation-duration: 1.35s; animation-delay: -.9s }
+.sound.is-on .sound__bars i:nth-child(4) { animation-duration: .95s; animation-delay: -.2s }
+@keyframes sound-bar { from { scale: 1 .25 } to { scale: 1 1 } }
+/* Until the first press: a slow ring, so the first action can't be missed (demo only, the page itself stays quiet). */
+.sound.is-cue { color: var(--ink); box-shadow: 0 0 0 1px rgb(227 154 92 / .55); animation: cue 2.2s ease-in-out infinite }
+@keyframes cue { 50% { box-shadow: 0 0 0 1px rgb(227 154 92 / .9), 0 0 0 7px rgb(227 154 92 / .08) } }
+.callout { position: absolute; top: calc(100% + 16px); right: 0; margin: 0; white-space: nowrap; padding: 9px 13px; border-radius: 999px;
+  font-family: var(--f-label); text-transform: uppercase; letter-spacing: .18em; font-size: 10px; color: var(--ink);
+  background: rgb(14 9 7 / .86); border: 1px solid rgb(227 154 92 / .36); transition: opacity .6s ease, translate .6s ease }
+.callout::before { content: ""; position: absolute; bottom: 100%; right: 42px; width: 1px; height: 16px; background: linear-gradient(to top, var(--accent), transparent) }
+.callout b { font-weight: 500; color: var(--accent); margin-right: 6px }
+.callout span + b { margin-left: 12px }
+.callout.is-gone { opacity: 0; translate: 0 -6px; pointer-events: none }
+.top__cta { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .22em; font-size: 10.5px; color: var(--ink); text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 999px; padding: 10px 16px }
+.top__cta:hover { border-color: var(--accent) }
+.logo:focus-visible, .top__cta:focus-visible, .cta:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px }
+
+/* Chapters: each one pinned while its rest span scrolls past. */
+main { position: relative; z-index: 2 }
+.chap { position: relative; height: calc(var(--h) * 1vh) }
+.stage { position: sticky; top: 0; height: 100vh; display: flex; align-items: center; padding: 84px var(--gutter) var(--dock) }
+.copy { max-width: min(31rem, 42vw) }
+.eyebrow { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .24em; font-size: 11px; color: var(--muted); margin: 0 0 18px }
+.h { font-family: var(--f-display); font-weight: 400; font-size: calc(clamp(34px, 4.6vw, 76px) * .94); line-height: 1.02; letter-spacing: -.01em; margin: 0; color: var(--ink); text-wrap: balance }
+.h em { font-style: normal; color: var(--accent) }
+.lede { font-size: 15px; line-height: 1.65; color: var(--muted); max-width: 38ch; margin: 20px 0 0 }
+.proof { font-family: var(--f-display); font-style: italic; font-size: 15px; line-height: 1.5; color: var(--accent); margin: 14px 0 0 }
+.closing { font-family: var(--f-display); font-size: 19px; color: var(--muted); margin: 0 0 28px }
+.closing em { font-style: normal; color: var(--ink) }
+.cta { display: inline-flex; margin-top: 24px; padding: 13px 24px; border: 1px solid var(--accent); border-radius: 999px; color: var(--ink); text-decoration: none;
+  font-family: var(--f-label); text-transform: uppercase; letter-spacing: .22em; font-size: 11px; background: rgb(227 154 92 / .08) }
+/* What you hear here: one line per chapter. */
+.cue { display: flex; align-items: center; gap: 10px; margin: 22px 0 0; font-family: var(--f-label); text-transform: uppercase; letter-spacing: .16em; font-size: 10px; line-height: 1.6; color: color-mix(in srgb, var(--ink) 78%, var(--muted)) }
+.cue::before { content: ""; flex: none; width: 14px; height: 10px; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 2px 40% no-repeat, linear-gradient(var(--accent), var(--accent)) 6px 100% / 2px 100% no-repeat, linear-gradient(var(--accent), var(--accent)) 12px 100% / 2px 65% no-repeat }
+.layers, .editions { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 6px }
+.layers li { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .2em; font-size: 10.5px; color: rgb(160 141 120 / .5); display: flex; align-items: center; gap: 10px; transition: color .3s ease }
+.layers li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; transition: background-color .3s ease, border-color .3s ease }
+.layers li.is-on { color: var(--ink) }
+.layers li.is-on::before { background: var(--accent); border-color: var(--accent) }
+.editions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; max-width: 30rem }
+.editions li { border-top: 1px solid rgb(160 141 120 / .25); padding-top: 8px; transition: border-color .4s ease }
+.editions b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 21px; color: var(--muted); transition: color .4s ease }
+.editions small { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .14em; font-size: 9.5px; color: rgb(160 141 120 / .7) }
+.editions li.is-on { border-color: var(--ed) }
+.editions li.is-on b { color: var(--ink) }
+.pulse { display: inline-block; width: 9px; height: 9px; margin-left: 12px; border-radius: 50%; border: 1px solid var(--heart); vertical-align: .25em }
+.pulse.is-beat { animation: pulse .32s ease-out }
+@keyframes pulse { from { background: var(--heart); box-shadow: 0 0 0 0 rgb(201 112 94 / .6) } to { background: transparent; box-shadow: 0 0 0 9px rgb(201 112 94 / 0) } }
+
+/* The watch: a fine-line dial whose seconds hand steps on each tick of the beat. */
+.dial { position: fixed; z-index: 1; width: min(44vmin, 420px); aspect-ratio: 1; right: calc(var(--gutter) + 6vw); top: calc((100vh - var(--dock) + 60px) / 2); translate: 0 -50%; pointer-events: none }
+.dial svg { width: 100%; height: 100%; overflow: visible }
+.dial .ring { fill: none; stroke: rgb(242 228 208 / .16) }
+.dial .bezel { fill: rgb(14 9 7 / .55); stroke: var(--ed); stroke-width: .7; transition: stroke .6s ease }
+.dial .min line { stroke: rgb(242 228 208 / .28); stroke-width: .5 }
+.dial .idx line { stroke: var(--ed); stroke-width: 2.2; stroke-linecap: round; transition: stroke .6s ease }
+.dial .gear { fill: none; stroke: rgb(227 154 92 / .22); stroke-width: .6 }
+.dial .teeth { fill: none; stroke: rgb(227 154 92 / .3); stroke-width: 2.4; stroke-dasharray: 1.4 2.2 }
+.dial .word { fill: rgb(242 228 208 / .7); font-family: var(--f-display); font-size: 7px; letter-spacing: 2.6px; text-anchor: middle }
+.dial .hand-h, .dial .hand-m { stroke: var(--ink); stroke-linecap: round }
+.dial .hand-s { stroke: var(--ed); stroke-width: .9; stroke-linecap: round; transition: stroke .6s ease }
+.dial .cap { fill: var(--ed); transition: fill .6s ease }
+
+/* A quiet zone under the clock, the X-ray and the panel, so copy passing behind never fights them. */
+.scrim { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; height: calc(var(--dock) + 70px); pointer-events: none; background: linear-gradient(to top, rgb(10 6 5 / .94) 0, rgb(10 6 5 / .86) calc(var(--dock) - 10px), transparent) }
+.no-xray .scrim { height: 120px }
+/* The page's clock, as on Chronos: Running, then Frozen from the burst on. */
+.clock { position: fixed; z-index: 14; left: var(--gutter); bottom: calc(var(--dock) - 4px); display: flex; align-items: baseline; gap: 16px; pointer-events: none;
+  font-family: var(--f-label); text-transform: uppercase; letter-spacing: .18em; font-size: 10px; color: var(--muted) }
+.clock__state::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 9px; vertical-align: 1px }
+[data-clock="frozen"] .clock__state::before { background: transparent; border: 1px solid var(--accent) }
+.clock__time { font-weight: 400; font-size: 22px; letter-spacing: .02em; color: var(--ink); font-variant-numeric: tabular-nums; text-transform: none }
+.clock__time i { font-style: normal; font-size: .6em; color: var(--accent) }
+.clock__speed b { color: var(--ink); font-weight: 400 }
+.no-xray .clock { bottom: 28px }
+
+/* X-ray: the state stream, live. */
+.xray { position: fixed; z-index: 15; left: var(--gutter); right: calc(var(--gutter) + var(--panel-w) + 16px); bottom: 20px; height: var(--xr-h);
+  display: grid; grid-template-columns: 158px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0 14px; padding: 12px 14px 8px;
+  border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.no-xray .xray { display: none }
+.xray canvas { width: 100%; height: 100%; display: block; min-width: 0 }
+.xr-read { font-family: var(--f-label); font-size: 10px; line-height: 1.5; letter-spacing: .06em; color: var(--muted); min-width: 0 }
+.xr-read dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; margin: 0 }
+.xr-read dt { text-transform: uppercase; letter-spacing: .14em; font-size: 9px }
+.xr-read dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.xr-read .k { margin: 0 0 2px; color: var(--accent); text-transform: uppercase; letter-spacing: .2em; font-size: 9px }
+.xr-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 18px; min-width: 0; margin-top: 4px }
+.xr-legend { display: flex; justify-content: flex-end; gap: 14px; margin: 0; flex: none; font-family: var(--f-label); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden }
+.xr-legend span::before { content: ""; display: inline-block; width: 10px; height: 8px; margin-right: 6px; vertical-align: -1px; background: var(--c) }
+.xr-legend .dash::before { height: 0; border-top: 1px dashed var(--ink); background: none; vertical-align: 2px }
+.xr-legend .line::before { height: 0; border-top: 1.5px solid var(--c); background: none; vertical-align: 2px }
+.xr-status { margin: 0; min-width: 0; font-family: var(--f-label); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.xr-status b { color: var(--accent); font-weight: 500 }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { position: fixed; z-index: 16; right: var(--gutter); bottom: 20px; width: var(--panel-w); padding: 16px 18px 14px;
+  border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.kicker { margin: 0; font-family: var(--f-label); text-transform: uppercase; letter-spacing: .16em; font-size: 9.5px; color: var(--muted) }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 23px; margin: 6px 0 6px; color: var(--ink) }
+.about { font-size: 12.5px; line-height: 1.55; color: var(--muted); margin: 0 0 12px }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.chip { font: 500 12px var(--f-body); letter-spacing: .02em; color: var(--ink); background: #1a120e; border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 7px 13px; cursor: pointer }
+.chip:hover { border-color: rgb(227 154 92 / .6) }
+.chip:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--base) }
+.note { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); min-height: 3em }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+
+@media (max-width: 1100px), (max-height: 820px) { :root { --panel-w: 320px } .about { display: none } }
+@media (max-width: 1000px) { .xr-legend { display: none } }
+@media (max-width: 760px) {
+  :root { --xr-h: 132px; --dock: calc(var(--xr-h) + 150px) }
+  .logo__word { font-size: 12px; letter-spacing: .36em } .logo__word small { display: none }
+  .top__right { gap: 8px } .top__cta { padding: 9px 12px; letter-spacing: .16em } .sound { padding: 8px 10px; letter-spacing: .16em }
+  .callout { right: -6px; font-size: 9.5px; letter-spacing: .14em }
+  .dial { width: 38vw; right: 50%; translate: 50% 0; top: 112px }
+  .stage { align-items: flex-start; padding: calc(128px + 38vw) var(--gutter) var(--dock) }
+  .copy { max-width: none }
+  .h { font-size: 34px }
+  .lede { font-size: 13.5px; line-height: 1.55; margin-top: 12px }
+  .eyebrow { margin-bottom: 10px; font-size: 10px }
+  .cue { margin-top: 12px; font-size: 9px }
+  .proof, .closing { font-size: 14px } .closing { margin-bottom: 14px }
+  .layers { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; gap: 4px 12px } .layers li { font-size: 9.5px }
+  .editions { margin-top: 12px; gap: 6px 14px } .editions b { font-size: 17px }
+  .cta { margin-top: 14px; padding: 10px 18px }
+  .clock { display: none }
+  .xray { left: 10px; right: 10px; bottom: 148px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; padding: 8px 10px 6px }
+  .xr-legend { display: none }
+  .xr-read dl { display: flex; flex-wrap: nowrap; gap: 0 6px; overflow: hidden }
+  .xr-read dd { margin-right: 6px }
+  .xr-read .k, .xr-read .wide { display: none }
+  .xr-read dt { font-size: 8.5px } .xr-read dd { font-size: 9.5px }
+  .xr-status { font-size: 8.5px } .xr-foot { margin-top: 2px }
+  .panel { left: 10px; right: 10px; bottom: 10px; width: auto; padding: 10px 12px }
+  .kicker { display: none } .panel h2 { font-size: 18px; margin: 0 0 8px }
+  .note { font-size: 10.5px; min-height: 2.9em; margin-top: 8px }
+  .no-xray .stage { padding-bottom: 160px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound.is-on .sound__bars i { animation: none; scale: 1 .7 }
+  .sound.is-cue { animation: none }
+  .pulse.is-beat { animation: none; background: var(--heart) }
+  .callout, .layers li, .editions li, .editions b, .dial * { transition: none !important }
+}
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#7a4f36" stroke-width="1.1" stroke-linecap="round">
+    <path d="M760 -20C820 160 790 300 905 410S1010 640 1160 920" opacity=".55"/>
+    <path d="M905 410C960 380 1040 400 1130 350S1300 260 1460 300" opacity=".35"/>
+    <path d="M1180 -10C1150 120 1220 220 1200 340S1260 560 1240 700" opacity=".3"/>
+    <path d="M520 920C600 820 690 790 760 700S880 600 905 410" opacity=".25"/>
+  </svg>
+</div>
+
+<header class="top">
+  <a class="logo" href="#hero" data-jump="hero" aria-label="Chronos, back to the top">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.6"/><circle class="in" cx="20" cy="20" r="15.4"/><path d="M13.5 11.5h13L13.5 28.5h13Z"/></svg>
+    <span class="logo__word">Chronos<small>Haute horlogerie</small></span>
+  </a>
+  <div class="top__right">
+    <span class="sound-wrap">
+      <button class="sound is-cue" id="sound" type="button" aria-pressed="false" aria-label="Sound"><span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound__label">Sound</span></button>
+      <p class="callout" id="callout" aria-live="polite"><b>1</b><span>Press Sound</span><b>2</b><span>then scroll</span></p>
+    </span>
+    <a class="top__cta" href="#reserve" data-jump="reserve">Reserve</a>
+  </div>
+</header>
+
+<div class="dial" aria-hidden="true">
+  <svg viewBox="-100 -100 200 200">
+    <circle class="bezel" r="96"/>
+    <circle class="ring" r="88"/>
+    <g class="min" id="minTicks"></g>
+    <g class="idx" id="hourTicks"></g>
+    <circle class="gear" cx="-26" cy="22" r="17"/><circle class="teeth" cx="-26" cy="22" r="17"/>
+    <circle class="gear" cx="22" cy="30" r="24"/><circle class="teeth" cx="22" cy="30" r="24"/>
+    <circle class="gear" cx="18" cy="-30" r="12"/><circle class="gear" cx="18" cy="-30" r="5"/>
+    <text class="word" y="-44">CHRONOS</text>
+    <line class="hand-h" id="handH" x1="0" y1="8" x2="0" y2="-44" stroke-width="3.2"/>
+    <line class="hand-m" id="handM" x1="0" y1="10" x2="0" y2="-68" stroke-width="2"/>
+    <line class="hand-s" id="handS" x1="0" y1="18" x2="0" y2="-80"/>
+    <circle class="cap" r="2.6"/>
+  </svg>
+</div>
+
+<main>
+  <section class="chap" id="hero" style="--h: 140" aria-label="Introduction">
+    <div class="stage"><div class="copy">
+      <p class="eyebrow">Calibre C.01 · Frozen in time</p>
+      <h1 class="h">The second<br> <em>stands still.</em></h1>
+      <p class="lede">A hand-wound skeleton watch, caught at the instant it came apart. Every part holds its place, and the heart inside keeps beating.</p>
+      <p class="cue">Listen · five faint ticks a second while it runs</p>
+    </div></div>
+  </section>
+  <section class="chap" id="moment" style="--h: 160" aria-label="The moment">
+    <div class="stage"><div class="copy">
+      <p class="eyebrow">02 · The moment</p>
+      <h2 class="h">The second it <em>let go.</em></h2>
+      <p class="lede">Crystal first, then the hands, then the dial. Every part was cut, finished and fitted by hand, and each one hangs exactly where the second left it.</p>
+      <p class="cue">Listen · a slowed glass break, then nothing. The second is frozen</p>
+    </div></div>
+  </section>
+  <section class="chap" id="movement" style="--h: 160" aria-label="The movement">
+    <div class="stage"><div class="copy">
+      <p class="eyebrow">03 · The movement</p>
+      <h2 class="h">A heart at <em>2.5&nbsp;Hz.</em><span class="pulse" id="pulse" aria-hidden="true"></span></h2>
+      <p class="lede">Five beats a second. The barrel's power runs through four wheels to the escapement, where two ruby pallets let the balance go one tick at a time.</p>
+      <p class="cue">Listen · a bell as you arrive, then the balance, muffled, like a heartbeat</p>
+    </div></div>
+  </section>
+  <section class="chap" id="anatomy" style="--h: 260" aria-label="The anatomy">
+    <div class="stage"><div class="copy">
+      <p class="eyebrow">04 · The anatomy</p>
+      <h2 class="h">In the order it was <em>built.</em></h2>
+      <ol class="layers" id="layers">
+        <li>Caseback</li><li>Plate</li><li>Wheels</li><li>Bridges</li><li>Dial</li><li>Hands</li><li>Crystal</li>
+      </ol>
+      <p class="cue">Listen · one soft click as each layer passes</p>
+    </div></div>
+  </section>
+  <section class="chap" id="collection" style="--h: 260" aria-label="The collection">
+    <div class="stage"><div class="copy">
+      <p class="eyebrow">05 · The collection</p>
+      <h2 class="h">Four <em>editions.</em></h2>
+      <ul class="editions" id="editions">
+        <li><b>Midnight</b><small>Black titanium</small></li>
+        <li><b>Glacier</b><small>Platinum, ice blue</small></li>
+        <li><b>Verde</b><small>Forest green ceramic</small></li>
+        <li><b>Sable</b><small>Sand ceramic</small></li>
+      </ul>
+      <p class="cue">Listen · a shimmer as each edition sweeps in, and the beat again, softly</p>
+    </div></div>
+  </section>
+  <section class="chap" id="reserve" style="--h: 140" aria-label="Reserve">
+    <div class="stage"><div class="copy">
+      <p class="closing">A watch keeps time. <em>This one held it.</em></p>
+      <p class="eyebrow">Calibre C.01 · Midnight</p>
+      <h2 class="h">One of <em>eighty-eight.</em></h2>
+      <p class="proof">Each one assembled, finished and numbered by a single watchmaker.</p>
+      <p class="cue">Listen · a low bell, and the last watch ticking clearly</p>
+      <a class="cta" href="#reserve">Reserve yours</a>
+    </div></div>
+  </section>
+</main>
+
+<div class="scrim" aria-hidden="true"></div>
+<div class="clock" data-clock="running" aria-hidden="true">
+  <span class="clock__state" id="clockState">Running</span>
+  <b class="clock__time" id="clockTime">10:08:37<i>.000</i></b>
+  <span class="clock__speed">Speed <b id="clockSpeed">1×</b></span>
+</div>
+
+<section class="xray" id="xrayBox" aria-label="X-ray: the state stream">
+  <div class="xr-read"><p class="k">State, each frame</p><dl id="xrRead">
+    <dt class="wide">scroll</dt><dd class="wide" data-k="s">0 vh</dd>
+    <dt>speed</dt><dd data-k="v">0.00</dd>
+    <dt>tick</dt><dd data-k="tick">0.00</dd>
+    <dt>heart</dt><dd data-k="heart">0.00</dd>
+    <dt>duck</dt><dd data-k="duck">1.00</dd>
+    <dt class="wide">event</dt><dd class="wide" data-k="ev">none yet</dd>
+  </dl></div>
+  <canvas id="xrCanvas" aria-hidden="true"></canvas>
+  <div class="xr-foot"><p class="xr-status" id="xrStatus">Muted · the score is running · press Sound to hear it</p>
+  <p class="xr-legend" aria-hidden="true"><span style="--c: var(--ink)">Beat</span><span style="--c: var(--heart)">Heart</span><span class="dash">Duck</span><span class="line" style="--c: var(--accent)">Tick level</span><span class="line" style="--c: var(--muted)">Speed</span><span style="--c: var(--accent)">Accent</span></p></div>
+</section>
+
+<aside class="panel" aria-label="About this demo">
+  <p class="kicker">Vanilla JavaScript · Web Audio API · nothing to load</p>
+  <h2>Scroll Soundtrack</h2>
+  <p class="about">The page never plays a sound itself. Each frame it builds one state (time, scroll speed, how loud the watch's beat is, what just happened) and a small engine turns that stream into sound. The same engine renders a logged take offline, so a video gets the exact soundtrack.</p>
+  <div class="controls">
+    <button class="chip" id="replay" type="button">Replay</button>
+    <button class="chip" id="tour" type="button" aria-pressed="false">Tour</button>
+    <button class="chip" id="xray" type="button" aria-pressed="true">X-ray</button>
+    <button class="chip" id="duck" type="button" aria-pressed="true">Ducking</button>
+  </div>
+  <p class="note" id="note" aria-live="polite"></p>
+</aside>
+
+<script>
+(() => {
+  'use strict'
+  const root = document.documentElement
+  const q = new URLSearchParams(location.search)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const clamp01 = x => Math.min(1, Math.max(0, x))
+  const smooth = x => x * x * (3 - 2 * x)
+  const ramp = (x, a, b) => smooth(clamp01((x - a) / (b - a)))
+  // The page's clock. The document timeline is what a recorder slows down (scripts/shoot.mjs --clip), so a recorded
+  // take stays smooth. Audio never runs on it: the score runs on the AudioContext's own clock once there is one.
+  const pageNow = () => (document.timeline && document.timeline.currentTime != null ? document.timeline.currentTime : performance.now()) / 1000
+
+  /* =====================================================================================================
+     1. The score (the general part). States in, notes out. It never reads the page and never makes a sound.
+     ===================================================================================================== */
+  function createScore({ rate = 5, ahead = .12, duckTo = .4, duckBack = 1.6, layers = ['tick', 'heart'], route, play }) {
+    let next = -1, n = 0, accentAt = -1e9, last = {}
+    // Under an accent the beat steps back to duckTo and comes back over duckBack seconds (squared, so it returns late).
+    const duck = t => duckTo + (1 - duckTo) * clamp01((t - accentAt) / duckBack) ** 2
+    return {
+      get duckTo() { return duckTo }, set duckTo(v) { duckTo = v },
+      duck,
+      /** A new clock (the switch, an offline render): start the grid again and forget the last accent. */
+      reset() { next = -1; accentAt = -1e9; last = {} },
+      update(s) {
+        // The accents first, so the beats scheduled in this same call already step back.
+        for (const e of s.events) {
+          const a = route(e)
+          if (!a) continue
+          if (s.t - (last[a.sound] ?? -1e9) < .09) continue   // a fast pass over several marks: one accent, not a pile
+          last[a.sound] = s.t
+          play({ kind: 'accent', t: s.t, event: e, ...a })
+          if (a.duck != null) accentAt = Math.max(accentAt, s.t + a.duck)
+        }
+        // The beat, on a grid, scheduled a little ahead. A gap (the switch was off, the tab hidden) restarts the grid
+        // instead of catching up, or every missed beat would play at once.
+        if (next < 0 || next < s.t - .25) next = s.t
+        while (next < s.t + ahead) {
+          const d = duck(next)
+          for (const layer of layers) if (s[layer] > .01) play({ kind: 'beat', layer, t: next, level: s[layer], duck: d, n })
+          next += 1 / rate; n++
+        }
+      },
+    }
+  }
+
+  /* =====================================================================================================
+     2. The costume (Chronos). Which event becomes which sound, and what each sound is. All synthesized.
+     ===================================================================================================== */
+  // Each chapter's bell: an A minor pentatonic, low to high down the page, and a low A at the end.
+  const NOTE = { burst: 220, balance: 261.63, study: 440, collection: 523.25, reserve: 110 }
+  function route(e) {
+    if (e === 'burst') return { sound: 'glass', duck: 0, label: 'glass · burst' }
+    if (e === 'edition') return { sound: 'shimmer', duck: .3, label: 'shimmer · edition' }
+    if (e === 'land') return { sound: 'bell', f: 880, level: .15, duck: 0, label: 'bell · 880 Hz' }
+    if (e.startsWith('arrive:an-')) return { sound: 'click', duck: null, label: 'click · ' + e.slice(10) }
+    if (e.startsWith('arrive:')) {
+      const id = e.slice(7)
+      if (NOTE[id]) return { sound: 'bell', f: NOTE[id], level: id === 'reserve' ? .32 : .2, duck: 0, label: (id === 'reserve' ? 'low bell · ' : 'bell · ') + NOTE[id] + ' Hz' }
+    }
+    return null
+  }
+
+  function createCostume(ctx, { beat = true, accents = true, solo = null, trim = 1 } = {}) {
+    const SR = ctx.sampleRate
+    let seed = 88
+    const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
+
+    // Master: the switch's fade, a high-pass at 38 Hz, a gentle compressor, and a trim (0 for silent checks).
+    const master = ctx.createGain(), hp = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor(), out = ctx.createGain()
+    hp.type = 'highpass'; hp.frequency.value = 38
+    comp.threshold.value = -18; comp.ratio.value = 2.5; comp.attack.value = .02; comp.release.value = .35
+    master.gain.value = 0; out.gain.value = trim
+    master.connect(hp).connect(comp).connect(out).connect(ctx.destination)
+
+    // A dark hall: stereo noise, low-passed, decaying over about four seconds.
+    const irLen = Math.round(4 * SR), ir = ctx.createBuffer(2, irLen, SR)
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < irLen; i++) { lp += ((rnd() * 2 - 1) - lp) * .22; d[i] = i < SR * .02 ? 0 : lp * Math.exp(-i / SR * 1.25) } }
+    const verb = ctx.createConvolver(); verb.buffer = ir
+    const verbOut = ctx.createGain(); verbOut.gain.value = .8; verb.connect(verbOut).connect(master)
+    // Three groups (the room, the beat, the accents), each with its own way into the mix and into the hall, so one can
+    // be heard alone (solo) while the others still run. The checks measure the beat this way.
+    const group = {}
+    for (const g of ['room', 'beat', 'accents']) {
+      const dry = ctx.createGain(), wet = ctx.createGain()
+      dry.gain.value = wet.gain.value = !solo || solo === g ? 1 : 0
+      dry.connect(master); wet.connect(verb); group[g] = { dry, wet }
+    }
+    const bus = (g, dry, wet, pan = 0) => {
+      const i = ctx.createGain(), p = ctx.createStereoPanner(); p.pan.value = pan; i.connect(p)
+      const d = ctx.createGain(); d.gain.value = dry; p.connect(d).connect(group[g].dry)
+      const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(group[g].wet)
+      return i
+    }
+    const noise = ctx.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1 }
+    const env = (g, t, peak, attack, decay) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(1e-4, t + attack + decay) }
+    const osc = (type, f, t0, t1, dest) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(dest); o.start(t0); o.stop(t1); return o }
+
+    // A tick of the escapement: a click of band-passed noise, a little metal ping and a body. Tick and tock alternate.
+    function tick(t, level, dest, tock) {
+      const s = ctx.createBufferSource(); s.buffer = noise
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = tock ? 2500 : 3300; bp.Q.value = 5
+      const g = ctx.createGain(); env(g, t, level, .0008, .03); s.connect(bp).connect(g).connect(dest); s.start(t, rnd() * 1.5, .06)
+      const pg = ctx.createGain(); env(pg, t, level * .22, .0005, .045); osc('sine', tock ? 4300 : 5200, t, t + .08, pg); pg.connect(dest)
+      const bg = ctx.createGain(); env(bg, t, level * .35, .001, .018); osc('sine', tock ? 820 : 960, t, t + .05, bg); bg.connect(dest)
+    }
+    // A bell: four inharmonic partials, a long ring into the hall.
+    function bell(t, f, level) {
+      for (const [k, a, d] of [[1, 1, 3.4], [2.76, .42, 1.8], [5.4, .22, .9], [8.9, .08, .5]]) {
+        const g = ctx.createGain(); env(g, t, level * a, .004, d); osc('sine', f * k, t, t + d + .1, g); g.connect(bellBus)
+      }
+    }
+    // Glass, slowed: a spray of high pings and a breath of bright noise, spread over most of a second.
+    function glass(t, level) {
+      for (let i = 0; i < 26; i++) {
+        const at = t + .05 + Math.pow(rnd(), 1.6) * .9, f = 2600 + rnd() * 5200
+        const g = ctx.createGain(); env(g, at, level * (.05 + .09 * rnd()), .002, .25 + rnd() * .7)
+        const p = ctx.createStereoPanner(); p.pan.value = rnd() * 1.6 - .8
+        osc('sine', f, at, at + 1.2, g); g.connect(p).connect(glassBus)
+      }
+      const s = ctx.createBufferSource(); s.buffer = noise
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5200; bp.Q.value = .9
+      const g = ctx.createGain(); env(g, t, level * .12, .02, .9); s.connect(bp).connect(g).connect(glassBus); s.start(t, 0, 1.2)
+    }
+    // A low hit, the moment it lets go.
+    function hit(t, level) {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(41, t + .5)
+      const g = ctx.createGain(); env(g, t, level, .005, 1.1); o.connect(g).connect(hitBus); o.start(t); o.stop(t + 1.3)
+    }
+    // A shimmer: bright noise rising through a band, and two high glints.
+    function shimmer(t, level) {
+      const s = ctx.createBufferSource(); s.buffer = noise
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4
+      bp.frequency.setValueAtTime(2400, t); bp.frequency.exponentialRampToValueAtTime(8800, t + .9)
+      const g = ctx.createGain(); env(g, t, level * .09, .25, .9); s.connect(bp).connect(g).connect(shimmerBus); s.start(t, rnd(), 1.4)
+      for (const [dt, f] of [[.32, 3951], [.58, 5274]]) { const gg = ctx.createGain(); env(gg, t + dt, level * .05, .003, 1.1); osc('sine', f, t + dt, t + dt + 1.3, gg); gg.connect(shimmerBus) }
+    }
+    const tickBus = bus('beat', .95, .16), clickBus = bus('accents', .95, .16)
+    const heartBus = (() => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300; lp.connect(bus('beat', .9, .32)); return lp })()
+    const bellBus = bus('accents', .55, .6), glassBus = bus('accents', .6, .55), hitBus = bus('accents', .9, .4), shimmerBus = bus('accents', .45, .6, .15)
+
+    // The room: low noise and a low pad, a bed under the beat so the silences are a place.
+    const room = ctx.createBufferSource(); room.buffer = noise; room.loop = true
+    const roomLp = ctx.createBiquadFilter(); roomLp.type = 'lowpass'; roomLp.frequency.value = 300; roomLp.Q.value = .4
+    const roomGain = ctx.createGain(); roomGain.gain.value = 0
+    room.connect(roomLp).connect(roomGain).connect(bus('room', .85, .35)); room.start(0)
+    const pad = ctx.createGain(); pad.gain.value = 0
+    const padLp = ctx.createBiquadFilter(); padLp.type = 'lowpass'; padLp.frequency.value = 420
+    pad.connect(padLp).connect(bus('room', .8, .4))
+    for (const [f, w] of [[73.42, 'sine'], [110 * 1.003, 'triangle'], [146.83 * .998, 'sine']]) { const o = ctx.createOscillator(); o.type = w; o.frequency.value = f; o.connect(pad); o.start(0) }
+    roomGain.gain.setTargetAtTime(beat ? .012 : .01, ctx.currentTime, .25)
+    pad.gain.setTargetAtTime(beat ? .018 : .016, ctx.currentTime, .6)
+
+    const SOUND = {
+      glass: n => { hit(n.t, .4); glass(n.t + .08, .75) },
+      shimmer: n => shimmer(n.t, 2.6),
+      bell: n => bell(n.t, n.f, n.level),
+      click: n => tick(n.t, .7, clickBus, false),
+    }
+    return {
+      /** The switch, smoothly (or at once, for an offline render). */
+      setOn(v, t, at = false) { if (at) master.gain.setValueAtTime(v ? 1 : 0, t); else master.gain.setTargetAtTime(v ? 1 : 0, t, .25) },
+      level: () => master.gain.value,
+      play(n) {
+        if (n.kind === 'beat') {
+          if (!beat) return
+          if (n.layer === 'tick') tick(n.t, .75 * n.level * n.duck, tickBus, n.n % 2 === 1)
+          else tick(n.t, .7 * n.level * n.duck, heartBus, n.n % 2 === 1)   // the same tick, muffled: the heartbeat
+        } else if (accents && SOUND[n.sound]) SOUND[n.sound](n)
+      },
+    }
+  }
+
+  /* =====================================================================================================
+     3. The page side: one state per frame. The only place that knows the story.
+     ===================================================================================================== */
+  const LAYERS = ['back', 'plate', 'train', 'bridges', 'dial', 'hands', 'crystal']
+  const CHAPTERS = [['hero', 'hero'], ['burst', 'moment'], ['balance', 'movement'], ['study', 'anatomy'], ['collection', 'collection'], ['reserve', 'reserve']]
+  const ED_COLOURS = ['#e39a5c', '#9fc6dc', '#86ad82', '#dcbc8c']
+  let M = null
+  // Everything in vh of scroll. A chapter rests from its top until its pinned stage starts to leave.
+  function measure() {
+    const vh = innerHeight / 100
+    M = {}
+    for (const [id, el] of CHAPTERS) { const n = document.getElementById(el), top = (n.getBoundingClientRect().top + scrollY) / vh; M[id] = { a: top, b: top + n.offsetHeight / vh - 100 } }
+    M.burstAt = (M.hero.b + M.burst.a) / 2                       // the second lets go halfway into the moment
+    M.layers = LAYERS.map((_, k) => M.study.a + 12 + k * (M.study.b - M.study.a - 24) / (LAYERS.length - 1))
+    M.editions = [1, 2, 3].map(k => M.collection.a + k * (M.collection.b - M.collection.a) / 4)
+    M.max = (root.scrollHeight - innerHeight) / vh
+  }
+  const chapterAt = s => { for (const [id] of CHAPTERS) if (s >= M[id].a - 12 && s <= M[id].b + 12) return id; return null }
+
+  function createStates() {
+    let prev = null, frozen = false, arrived = null, still = 0
+    return function step(t, s) {   // t: seconds on the page clock, s: scroll in vh
+      const dt = prev ? Math.max(0, t - prev.t) : 0, ds = prev ? s - prev.s : 0
+      const jump = Math.abs(ds) > 40                              // Replay, a link, a reload mid-page: not a scroll
+      const v = dt > 0 && !jump ? Math.min(1, Math.abs(ds) / dt / 60) : 0   // 60 vh a second is a full, brisk scroll
+      const events = []
+      const crossed = m => prev && !jump && (prev.s < m) !== (s < m)
+      // The burst: going down past it the second freezes. Back above it, the watch runs again.
+      if (!frozen && s >= M.burstAt) { frozen = true; if (prev && !jump) events.push('burst') }
+      else if (frozen && s < M.burstAt - 3) frozen = false
+      // Crossings: the scroll passes a mark.
+      M.layers.forEach((m, k) => { if (crossed(m)) events.push('arrive:an-' + LAYERS[k]) })
+      M.editions.forEach(m => { if (crossed(m)) events.push('edition') })
+      // Arrivals: the visitor comes to rest in a chapter (0.15 s under 3 percent of a brisk scroll).
+      still = v < .03 ? still + dt : 0
+      const here = chapterAt(s)
+      if (here && here !== arrived && still >= .15) { arrived = here; events.push('arrive:' + here) }
+      // How audible the watch's beat is here. The hero runs (fainter as you leave it), the burst freezes it, every whole
+      // watch stays alive (the editions, softly), the last one ticks clearly. The movement hears the balance, muffled.
+      const near = (id, level, edge = 25) => level * ramp(s, M[id].a - edge, M[id].a) * (1 - ramp(s, M[id].b, M[id].b + edge))
+      const heroTick = frozen ? 0 : 1 - .45 * ramp(s, M.hero.b, M.burstAt)
+      const endTick = .8 * ramp(s, M.reserve.a - 40, M.reserve.a)
+      const tick = Math.max(heroTick, endTick, near('collection', .45))
+      const heart = near('balance', 1, 30)
+      prev = { t, s }
+      return { t, s, v, tick, heart, frozen, events }
+    }
+  }
+
+  /* =====================================================================================================
+     4. Live: the switch, the frame loop, the tour. Then the offline render for videos.
+     ===================================================================================================== */
+  const take = q.has('take')          // recording mode: no audio at all, the soundtrack is rendered offline
+  const trim = q.get('mute') === '1' ? 0 : 1
+  const soundBtn = document.getElementById('sound'), callout = document.getElementById('callout'), note = document.getElementById('note')
+  let ctx = null, costume = null, on = false, offTimer = 0, clockIsAudio = null, frames = 0, last = null, scrolledSince = 0
+  const audible = () => on && (take || !!costume)
+  const log = q.has('soundlog') ? [] : null
+  const pending = []                  // events from outside the scroll (Chronos pushes 'land' when its loader lands)
+
+  const xr = createXray()
+  const score = createScore({
+    route,
+    play: n => { xr.note(n, audible()); if (on && costume) costume.play(n) },
+  })
+  const states = createStates()
+
+  function setSound(v) {
+    on = v
+    if (on && !ctx && !take) {
+      const AC = window.AudioContext || window.webkitAudioContext
+      ctx = new AC({ latencyHint: 'playback' })
+      costume = createCostume(ctx, { trim })
+    }
+    if (ctx) {
+      clearTimeout(offTimer)
+      if (on) { ctx.resume(); costume.setOn(true, ctx.currentTime) }
+      else { costume.setOn(false, ctx.currentTime); offTimer = setTimeout(() => { if (!on) ctx.suspend() }, 1200) }   // after the fade, stop its clock
+    }
+    soundBtn.setAttribute('aria-pressed', String(on))
+    soundBtn.classList.toggle('is-on', on)
+    soundBtn.classList.remove('is-cue')
+    if (on) { callout.innerHTML = '<b>2</b><span>Now scroll, or press Tour</span>'; scrolledSince = 0 }
+    else callout.classList.add('is-gone')
+  }
+  soundBtn.addEventListener('click', () => setSound(!on))
+  // A hidden tab goes quiet (the frames stop, so the room would hang on its last note).
+  document.addEventListener('visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) ctx.suspend(); else ctx.resume() })
+
+  // The watch the visitor sees: its seconds hand steps on each tick as it sounds, and holds when the beat stops.
+  let watch = 10 * 3600 + 8 * 60 + 37
+  const handH = document.getElementById('handH'), handM = document.getElementById('handM'), handS = document.getElementById('handS')
+  const pulse = document.getElementById('pulse')
+  function drawHands() {
+    handS.setAttribute('transform', `rotate(${(watch % 60 * 6).toFixed(2)})`)
+    handM.setAttribute('transform', `rotate(${(watch / 60 % 60 * 6).toFixed(2)})`)
+    handH.setAttribute('transform', `rotate(${(watch / 3600 % 12 * 30).toFixed(2)})`)
+    const sec = Math.floor(watch), ms = Math.round((watch - sec) * 1000) % 1000, p = x => String(x).padStart(2, '0')
+    clockTime.innerHTML = `${p(Math.floor(sec / 3600) % 24)}:${p(Math.floor(sec / 60) % 60)}:${p(sec % 60)}<i>.${String(ms).padStart(3, '0')}</i>`
+  }
+  const clockTime = document.getElementById('clockTime'), clockState = document.getElementById('clockState'), clockSpeed = document.getElementById('clockSpeed'), clockEl = document.querySelector('.clock')
+  ;(() => {   // dial ticks
+    const ns = 'http://www.w3.org/2000/svg', mk = (g, r0, r1, a) => { const l = document.createElementNS(ns, 'line'); const s = Math.sin(a), c = -Math.cos(a); l.setAttribute('x1', (s * r0).toFixed(2)); l.setAttribute('y1', (c * r0).toFixed(2)); l.setAttribute('x2', (s * r1).toFixed(2)); l.setAttribute('y2', (c * r1).toFixed(2)); g.append(l) }
+    const mins = document.getElementById('minTicks'), hrs = document.getElementById('hourTicks')
+    for (let i = 0; i < 60; i++) if (i % 5) mk(mins, 80, 84, i / 60 * Math.PI * 2)
+    for (let i = 0; i < 12; i++) mk(hrs, i % 3 ? 72 : 68, 84, i / 12 * Math.PI * 2)
+  })()
+
+  // Chapter details that follow the scroll: the layers lit as they pass, the edition on the watch.
+  let edNow = ''
+  const layerEls = [...document.querySelectorAll('#layers li')], edEls = [...document.querySelectorAll('#editions li')]
+  function details(st) {
+    layerEls.forEach((li, k) => li.classList.toggle('is-on', st.s >= M.layers[k]))
+    const inCol = st.s > M.collection.a - 25 && st.s < M.collection.b + 25
+    const ed = M.editions.filter(m => st.s >= m).length
+    edEls.forEach((li, k) => li.classList.toggle('is-on', inCol && k === ed))
+    const edc = inCol ? ED_COLOURS[ed] : 'var(--accent)'
+    if (edc !== edNow) { root.style.setProperty('--ed', edc); edNow = edc }
+    clockEl.dataset.clock = st.frozen ? 'frozen' : 'running'
+    clockState.textContent = st.frozen ? 'Frozen' : 'Running'
+    clockSpeed.textContent = st.frozen ? '0×' : '1×'
+  }
+
+  // Notes reach the eye when they reach the ear: the hand and the pulse act at each note's own time.
+  const due = []
+  function act(t) {
+    while (due.length && due[0].at <= t) {
+      const n = due.shift()
+      if (n.layer === 'tick') { watch += .2; if (!reduced) drawHands() }
+      else if (n.layer === 'heart' && !reduced) { pulse.classList.remove('is-beat'); void pulse.offsetWidth; pulse.classList.add('is-beat') }
+    }
+  }
+
+  // Tour: the page scrolls itself, resting at each chapter, so every kind of event plays once (12.15 s).
+  function tourPlan() {
+    const k = [[0, 0]]; let t = 0
+    const hold = d => { t += d; k.push([t, k[k.length - 1][1]]) }, go = (s, d) => { t += d; k.push([t, s]) }
+    hold(.4)
+    go(M.burst.a + 10, 1.1); hold(.9)
+    go(M.balance.a + 10, .9); hold(1)
+    go(M.study.a, .8); hold(.3); go(M.study.b, 1.6)
+    go(M.collection.a, .7); hold(.3)
+    for (const m of M.editions) { go(m + 10, .45); hold(.3) }   // a short stop on each edition, as on Chronos
+    go(M.max, .9); hold(1)
+    return k
+  }
+  const ease = u => u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2   // the same in-out the recorders use
+  const planAt = (P, t) => {
+    if (t <= P[0][0]) return P[0][1]
+    for (let i = 1; i < P.length; i++) if (t < P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * ease((t - P[i - 1][0]) / Math.max(1e-3, P[i][0] - P[i - 1][0]))
+    return P[P.length - 1][1]
+  }
+  let tour = null
+  const tourBtn = document.getElementById('tour')
+  function startTour() {
+    if (scrollY > 2) scrollTo(0, 0)   // a jump: silent, then the tour from the top
+    tour = { P: tourPlan(), t0: pageNow() + .05 }
+    tourBtn.setAttribute('aria-pressed', 'true')
+    say('Tour: the page scrolls itself in 12 s and rests at each chapter, so every kind of event plays once.')
+  }
+  function stopTour() { if (!tour) return; tour = null; tourBtn.setAttribute('aria-pressed', 'false') }
+  tourBtn.addEventListener('click', () => tour ? stopTour() : startTour())
+  for (const type of ['wheel', 'touchstart']) addEventListener(type, () => stopTour(), { passive: true })
+  addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key) && e.target === document.body) stopTour() })
+
+  // The frame: state, log, score, X-ray, page details.
+  function frame() {
+    const t = pageNow()
+    if (tour) { const u = t - tour.t0, P = tour.P; scrollTo(0, planAt(P, u) * innerHeight / 100); if (u > P[P.length - 1][0] + .2) stopTour() }
+    const st = states(t, scrollY / innerHeight * 100)
+    if (pending.length) st.events.push(...pending.splice(0))
+    if (log) log.push({ ...st, events: [...st.events] })
+    const audio = !!(ctx && on)
+    if (audio !== clockIsAudio) { score.reset(); clockIsAudio = audio }
+    const ct = audio ? ctx.currentTime + .04 : t   // the audio clock once there is one, a little ahead
+    xr.clock(t, audio ? ctx.currentTime : t)   // where each note will actually sound, on the page clock
+    score.update({ ...st, t: ct })
+    xr.state(st, score.duck(ct), t)
+    act(t)
+    details(st)
+    if (on && st.v > .05) scrolledSince += st.v
+    if (on && scrolledSince > 2) callout.classList.add('is-gone')
+    last = st; frames++
+    requestAnimationFrame(frame)
+  }
+
+  /* ---------- Offline: the same score and costume on a stream of states, for videos and for the checks ---------- */
+  // from: the take's start on the stream's clock. on: when the switch is pressed, in seconds of the take (0: on from
+  // the start). ducking: the approved mix (true) or both layers straight on top (false). solo: 'beat', 'accents', 'room'.
+  async function renderStream(stream, { seconds, from = 0, on: pressAt = 0, ducking = true, solo = null, sr = 48000 } = {}) {
+    const oc = new OfflineAudioContext(2, Math.ceil(seconds * sr), sr)
+    const c = createCostume(oc, { solo })
+    const sc = createScore({ duckTo: ducking ? .4 : 1, route, play: n => c.play(n) })
+    if (pressAt > 0) { c.setOn(false, 0, true); c.setOn(true, pressAt) } else c.setOn(true, 0, true)
+    // The take starts from the last state before it (what the page was doing then), without that state's events.
+    const first = stream.findIndex(s => s.t - from >= pressAt)
+    if (first > 0 && pressAt === 0) sc.update({ ...stream[first - 1], t: 0, events: [] })
+    if (first >= 0) for (let i = first; i < stream.length; i++) { const t = stream[i].t - from; if (t >= seconds) break; sc.update({ ...stream[i], t }) }
+    return oc.startRendering()
+  }
+  // A 16-bit stereo WAV, base64.
+  function toWav(buf) {
+    const n = buf.length, sr = buf.sampleRate, data = new DataView(new ArrayBuffer(44 + n * 4)), L = buf.getChannelData(0), R = buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0)
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) data.setUint8(o + i, s.charCodeAt(i)) }
+    str(0, 'RIFF'); data.setUint32(4, 36 + n * 4, true); str(8, 'WAVE'); str(12, 'fmt '); data.setUint32(16, 16, true)
+    data.setUint16(20, 1, true); data.setUint16(22, 2, true); data.setUint32(24, sr, true); data.setUint32(28, sr * 4, true)
+    data.setUint16(32, 4, true); data.setUint16(34, 16, true); str(36, 'data'); data.setUint32(40, n * 4, true)
+    for (let i = 0; i < n; i++) { data.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); data.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true) }
+    const bytes = new Uint8Array(data.buffer); let bin = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    return btoa(bin)
+  }
+  // A scripted take without waiting for it: the page's own state builder walked through a scroll plan on a virtual
+  // clock (60 states a second). plan: [[seconds, scroll in vh], ...] eased like the recorders, or tour: the second it starts.
+  function simulate({ seconds, tour: tourAt = null, plan = null, fps = 60 }) {
+    const P = plan || (tourAt != null ? [[0, 0], ...tourPlan().map(([t, s]) => [t + tourAt + .05, s])] : [[0, 0]])
+    const step = createStates(), out = []
+    for (let i = 0; i <= Math.round(seconds * fps); i++) { const t = i / fps; out.push(step(t, planAt(P, t))) }
+    return out
+  }
+
+  /* =====================================================================================================
+     X-ray: the stream as it flows. Bars are beats (outline: without the duck), pins are accents, the pale line
+     over the bars is the duck, the lines under them are the beat's levels and the scroll speed.
+     ===================================================================================================== */
+  function createXray() {
+    const cv = document.getElementById('xrCanvas'), read = document.getElementById('xrRead'), status = document.getElementById('xrStatus')
+    const val = {}; read.querySelectorAll('dd[data-k]').forEach(d => { val[d.dataset.k] = d })
+    const notes = [], states = []
+    let offset = 0, dpr = 1, W = 0, H = 0, lastEv = '', still = false, k = 0
+    const INK = '#f2e4d0', ACC = '#e39a5c', HEART = '#c9705e', MUTED = '#a08d78'
+    // Returns whether the canvas changed size (a new size clears it).
+    function size() {
+      dpr = Math.min(2, devicePixelRatio || 1)
+      const r = cv.getBoundingClientRect(), w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr))
+      if (w === W && h === H) return false
+      W = cv.width = w; H = cv.height = h; return true
+    }
+    let draws = 0
+    function draw(tNow) {
+      draws++
+      const c = cv.getContext('2d'), d = dpr
+      c.clearRect(0, 0, W, H)
+      if (W < 20 || H < 20) return
+      const narrow = W / d < 460, span = narrow ? 3.6 : 6.4, nowX = W * .86, pxs = nowX / span, X = at => nowX + (at - tNow) * pxs
+      const rows = H / d < 90 ? 1 : 2, top = (rows * 11 + 6) * d, lineH = Math.min(24, Math.max(12, H / d * .2)) * d
+      const base = H - lineH - 8 * d, laneH = Math.max(8, base - top - 2 * d), lineTop = base + 5 * d
+      c.font = `${9 * d}px "DM Mono", ui-monospace, monospace`; c.textBaseline = 'alphabetic'
+      // seconds
+      c.strokeStyle = 'rgba(160,141,120,.12)'; c.lineWidth = 1
+      for (let s = Math.ceil(tNow - span); s <= tNow + 1; s++) { const x = Math.round(X(s)) + .5; c.beginPath(); c.moveTo(x, top); c.lineTo(x, H); c.stroke() }
+      c.strokeStyle = 'rgba(160,141,120,.3)'; c.beginPath(); c.moveTo(0, base + .5); c.lineTo(W, base + .5); c.stroke()
+      // the duck: the ceiling the beat may reach
+      c.strokeStyle = 'rgba(242,228,208,.55)'; c.lineWidth = 1 * d; c.setLineDash([3 * d, 3 * d]); c.beginPath()
+      let started = false
+      for (const st of states) { const x = X(st.at); if (x < -10) continue; const y = base - st.duck * laneH; started ? c.lineTo(x, y) : c.moveTo(x, y); started = true }
+      c.stroke(); c.setLineDash([])
+      // beats
+      const bw = Math.max(2, 3 * d)
+      for (const n of notes) {
+        if (n.kind !== 'beat') continue
+        const x = X(n.at); if (x < -bw || x > W + bw) continue
+        const full = n.level * laneH * (n.layer === 'heart' ? .82 : 1), h = full * n.duck
+        c.strokeStyle = 'rgba(242,228,208,.28)'; c.lineWidth = 1; c.strokeRect(Math.round(x - bw / 2) + .5, base - full + .5, bw - 1, full)
+        c.globalAlpha = n.audible ? 1 : .45
+        c.fillStyle = n.layer === 'heart' ? HEART : INK; c.fillRect(Math.round(x - bw / 2), base - h, bw, h)
+        c.globalAlpha = 1
+      }
+      // accents, each label in the first row with room for it (or none, the pin alone)
+      const ends = Array(rows).fill(-1e9)
+      for (const n of notes) {
+        if (n.kind !== 'accent') continue
+        const x = X(n.at); if (x < -200 || x > W) continue
+        c.strokeStyle = n.sound === 'click' ? 'rgba(227,154,92,.5)' : ACC; c.lineWidth = n.sound === 'click' ? 1 : 1.5 * d
+        c.beginPath(); c.moveTo(Math.round(x) + .5, top - 4 * d); c.lineTo(Math.round(x) + .5, base); c.stroke()
+        c.fillStyle = ACC; c.beginPath(); c.arc(x, top - 4 * d, (n.sound === 'click' ? 1.6 : 2.6) * d, 0, Math.PI * 2); c.fill()
+        const label = (n.sound === 'click' ? n.label.split(' · ')[1] : n.label).toUpperCase(), w = c.measureText(label).width
+        const r = ends.findIndex(e => e < x)
+        if (r < 0 || x < 0) continue
+        ends[r] = x + 5 * d + w + 8 * d
+        c.fillStyle = n.audible ? INK : MUTED
+        c.fillText(label, x + 5 * d, (r ? 21 : 10) * d)
+      }
+      // levels under the beat: tick, heart, speed
+      const line = (key, colour, width = 1.2) => {
+        c.strokeStyle = colour; c.lineWidth = width * d; c.beginPath(); let s0 = false
+        for (const st of states) { const x = X(st.at); if (x < -10) continue; const y = lineTop + lineH - st[key] * lineH; s0 ? c.lineTo(x, y) : c.moveTo(x, y); s0 = true }
+        c.stroke()
+      }
+      line('v', 'rgba(160,141,120,.6)', 1); line('heart', HEART); line('tick', ACC)
+      // now, and the look-ahead to its right: beats already handed to the audio clock
+      c.strokeStyle = 'rgba(227,154,92,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(nowX) + .5, 0); c.lineTo(Math.round(nowX) + .5, H); c.stroke()
+      c.fillStyle = MUTED; c.fillText('NOW', nowX + 4 * d, H - 2 * d)
+    }
+    const api = {
+      get still() { return still }, get count() { return notes.length }, get draws() { return draws },
+      size,
+      clock(perf, scoreClock) { offset = perf - scoreClock },
+      note(n, isAudible) {
+        const m = { ...n, at: n.t + offset, audible: isAudible }
+        notes.push(m); if (notes.length > 600) notes.splice(0, notes.length - 600)
+        if (n.kind === 'beat') { due.push(m); due.sort((a, b) => a.at - b.at) }
+        if (n.kind === 'accent') lastEv = n.label
+      },
+      state(st, duck, tNow) {
+        if (still) { if (++k % 4 === 0) api.read(st, duck); return }
+        states.push({ at: st.t, tick: st.tick, heart: st.heart, v: st.v, duck })
+        while (states.length && states[0].at < tNow - 8) states.shift()
+        while (notes.length && notes[0].at < tNow - 9) notes.shift()
+        if (!document.documentElement.classList.contains('no-xray')) draw(tNow)
+        if (++k % 4 === 0) api.read(st, duck)
+      },
+      read(st, duck) {
+        val.s.textContent = Math.round(st.s) + ' vh'
+        val.v.textContent = st.v.toFixed(2); val.tick.textContent = st.tick.toFixed(2); val.heart.textContent = st.heart.toFixed(2)
+        val.duck.textContent = duck.toFixed(2); val.ev.textContent = lastEv || 'none yet'
+        status.innerHTML = still ? '<b>Still</b> · an example stream (reduced motion)'
+          : take ? (on ? '<b>Playing</b> · recording mode, the sound is rendered offline from this stream' : 'Recording mode · press Sound')
+          : ctx && on ? `<b>Playing</b> · AudioContext ${ctx.state} · ${ctx.currentTime.toFixed(1)} s`
+          : ctx ? `Off · AudioContext ${ctx.state}` : 'Muted · the score is running · <b>press Sound</b> to hear it'
+      },
+      /** Reduced motion: one composed still of an example stream, drawn once. */
+      example() {
+        still = true; notes.length = 0; states.length = 0; offset = 0
+        const sc = createScore({ route, play: n => notes.push({ ...n, at: n.t, audible: true }) })
+        for (let i = 0; i <= 6.4 * 60; i++) {
+          const t = i / 60
+          const s = { t, v: t > 1.4 && t < 2.6 ? .8 : 0, tick: t < 2 ? 1 : 0, heart: t >= 3.4 ? clamp01((t - 3.4) / .5) : 0, events: [] }
+          if (i === 120) s.events.push('burst'); if (i === 204) s.events.push('arrive:balance'); if (i === 330) s.events.push('arrive:study')
+          sc.update(s); states.push({ at: t, tick: s.tick, heart: s.heart, v: s.v, duck: sc.duck(t) })
+        }
+        draw(6.4)
+      },
+      hash() { const c = cv.getContext('2d'), d = c.getImageData(0, 0, W, H).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) >>> 0; return h },
+      recent: () => notes.map(n => ({ kind: n.kind, layer: n.layer, sound: n.sound, label: n.label, at: n.at, level: n.level, duck: n.duck, audible: n.audible })),
+    }
+    return api
+  }
+
+  /* ---------- Controls ---------- */
+  const NOTES = {
+    start: 'Press Sound, then scroll. The beat follows the watch: running in the hero, silent once the second is frozen, a heartbeat at the balance.',
+    duckOn: 'Ducking on (approved): under each accent the beat drops to 40 percent and comes back over 1.6 s. The bars dip under the dashed line.',
+    duckOff: 'Ducking off: both layers straight on top of each other, the first way they were combined. The bells and the ticks fight.',
+    replay: 'Back to the top. The watch runs again and the burst is armed.',
+    jump: 'A jump is not a scroll: no glass and no clicks on the way, one bell once it lands.',
+  }
+  function say(t) { note.textContent = t }
+  const xrayBtn = document.getElementById('xray'), duckBtn = document.getElementById('duck')
+  const setXray = v => { root.classList.toggle('no-xray', !v); xrayBtn.setAttribute('aria-pressed', String(v)); if (v && xr.size() && reduced) xr.example() }
+  const setDuck = v => { score.duckTo = v ? .4 : 1; duckBtn.setAttribute('aria-pressed', String(v)); say(v ? NOTES.duckOn : NOTES.duckOff) }
+  xrayBtn.addEventListener('click', () => setXray(xrayBtn.getAttribute('aria-pressed') !== 'true'))
+  duckBtn.addEventListener('click', () => setDuck(duckBtn.getAttribute('aria-pressed') !== 'true'))
+  document.getElementById('replay').addEventListener('click', () => { stopTour(); scrollTo(0, 0); say(NOTES.replay) })
+  document.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); stopTour()
+    const id = a.dataset.jump
+    scrollTo(0, id === 'hero' ? 0 : M.max * innerHeight / 100)
+    if (id === 'reserve') say(NOTES.jump)
+  }))
+  say(NOTES.start)
+
+  /* ---------- Start ---------- */
+  measure(); xr.size(); drawHands()
+  let rt = 0
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { measure(); if (xr.size() && reduced) xr.example() }, 120) })
+  if (q.get('xray') === '0') setXray(false)
+  if (q.get('ducking') === '0') setDuck(false)
+  if (reduced) { xr.example(); document.fonts.ready.then(() => xr.example()) }   // drawn again once its labels have their face
+  // Presets for recordings, in seconds from the start: ?take=1&press=0.5&tour=1.0
+  const t0 = pageNow(), press = parseFloat(q.get('press')), tourAt = parseFloat(q.get('tour'))
+  if (take && press >= 0) (function wait() { if (pageNow() - t0 >= press) { if (!on) setSound(true) } else requestAnimationFrame(wait) })()
+  if (tourAt >= 0) (function wait() { if (pageNow() - t0 >= tourAt) startTour(); else requestAnimationFrame(wait) })()
+  requestAnimationFrame(frame)
+
+  window.__demo = {
+    ready: performance.now(),
+    get state() { return last }, get frames() { return frames }, get marks() { return M },
+    audio: () => ({ on, state: ctx ? ctx.state : 'none', time: ctx ? ctx.currentTime : 0, master: costume ? costume.level() : 0 }),
+    notes: () => xr.recent(),
+    xray: xr, hand: () => handS.getAttribute('transform'),
+    log, createScore, createCostume, createStates, route, render: renderStream, wav: toWav, simulate, tourPlan,
+  }
+})()
+</script>
+</body>
+</html>

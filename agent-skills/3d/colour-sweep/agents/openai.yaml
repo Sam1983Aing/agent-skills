@@ -1,0 +1,4 @@
+interface:
+  display_name: "Colour Sweep"
+  short_description: "Swap a 3D product colourway with a wipe that follows the camera"
+  default_prompt: "Use $colour-sweep to change this product's colourways with a wipe that follows the camera's pan."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Scroll-Reactive Light Blades"
+  short_description: "Blades of light in a 3D hall that answer the scroll"
+  default_prompt: "Use $light-blades to make the light blades in this 3D scene answer the scroll, with pulses that run with the scroll and settle when it stops."

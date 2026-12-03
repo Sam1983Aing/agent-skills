@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chronograph Button · Vanilla JavaScript · SVG and CSS transitions</title>
+<meta name="description" content="A button whose icon is a small seconds dial: still at rest, one sweep round when you reach for it, a tick a second while you stay, a flyback to twelve when you leave.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300..600&family=Marcellus&display=swap">
+<style>
+/* ---------- Staging: the Chronos hero (Ember palette, Engraved type). Not part of the technique. ---------- */
+:root {
+  --base: #0a0605; --pool: #43261a; --ink: #f2e4d0; --muted: #a08d78; --accent: #e39a5c;
+  --f-display: "Marcellus", "Trajan Pro", Georgia, serif; --f-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --f-label: "DM Mono", ui-monospace, monospace;
+  --gutter: clamp(20px, 6vw, 96px);
+  --k: 1;   /* time scale for every duration below (Slow motion sets 4, and the ticks follow the same clock) */
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--base) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--f-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; background: var(--base) }
+.backdrop { position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 40% 58% at 76% 40%, rgb(67 38 26 / .62), rgb(67 38 26 / .16) 55%, transparent 78%),
+              radial-gradient(ellipse 90% 60% at 30% 110%, rgb(40 22 14 / .7), transparent 70%) }
+.backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .45; filter: blur(.6px) }
+.backdrop::after { content: ""; position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") }
+main { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 var(--gutter) clamp(16px, 3vh, 40px); gap: 0 48px }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 26px 0 0 }
+.logo { display: inline-flex; align-items: center; gap: 14px; color: var(--ink); text-decoration: none; border-radius: 6px }
+.logo:focus-visible { outline: 1px solid var(--accent); outline-offset: 6px }
+.logo__mark { width: 30px; height: 30px; fill: none; stroke: var(--accent); stroke-width: 1.1 }
+.logo__mark .inner { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-width: .6 }
+.logo__mark .sand { fill: color-mix(in srgb, var(--accent) 62%, transparent); stroke: none }
+.logo__word { display: grid; gap: 5px; font-family: var(--f-display); text-transform: uppercase; letter-spacing: .46em; font-size: 15px; line-height: 1; padding-left: 2px }
+.logo__word small { font-family: var(--f-label); font-size: 7.5px; letter-spacing: .42em; color: var(--muted); padding-left: 1px }
+.hero { align-self: center; padding: 9vh 0 5vh; max-width: 640px }
+.eyebrow { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .24em; font-size: 11px; color: var(--muted); margin: 0 0 18px }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: calc(clamp(42px, 6.4vw, 104px) * .94); line-height: 1.02; letter-spacing: -.01em; margin: 0 }
+h1 em { font-style: normal; color: var(--accent) }
+.lede { font-size: 15px; line-height: 1.65; color: var(--muted); max-width: 36ch; margin: 22px 0 0 }
+.proof { font-family: var(--f-display); font-style: italic; font-size: 15px; line-height: 1.5; color: var(--accent); margin: 16px 0 0 }
+.try { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .2em; font-size: 10px; color: var(--muted); margin: 16px 0 0 4px }
+.try .touch { display: none }
+@media (hover: none) { .try .touch { display: inline } .try .mouse { display: none } }
+
+/* The Bezel pill from Chronos, enlarged by a third so the dial reads (the page: 16 px type, a 15 px dial). The rim's
+   slow glint stays behind: only the dial moves here. */
+.pill { display: inline-flex; align-items: center; gap: 16px; margin-top: 30px; border-radius: 999px; font: 500 21px var(--f-body); letter-spacing: .02em;
+  padding: 20px 38px; color: var(--ink); text-decoration: none; border: 2px solid transparent; --dial: 20px;
+  background: linear-gradient(180deg, #2f2622 0%, #15100d 100%) padding-box,
+              linear-gradient(170deg, #fff4e8 0%, #b49a83 18%, #3a2d25 45%, #4a3b31 62%, #d8bc9f 84%, #fff1e2 100%) border-box;
+  box-shadow: inset 0 1px 0 rgb(255 240 225 / .14), 0 14px 34px rgb(0 0 0 / .5);
+  transition: filter .35s, box-shadow .35s, translate .35s cubic-bezier(.2, .7, .2, 1) }
+.pill:is(:hover, .is-reach) { filter: brightness(1.14); box-shadow: inset 0 1px 0 rgb(255 240 225 / .2), 0 18px 40px rgb(0 0 0 / .55) }
+.pill:active { translate: 0 1px }
+.pill:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px }
+
+/* ---------- The technique: a seconds dial where the arrow was ---------- */
+/* A hairline ring, four indices, a rose gold hand. Every size is in the 16-unit viewBox, so it scales with the icon. */
+.sub { width: var(--dial); height: var(--dial); flex: none; overflow: visible; margin-right: -2px }
+.sub__ring { fill: none; stroke: color-mix(in srgb, currentColor 38%, transparent); stroke-width: .85; transition: stroke calc(.5s * var(--k)) ease }
+.sub__marks { fill: none; stroke: color-mix(in srgb, currentColor 46%, transparent); stroke-width: .85; stroke-linecap: round }
+.sub__hand { transform-box: view-box; transform-origin: 8px 8px }   /* pivot at the dial's centre, in viewBox units */
+.sub__hand path { fill: none; stroke: var(--accent); stroke-width: 1.15; stroke-linecap: round }
+.sub__hand circle { fill: var(--accent) }
+/* One transition per kind of move. The script only ever sets a new angle and names the move. */
+.sub__hand[data-m="sweep"] { transition: rotate calc(1.1s * var(--k)) cubic-bezier(.62, 0, .25, 1) }   /* gathers, then lands firmly */
+.sub__hand[data-m="tick"] { transition: rotate calc(.3s * var(--k)) cubic-bezier(.3, 1.9, .55, 1) }    /* a small overshoot, like a hand's recoil */
+.sub__hand[data-m="fly"] { transition: rotate calc(.55s * var(--k)) cubic-bezier(.12, .9, .25, 1) }    /* snaps back, settles soft */
+.pill:is(:hover, :focus-visible, .is-reach) .sub__ring, .loupe.is-on .sub__ring { stroke: color-mix(in srgb, var(--accent) 80%, transparent) }
+
+/* The first try (Chronos c01), kept behind the Icon switch: an arrow that slides a few pixels on hover. */
+.arrow { width: var(--dial); height: var(--dial); flex: none; transition: translate calc(.35s * var(--k)) cubic-bezier(.2, .7, .2, 1) }
+.pill:is(:hover, :focus-visible, .is-reach) .arrow { translate: 4px 0 }
+.arrow path, .loupe .arrow path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round }
+[data-icon="dial"] .arrow, [data-icon="arrow"] .sub { display: none }
+
+/* ---------- The loupe: the same icon, magnified ten times. Its hand copies the button's every frame. ---------- */
+.side { display: flex; flex-direction: column; gap: 18px; align-items: stretch; padding-bottom: 8px }
+.loupe { --lz: clamp(180px, calc(46vh - 130px), 290px); margin: 0; display: grid; justify-items: center; gap: 14px }
+.loupe__disc { width: var(--lz); height: var(--lz); border-radius: 50%; display: grid; place-items: center; color: var(--ink);
+  border: 2px solid transparent;
+  background: radial-gradient(circle at 50% 38%, #1f1611, #0d0806 72%) padding-box,
+              linear-gradient(170deg, #fff4e8 0%, #b49a83 18%, #3a2d25 45%, #4a3b31 62%, #d8bc9f 84%, #fff1e2 100%) border-box;
+  box-shadow: inset 0 2px 14px rgb(0 0 0 / .6), 0 24px 60px rgb(0 0 0 / .55) }
+.loupe__disc svg { width: 66%; height: 66%; overflow: visible }
+.loupe .sub__hand { transition: none }
+.loupe .arrow { transition: none }
+.loupe figcaption { display: grid; justify-items: center; gap: 10px; text-align: center }
+.loupe .kicker { margin: 0 }
+.phases { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none }
+.phases li { font: 500 11px var(--f-body); color: var(--muted); border: 1px solid rgb(227 154 92 / .2); border-radius: 999px; padding: 5px 10px; transition: color .25s, background .25s, border-color .25s }
+.phases li.on { color: var(--base); background: var(--accent); border-color: var(--accent) }
+.readout { font: 400 11px var(--f-label); letter-spacing: .08em; color: var(--muted); margin: 0; min-height: 1.4em; visibility: hidden }
+
+/* X-ray: the seconds track the hand steps along (60 marks, one a tick), the pivot it turns about, the icon's box. */
+.xr { display: none }
+.xray .xr { display: inline }
+.xray .readout { visibility: visible }
+.xr line { stroke: var(--muted); stroke-width: .07; stroke-linecap: round }
+.xr .five { stroke: var(--accent); stroke-width: .1 }
+.xr .pivot { stroke: var(--accent); stroke-width: .05; stroke-dasharray: .25 .2 }
+.xray .pill :is(.sub, .arrow) { outline: 1px dashed rgb(227 154 92 / .6); outline-offset: 3px }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { padding: 18px 20px 16px; border: 1px solid rgb(227 154 92 / .16); border-radius: 14px; background: rgb(14 9 7 / .72); backdrop-filter: blur(8px) }
+.kicker, .panel legend { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .16em; font-size: 10px; color: var(--muted) }
+.kicker { margin: 0 }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 24px; margin: 8px 0 8px }
+.panel p.about { font-size: 13px; line-height: 1.55; color: var(--muted); margin: 0 0 14px }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px }
+.chip { font: 500 12px var(--f-body); letter-spacing: .02em; color: var(--ink); background: #1a120e; border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 7px 13px; cursor: pointer }
+.chip:hover { border-color: rgb(227 154 92 / .6) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--accent); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--base) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--f-body); color: var(--ink); border: 1px solid rgb(227 154 92 / .28); border-radius: 999px; padding: 7px 13px }
+.seg input:checked + span { background: rgb(227 154 92 / .16); border-color: var(--accent) }
+.note { margin: 12px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); min-height: 3.1em }
+
+@media (min-width: 1000px) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(340px, 380px); grid-template-rows: auto 1fr }
+  .top { grid-column: 1; grid-row: 1 }
+  .hero { grid-column: 1; grid-row: 2 }
+  .side { grid-column: 2; grid-row: 1 / span 2; justify-content: space-between; padding-top: 24px }
+}
+@media (max-width: 999px) { .hero { padding: 8vh 0 6vh } .loupe { --lz: 220px } }
+@media (max-width: 520px) { .pill { font-size: 18px; padding: 17px 32px; --dial: 18px; gap: 14px } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill, .sub__ring, .sub__hand, .arrow, .phases li { transition: none !important }
+  .pill:is(:hover, :focus-visible) .arrow { translate: none }
+}
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#7a4f36" stroke-width="1.1" stroke-linecap="round">
+    <path d="M760 -20C820 160 790 300 905 410S1010 640 1160 920" opacity=".55"/>
+    <path d="M905 410C960 380 1040 400 1130 350S1300 260 1460 300" opacity=".35"/>
+    <path d="M1180 -10C1150 120 1220 220 1200 340S1260 560 1240 700" opacity=".3"/>
+    <path d="M520 920C600 820 690 790 760 700S880 600 905 410" opacity=".25"/>
+  </svg>
+</div>
+<main data-icon="dial">
+  <header class="top">
+    <a class="logo" href="#" aria-label="Chronos">
+      <svg class="logo__mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.6"/><circle class="inner" cx="20" cy="20" r="15.4"/>
+        <path class="sand" d="M14.28 12.52H25.72L20 20Z" transform="translate(20 20) scale(.635) translate(-20 -20)"/>
+        <path class="sand" d="M14.6 27.48H25.4L20 22.15Z" transform="translate(0 27.48) scale(1 .4) translate(0 -27.48)"/>
+        <path d="M13.5 11.5h13L13.5 28.5h13Z" stroke-linejoin="round"/></svg>
+      <span class="logo__word">Chronos<small>Haute horlogerie</small></span>
+    </a>
+  </header>
+
+  <section class="hero" aria-label="Introduction">
+    <p class="eyebrow">Calibre C.01 · Frozen in time</p>
+    <h1>The second<br> <em>stands still.</em></h1>
+    <p class="lede">A hand-wound skeleton watch, caught at the instant it came apart. Every part holds its place, and the heart inside keeps beating.</p>
+    <p class="proof">Hand-wound · 21 jewels · 44 mm</p>
+    <a class="pill" id="reserve" href="#"><span class="pill__label">Reserve</span><svg class="sub" viewBox="0 0 16 16" aria-hidden="true"><circle class="sub__ring" cx="8" cy="8" r="6.7"/><path class="sub__marks" d="M8 1.3v1.5M14.7 8h-1.5M8 14.7v-1.5M1.3 8h1.5"/><g class="sub__hand"><path d="M8 9.9V3.5"/><circle cx="8" cy="8" r="1.05"/></g></svg><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+    <p class="try"><span class="mouse">Hover the button, or Tab to it</span><span class="touch">Tap the button</span></p>
+  </section>
+
+  <div class="side">
+    <figure class="loupe" aria-hidden="true">
+      <div class="loupe__disc">
+        <svg viewBox="0 0 16 16">
+          <g class="xr" id="track"></g>
+          <g class="sub"><circle class="sub__ring" cx="8" cy="8" r="6.7"/><path class="sub__marks" d="M8 1.3v1.5M14.7 8h-1.5M8 14.7v-1.5M1.3 8h1.5"/>
+            <g class="xr"><line class="pivot" x1="8" y1="5.6" x2="8" y2="10.4"/><line class="pivot" x1="5.6" y1="8" x2="10.4" y2="8"/></g>
+            <g class="sub__hand" id="loupeHand"><path d="M8 9.9V3.5"/><circle cx="8" cy="8" r="1.05"/></g></g>
+          <g class="arrow" id="loupeArrow"><path d="M2 8h11M9 4l4 4-4 4"/></g>
+        </svg>
+      </div>
+      <figcaption>
+        <p class="kicker">Loupe · ten times the button's dial</p>
+        <ol class="phases" id="phases"><li data-p="rest">At rest</li><li data-p="sweep">Sweep 1.1 s</li><li data-p="tick">Tick 6° a second</li><li data-p="fly">Flyback 0.55 s</li></ol>
+        <p class="readout" id="readout">0°</p>
+      </figcaption>
+    </figure>
+
+    <aside class="panel" aria-label="About this demo">
+      <p class="kicker">Vanilla JavaScript · SVG · CSS transitions</p>
+      <h2>Chronograph Button</h2>
+      <p class="about">The arrow became a small seconds dial. It stands still until you reach for the button. Then one sweep round, a tick a second while you stay, a flyback to twelve when you leave. Each move is a new angle and one CSS transition, and the ticks are counted from the clock.</p>
+      <div class="controls">
+        <button class="chip" id="replay" type="button">Replay</button>
+        <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+        <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+        <fieldset>
+          <legend>Icon</legend>
+          <label class="seg"><input type="radio" name="icon" value="dial" checked><span>Seconds dial</span></label>
+          <label class="seg"><input type="radio" name="icon" value="arrow"><span>Arrow (c01)</span></label>
+        </fieldset>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+    </aside>
+  </div>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement
+  const main = document.querySelector('main')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const q = new URLSearchParams(location.search)
+  const pill = document.getElementById('reserve')
+  const hand = pill.querySelector('.sub__hand'), arrow = pill.querySelector('.arrow')
+  const loupe = document.querySelector('.loupe'), loupeHand = document.getElementById('loupeHand'), loupeArrow = document.getElementById('loupeArrow')
+  const phases = [...document.querySelectorAll('#phases li')], readout = document.getElementById('readout'), note = document.getElementById('note')
+
+  // The demo's clock: the document timeline (it follows Chrome's animation playback rate, so a slowed recording
+  // stays in step with the CSS transitions), divided by the Slow motion factor.
+  let k = 1, clockT = 0, last = document.timeline.currentTime ?? performance.now()
+  const clock = () => { const t = document.timeline.currentTime ?? performance.now(); clockT += (t - last) / k; last = t; return clockT }
+
+  /* ---------- The seconds dial: a sweep on arrival, a tick a second, a flyback to twelve on leaving ---------- */
+  // Angles only ever grow: a sweep goes on to the next whole turn, a flyback goes back to the last one. So the hand
+  // never unwinds a full turn, and CSS always interpolates the short, right-way-round move.
+  function secondsDial(button, { now = () => performance.now() } = {}) {
+    const hand = button.querySelector('.sub__hand')
+    let angle = 0, base = 0, since = 0, ticks = 0, raf = 0
+    const move = (deg, how) => { angle = deg; hand.dataset.m = how; hand.style.rotate = `${deg}deg` }
+    const stop = () => { cancelAnimationFrame(raf); raf = 0 }
+    // The ticks, counted from the clock while the pointer stays: the first 2 s after arrival (0.9 s after the sweep
+    // lands), then one a second. Counting, not adding, so a stalled frame or a background tab never bunches them.
+    const run = () => {
+      raf = requestAnimationFrame(run)
+      const due = Math.floor((now() - since - 1000) / 1000)
+      if (due > ticks) { ticks = due; move(base + 6 * due, 'tick') }
+    }
+    const arrive = keep => {
+      stop()
+      base = Math.ceil(angle / 360) * 360 + 360
+      move(base, 'sweep')
+      since = now(); ticks = 0
+      if (keep) raf = requestAnimationFrame(run)
+    }
+    // Left mid-sweep, the target is already a whole turn, so the sweep simply finishes at twelve.
+    const leave = () => { stop(); const zero = Math.floor(angle / 360) * 360; if (zero !== angle) move(zero, 'fly') }
+    button.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') arrive(true) })
+    button.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') leave() })
+    button.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') arrive(false) })   // a tap: one sweep
+    button.addEventListener('focus', () => { if (button.matches(':focus-visible')) arrive(true) })   // keyboard, not a click
+    button.addEventListener('blur', leave)
+    return { arrive, leave, get angle() { return angle }, get ticks() { return ticks }, get holding() { return raf !== 0 } }
+  }
+
+  const dial = reduced ? null : secondsDial(pill, { now: clock })
+  pill.addEventListener('click', e => e.preventDefault())
+  document.querySelector('.logo').addEventListener('click', e => e.preventDefault())
+
+  /* ---------- The demo: the story played once on its own (reach, stay 4.3 s, leave), the loupe, the readouts ---------- */
+  let autoAt = -1, ghostUntil = -1, lastHow = '', lastAngle = 0, lastAt = 0
+  function reach() {
+    if (!dial) { note.textContent = 'Reduced motion is on: the dial stays still at twelve, the button works as a plain button.'; return }
+    pill.classList.add('is-reach'); dial.arrive(true); ghostUntil = clock() + 4300
+  }
+  const endReach = () => { ghostUntil = -1; pill.classList.remove('is-reach') }
+  pill.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') endReach() })   // a real hand takes over
+  pill.addEventListener('focus', endReach)
+
+  const visual = el => { const r = getComputedStyle(el).rotate; return r === 'none' ? 0 : parseFloat(r) }
+  function frame() {
+    requestAnimationFrame(frame)
+    const t = clock()
+    if (autoAt >= 0 && t >= autoAt) { autoAt = -1; reach() }
+    if (ghostUntil >= 0 && t >= ghostUntil) { endReach(); dial.leave() }
+    const deg = visual(hand)
+    loupeHand.style.rotate = `${deg}deg`
+    const tx = parseFloat(getComputedStyle(arrow).translate) || 0, aw = arrow.getBoundingClientRect().width || 20
+    loupeArrow.style.translate = `${(tx * 16 / aw).toFixed(3)}px 0`
+    const on = pill.matches(':hover, :focus-visible, .is-reach')
+    loupe.classList.toggle('is-on', on)
+    // Which part of the story is playing, read from the last move and how long ago it was.
+    const how = hand.dataset.m || ''
+    const target = dial ? dial.angle : 0
+    if (how !== lastHow || target !== lastAngle) { lastHow = how; lastAngle = target; lastAt = t }
+    const since = (t - lastAt) / 1000
+    const p = how === 'fly' && since < .55 ? 'fly' : how === 'sweep' && since < 1.1 ? 'sweep' : dial && dial.holding ? 'tick' : 'rest'
+    phases.forEach(li => li.classList.toggle('on', li.dataset.p === p))
+    const turns = Math.floor((deg + .5) / 360), rest = deg - turns * 360
+    readout.textContent = `rotate ${deg.toFixed(1)}° · ${turns} turn${turns === 1 ? '' : 's'} + ${rest.toFixed(1)}° · ${dial ? dial.ticks : 0} ticks`
+  }
+
+  /* ---------- Controls ---------- */
+  const NOTES = {
+    dial: 'Seconds dial: one sweep round in 1.1 s, then a tick of 6° every second while you stay (a real seconds hand), and a 0.55 s flyback to twelve when you leave.',
+    arrow: 'The arrow (c01): it slides a few pixels, like the arrow on every other button on the web. Sam: "I don\'t like the arrow, it\'s super generic."',
+  }
+  const slowBtn = document.getElementById('slow'), xrayBtn = document.getElementById('xray')
+  const setIcon = v => { main.dataset.icon = v; note.textContent = NOTES[v] + (k > 1 ? ' Four times slower, the ticks too.' : '') }
+  const setSlow = on => { k = on ? 4 : 1; root.style.setProperty('--k', String(k)); slowBtn.setAttribute('aria-pressed', String(on)); setIcon(main.dataset.icon) }
+  const setXray = on => { root.classList.toggle('xray', on); xrayBtn.setAttribute('aria-pressed', String(on)) }
+  document.getElementById('replay').addEventListener('click', reach)
+  slowBtn.addEventListener('click', () => { setSlow(slowBtn.getAttribute('aria-pressed') !== 'true'); reach() })
+  xrayBtn.addEventListener('click', () => setXray(xrayBtn.getAttribute('aria-pressed') !== 'true'))
+  document.querySelectorAll('input[name=icon]').forEach(r => r.addEventListener('change', () => { setIcon(r.value); reach() }))
+
+  // The seconds track for the X-ray: 60 marks, one for each tick, every fifth longer.
+  const track = document.getElementById('track')
+  for (let i = 0; i < 60; i++) {
+    const a = i * 6 * Math.PI / 180, r0 = i % 5 ? 7.55 : 7.35, r1 = 8.05
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l.setAttribute('x1', (8 + r0 * Math.sin(a)).toFixed(3)); l.setAttribute('y1', (8 - r0 * Math.cos(a)).toFixed(3))
+    l.setAttribute('x2', (8 + r1 * Math.sin(a)).toFixed(3)); l.setAttribute('y2', (8 - r1 * Math.cos(a)).toFixed(3))
+    if (!(i % 5)) l.setAttribute('class', 'five')
+    track.append(l)
+  }
+
+  // Presets for links and recordings: ?icon=arrow&slow=1&xray=1, and ?auto=0 to skip the first play.
+  if (q.get('icon') === 'arrow') document.querySelector('input[value=arrow]').checked = true
+  setIcon(q.get('icon') === 'arrow' ? 'arrow' : 'dial')
+  if (q.get('slow') === '1') setSlow(true)
+  if (q.get('xray') === '1') setXray(true)
+  if (reduced) note.textContent = 'Reduced motion is on: the dial stays still at twelve, the button works as a plain button.'
+  else if (q.get('auto') !== '0') autoAt = clock() + 900
+
+  requestAnimationFrame(frame)
+  window.__demo = { ready: performance.now(), dial, hand, reach, clock, angle: () => visual(hand) }
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chronograph Button"
+  short_description: "A button icon that sweeps, ticks and flies back on hover"
+  default_prompt: "Use $chronograph-button to replace the arrow on this button with an icon that tells a small story on hover."
