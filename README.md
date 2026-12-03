@@ -2,13 +2,26 @@
 
 Techniques from the landing pages I build, packaged so Claude Code, Codex or any coding agent can rebuild them on a new page. One skill per technique. Every one started on a real page I shipped, has a working demo, and links back to where it came from.
 
-![Frozen Letters](agent-skills/web-design/frozen-letters/demo/preview.jpg)
+![Frozen Letters](agent-skills/text/frozen-letters/demo/preview.jpg)
 
-## Skills
+## Folders
+
+Each folder is named after the part of the page its skills change, the word you'd look for.
+
+| Folder | What goes in it | Skills |
+| --- | --- | --- |
+| [text](agent-skills/text/) | Headlines, copy and type in motion | 1 |
+| [3d](agent-skills/3d/) | The 3D scene: light, camera moves, materials, transitions between products | coming |
+| [scroll](agent-skills/scroll/) | How the page moves under the scroll: rests, pace, pinned passages | coming |
+| [ui](agent-skills/ui/) | Buttons, icons, cursors, the small things you hover | coming |
+| [sound](agent-skills/sound/) | Sound that follows the page, off until the visitor turns it on | coming |
+| [loading](agent-skills/loading/) | Loaders, intros and the handover to the page | coming |
+
+## Text
 
 | | Skill | From the page | What it does |
 | --- | --- | --- | --- |
-| <img src="agent-skills/web-design/frozen-letters/demo/preview.jpg" width="240" alt="Frozen Letters demo"> | **[Frozen Letters](agent-skills/web-design/frozen-letters/SKILL.md)**<br>[demo](agent-skills/web-design/frozen-letters/demo/index.html) · [source](agent-skills/web-design/frozen-letters/SOURCE.md) | Chronos · Frozen in Time | A headline whose letters set out of a scatter, a band of light across each line once they have, and copy that arrives one line at a time. No library. |
+| <img src="agent-skills/text/frozen-letters/demo/preview.jpg" width="240" alt="Frozen Letters demo"> | **[Frozen Letters](agent-skills/text/frozen-letters/SKILL.md)**<br>[demo](agent-skills/text/frozen-letters/demo/index.html) · [source](agent-skills/text/frozen-letters/SOURCE.md) | Chronos · Frozen in Time | A headline whose letters set out of a scatter, a band of light across each line once they have, and copy that arrives one line at a time. No library. |
 
 ## What a skill is
 
@@ -26,7 +39,7 @@ Around it sit the parts a prompt can't carry: a demo that proves it works, the p
 ```bash
 git clone https://github.com/Sam1983Aing/agent-skills.git
 cd agent-skills
-ln -s "$PWD/agent-skills/web-design/frozen-letters" ~/.claude/skills/frozen-letters
+ln -s "$PWD/agent-skills/text/frozen-letters" ~/.claude/skills/frozen-letters
 ```
 
 **Codex.** Each skill has `agents/openai.yaml`, so it can be called as `$frozen-letters` once the folder is in your Codex skills.
@@ -55,8 +68,8 @@ agent-skills/<category>/<skill-name>/
 
 ```bash
 node scripts/validate.mjs                                         # every folder against the contract
-node scripts/check-demo.mjs agent-skills/web-design/frozen-letters # drives the demo in headless Chrome
-node scripts/shoot.mjs agent-skills/web-design/frozen-letters --at 2.85
+node scripts/check-demo.mjs agent-skills/text/frozen-letters      # drives the demo in headless Chrome
+node scripts/shoot.mjs agent-skills/text/frozen-letters --at 2.85
 ```
 
 Node 22 or newer and Google Chrome. No packages to install.

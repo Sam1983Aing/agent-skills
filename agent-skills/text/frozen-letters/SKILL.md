@@ -272,4 +272,4 @@ Each letter is an element with a blur filter while it moves. A headline and two 
 - Reduced motion shows the composed still at once, with no light.
 - Tab reaches every control with a visible focus ring. A screen reader reads each line once, as plain text.
 
-`node scripts/check-demo.mjs agent-skills/web-design/frozen-letters` runs all of these on the demo (its own checks are in `demo/check.mjs`).
+`node scripts/check-demo.mjs agent-skills/text/frozen-letters` runs all of these on the demo (its own checks are in `demo/check.mjs`).

@@ -105,7 +105,17 @@ for (const { s, dir } of skills) {
   if (!readme.includes(relative(root, skillFile))) fail(join(root, 'README.md'), `does not link ${relative(root, skillFile)}`)
 }
 
+// Folders: each has a README.md that lists its skills, and a row in the root README's folder table (EXTRACT.md step 3).
+const folders = existsSync(base) ? readdirSync(base).filter(c => statSync(join(base, c)).isDirectory()) : []
+for (const c of folders) {
+  const file = join(base, c, 'README.md'), text = read(file)
+  if (text) writing(file, text)
+  for (const { s } of skills.filter(k => k.c === c)) if (text && !text.includes(`${s}/SKILL.md`)) fail(file, `does not link ${s}/SKILL.md`)
+  if (!readme.includes(`(agent-skills/${c}/)`)) fail(join(root, 'README.md'), `no row for the folder ${c} (agent-skills/${c}/)`)
+}
+
 writing(join(root, 'README.md'), readme)
-console.log(`${skills.length} skill(s) checked`)
+writing(join(root, 'EXTRACT.md'), read(join(root, 'EXTRACT.md')))
+console.log(`${skills.length} skill(s) in ${folders.length} folders checked`)
 if (failures.length) { console.log(failures.map(f => '  ' + f).join('\n')); process.exit(1) }
 console.log('All good')

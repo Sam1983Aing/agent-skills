@@ -32,7 +32,18 @@ Extract a skill from <project folder>: the <technique>. Follow EXTRACT.md in my 
 node scripts/new-skill.mjs <category> <skill-name> "<Display Title>"
 ```
 
-Categories so far: `web-design` (type, scroll, layout, interaction), `3d` (Three.js scenes, materials, cameras). Add one when a skill doesn't fit.
+Pick the folder by the part of the page the skill changes:
+
+| Folder | What goes in it |
+| --- | --- |
+| `text` | Headlines, copy and type in motion |
+| `3d` | The 3D scene: light, camera moves, materials, transitions between products |
+| `scroll` | How the page moves under the scroll: rests, pace, pinned passages |
+| `ui` | Buttons, icons, cursors, the small things you hover |
+| `sound` | Sound that follows the page |
+| `loading` | Loaders, intros and the handover to the page |
+
+When a skill touches two parts, it goes where someone would look for it first (a loader that hands over to a 3D scene goes in `loading`). Add a new folder only when none of these fits, and name it after the word someone would search for, never something broad like `web-design` or `effects`. A new folder gets its own `README.md` and a row in the root README's folder table.
 
 ## 4. Build the demo first
 

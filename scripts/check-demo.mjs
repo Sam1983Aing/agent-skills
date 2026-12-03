@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Drive a skill's demo in headless Chrome and check it, instead of trusting a screenshot.
-//   node scripts/check-demo.mjs agent-skills/web-design/frozen-letters
+//   node scripts/check-demo.mjs agent-skills/text/frozen-letters
 //   OUT=teach/shots/check node scripts/check-demo.mjs <skill>     also saves a still per size
 // Generic checks at desktop (1440 x 900) and phone (390 x 844): one h1, a title, no sideways scroll, a clean console,
 // a reduced-motion load, and a visible focus ring on every control reached with Tab. Then, if the demo has a
