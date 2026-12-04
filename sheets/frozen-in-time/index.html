@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frozen in Time Vocabulary</title>
+<meta name="description" content="Every technique from Sam Aing's watch build in one free sheet: its name, the mistake it fixes and the words to ask your AI for it. Plus the skills that did the work.">
+<meta property="og:title" content="The Frozen in Time vocabulary">
+<meta property="og:description" content="Every technique from the video, with its name, the mistake it fixes and the words to ask your AI for it.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://sam1983aing.github.io/agent-skills/sheets/frozen-in-time/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0b0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0d0b0a;
+  --ink-2: #151110;
+  --ink-3: #1d1815;
+  --line: rgba(242, 228, 208, .11);
+  --line-2: rgba(209, 163, 130, .28);
+  --cream: #f2e4d0;
+  --cream-2: rgba(242, 228, 208, .74);
+  --cream-3: rgba(242, 228, 208, .52);
+  --rose: #d1a382;
+  --ember: #e39a5c;
+  --serif: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --wrap: 1120px;
+  --text: 680px;
+  --gutter: clamp(16px, 4vw, 40px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--ink); color: var(--cream);
+  font: 400 17px/1.65 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--rose); text-decoration-color: rgba(209, 163, 130, .4); text-underline-offset: 3px; }
+a:hover { color: var(--ember); }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: min(var(--wrap), 100% - 2 * var(--gutter)); margin-inline: auto; }
+.label { font: 500 11.5px/1.4 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--rose); }
+.label--dim { color: var(--cream-3); }
+.serif { font-family: var(--serif); font-weight: 400; }
+.accent { color: var(--ember); }
+
+/* top bar */
+.bar { position: sticky; top: 0; z-index: 20; background: rgba(13, 11, 10, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; }
+.bar__name { display: flex; align-items: center; gap: 10px; color: var(--cream); text-decoration: none; font: 500 12px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+.bar__mark { width: 22px; height: 22px; border: 1px solid var(--line-2); border-radius: 50%; display: grid; place-items: center; }
+.bar__mark svg { width: 11px; height: 11px; }
+.bar nav { display: flex; gap: 22px; }
+.bar nav a { color: var(--cream-2); text-decoration: none; font: 500 11.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.bar nav a:hover { color: var(--ember); }
+@media (max-width: 640px) { .bar nav a.hide-s { display: none; } .bar nav { gap: 16px; } }
+@media (max-width: 480px) { .hide-xs { display: none; } }
+
+/* hero */
+.hero { position: relative; padding: clamp(40px, 7vw, 96px) 0 clamp(48px, 7vw, 88px); overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: -20% -10% auto 30%; height: 120%; background: radial-gradient(closest-side, rgba(227, 154, 92, .16), rgba(227, 154, 92, 0) 70%); pointer-events: none; }
+.hero__grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(28px, 5vw, 64px); align-items: center; }
+.hero h1 { font: 400 clamp(46px, 7.2vw, 96px)/.98 var(--serif); letter-spacing: -.01em; margin: 18px 0 22px; }
+.hero h1 span { display: block; }
+.hero__lede { font-size: clamp(17px, 1.6vw, 19.5px); color: var(--cream-2); max-width: 30em; margin: 0 0 28px; }
+.hero__facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; padding: 0; list-style: none; }
+.hero__facts li { font: 500 11.5px/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cream-3); }
+.hero__facts b { color: var(--cream); font-weight: 500; }
+.hero__img { position: relative; margin: 0; }
+.hero__img img { border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 40px 120px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .4); width: 100%; aspect-ratio: 2340 / 1900; object-fit: cover; }
+.hero__img figcaption { margin-top: 14px; font: 500 11px/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cream-3); }
+@media (max-width: 860px) { .hero__grid { grid-template-columns: 1fr; } .hero__img { order: 2; } }
+
+/* intro */
+.intro { padding: clamp(48px, 7vw, 88px) 0; border-top: 1px solid var(--line); }
+.intro__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); }
+.intro h2 { font: 400 clamp(30px, 3.6vw, 42px)/1.12 var(--serif); margin: 14px 0 0; }
+.intro p { color: var(--cream-2); margin: 0 0 18px; }
+.intro p:first-child::first-line { color: var(--cream); }
+.how { margin: 30px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: how; }
+.how li { counter-increment: how; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: baseline; color: var(--cream-2); font-size: 16px; }
+.how li::before { content: counter(how, decimal-leading-zero); font: 500 12px/1 var(--mono); color: var(--ember); letter-spacing: .1em; }
+.how b { color: var(--cream); font-weight: 600; }
+@media (max-width: 860px) { .intro__grid { grid-template-columns: 1fr; } }
+
+/* index */
+.index { padding: 0 0 clamp(48px, 7vw, 80px); }
+.index ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.index a { display: flex; align-items: baseline; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--cream); background: rgba(255, 255, 255, .012); transition: border-color .25s, background .25s; }
+.index a:hover { border-color: var(--line-2); background: rgba(227, 154, 92, .05); color: var(--cream); }
+.index a span { font: 500 12px/1 var(--mono); color: var(--ember); letter-spacing: .08em; }
+.index a strong { font: 400 19px/1.25 var(--serif); }
+
+/* technique */
+.tech { padding: clamp(56px, 8vw, 104px) 0; border-top: 1px solid var(--line); scroll-margin-top: 52px; }
+.tech__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px clamp(18px, 3vw, 34px); align-items: start; }
+.tech__num { grid-row: span 3; font: 400 clamp(56px, 8vw, 104px)/.82 var(--serif); color: var(--ember); opacity: .92; text-decoration: none; }
+.tech__num:hover { color: var(--rose); }
+.tech h2 { font: 400 clamp(34px, 5vw, 58px)/1.02 var(--serif); margin: 8px 0 0; letter-spacing: -.005em; }
+.tech__also { margin: 10px 0 0; color: var(--cream-3); font-size: 15px; }
+.body { max-width: var(--text); margin-top: clamp(26px, 3.4vw, 40px); }
+.fix { margin: 0 0 22px; padding: 2px 0 2px 18px; border-left: 2px solid var(--ember); }
+.fix .label { display: block; margin-bottom: 6px; color: var(--ember); }
+.fix p { margin: 0; color: var(--cream); font-size: 17.5px; }
+.what { margin: 0 0 16px; color: var(--cream-2); }
+.behind { margin: 0; color: var(--cream-3); font-size: 15.5px; }
+.behind b { color: var(--cream-2); font-weight: 600; }
+
+/* before and after */
+.ba { margin: clamp(28px, 4vw, 44px) 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ba--one { grid-template-columns: minmax(0, 1fr); }
+.ba--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ba--small { max-width: 860px; }
+.ba--small .tag { position: static; display: inline-block; margin-bottom: 8px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.shot { position: relative; margin: 0; min-width: 0; }
+.shot a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--ink-2); }
+.shot img { width: 100%; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.shot a:hover img { transform: scale(1.015); }
+.tag { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 6px 10px 5px; border-radius: 999px; font: 500 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; background: rgba(13, 11, 10, .78); color: var(--cream-2); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; }
+.tag--final { color: var(--ink); background: var(--ember); border-color: var(--ember); }
+.shot figcaption { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--cream-3); }
+@media (max-width: 900px) { .ba--three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ba--three .shot:first-child { grid-column: 1 / -1; } }
+@media (max-width: 720px) {
+  .ba, .ba--three { grid-template-columns: minmax(0, 1fr); }
+  .ba--small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ba--small figcaption { font-size: 12.5px; }
+}
+
+/* plan table */
+.plan { margin: clamp(28px, 4vw, 44px) 0 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--ink-2); }
+.plan__head { display: flex; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 13px 18px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 10.5px/1.4 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--cream-3); font-weight: 500; }
+td { color: var(--cream-2); }
+td:first-child { color: var(--cream); white-space: nowrap; }
+td code, .skill-name { font: 500 13px/1.5 var(--mono); color: var(--rose); white-space: nowrap; }
+td a { text-decoration: none; }
+td a:hover code { color: var(--ember); }
+@media (max-width: 640px) {
+  .tablewrap { overflow: visible; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  tr:last-child { border-bottom: 0; }
+  td { padding: 2px 0; border: 0; white-space: normal; }
+  td:first-child { font-family: var(--serif); font-size: 19px; margin-bottom: 4px; }
+  td code { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* prompt */
+.ask { margin: clamp(28px, 4vw, 40px) 0 0; border: 1px solid var(--line-2); border-radius: 16px; background: linear-gradient(180deg, rgba(227, 154, 92, .07), rgba(227, 154, 92, .015) 60%), var(--ink-2); overflow: hidden; }
+.ask__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 18px; border-bottom: 1px solid rgba(209, 163, 130, .16); }
+.ask__text { margin: 0; padding: 18px 18px 20px; font: 400 15.5px/1.7 var(--sans); color: var(--cream); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask__text mark { background: rgba(227, 154, 92, .16); color: var(--ember); padding: 1px 4px; border-radius: 4px; }
+.copy { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(13, 11, 10, .6); color: var(--cream); font: 500 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.copy:hover { background: var(--ember); border-color: var(--ember); color: var(--ink); }
+.copy svg { width: 13px; height: 13px; }
+.copy.is-done { background: var(--ember); border-color: var(--ember); color: var(--ink); }
+
+/* links and your turn */
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+.pill { display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; color: var(--cream); font: 500 12px/1.2 var(--mono); letter-spacing: .06em; background: rgba(255, 255, 255, .015); transition: border-color .2s, background .2s; }
+.pill:hover { border-color: var(--line-2); background: rgba(227, 154, 92, .06); color: var(--cream); }
+.pill small { color: var(--cream-3); font: inherit; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
+.pill span[aria-hidden] { color: var(--ember); }
+.turn { margin: 22px 0 0; padding: 20px 22px; border-radius: 16px; border: 1px dashed rgba(242, 228, 208, .2); }
+.turn .label { color: var(--cream); }
+.turn ol { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; counter-reset: t; }
+.turn li { counter-increment: t; display: grid; grid-template-columns: 26px 1fr; gap: 8px; color: var(--cream-2); font-size: 15.5px; }
+.turn li::before { content: counter(t); font: 500 12px/1.9 var(--mono); color: var(--ember); }
+
+/* also, skills, footer */
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+.card { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--ink-2); display: flex; flex-direction: column; }
+.card img { aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 1px solid var(--line); }
+.card__body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.card h3 { font: 400 26px/1.1 var(--serif); margin: 0; }
+.card p { margin: 0; color: var(--cream-2); font-size: 15.5px; }
+.card .ask { margin-top: 6px; }
+.card .ask__text { font-size: 14.5px; padding: 14px 16px 16px; }
+.card .links { margin-top: auto; padding-top: 6px; }
+@media (max-width: 720px) { .cards { grid-template-columns: 1fr; } }
+.section { padding: clamp(56px, 8vw, 104px) 0; border-top: 1px solid var(--line); scroll-margin-top: 52px; }
+.section h2 { font: 400 clamp(34px, 5vw, 58px)/1.04 var(--serif); margin: 12px 0 0; }
+.section .body p { color: var(--cream-2); margin: 0 0 16px; }
+.big-link { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 28px 0 0; padding: 22px 24px; border: 1px solid var(--line-2); border-radius: 16px; text-decoration: none; color: var(--cream); background: linear-gradient(90deg, rgba(227, 154, 92, .08), rgba(227, 154, 92, 0)); transition: border-color .2s, background .2s; }
+.big-link:hover { border-color: var(--ember); color: var(--cream); }
+.big-link strong { display: block; font: 400 clamp(22px, 2.6vw, 30px)/1.15 var(--serif); }
+.big-link small { display: block; margin-top: 6px; font: 500 11.5px/1.4 var(--mono); letter-spacing: .1em; color: var(--cream-3); overflow-wrap: anywhere; }
+.big-link span[aria-hidden] { font-size: 26px; color: var(--ember); }
+.note { margin: 18px 0 0; color: var(--cream-3); font-size: 15px; max-width: var(--text); }
+pre.code { margin: 16px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--ink-2); border: 1px solid var(--line); overflow-x: auto; font: 400 13px/1.7 var(--mono); color: var(--cream-2); }
+.foot { padding: 48px 0 64px; border-top: 1px solid var(--line); color: var(--cream-3); font-size: 14.5px; }
+.foot .wrap { display: grid; gap: 14px; }
+.foot p { margin: 0; max-width: 62em; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="bar__name" href="#top" aria-label="Back to the top">
+      <span class="bar__mark" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="#e39a5c" stroke-width="1.1"><path d="M2.5 1.5h7M2.5 10.5h7M3 1.5c0 3 6 4.5 6 9M9 1.5c0 3-6 4.5-6 9"/></svg></span>
+      Frozen in Time<span class="hide-xs">&nbsp;· Vocabulary</span>
+    </a>
+    <nav aria-label="Sheet">
+      <a href="#index">Techniques</a>
+      <a class="hide-s" href="#skills">Skills</a>
+      <a class="hide-xs" href="#my-skills">Free folder</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="label">Free sheet · from the video “This Watch Is 100% Code”</p>
+      <h1><span>The Frozen in Time</span> <span class="accent">vocabulary</span></h1>
+      <p class="hero__lede">Every technique from my watch build in one sheet. Its name, the mistake it fixes and the words to ask your AI for it.</p>
+      <ul class="hero__facts">
+        <li><b>12</b> techniques</li>
+        <li><b>12</b> free skills</li>
+        <li>Prompts you can copy</li>
+      </ul>
+    </div>
+    <figure class="hero__img">
+      <img src="images/hero-watch.jpg" srcset="images/hero-watch-1200.jpg 1200w, images/hero-watch.jpg 2340w" sizes="(max-width: 860px) 100vw, 580px" width="2340" height="1900" alt="The Chronos watch close up: a dark skeleton dial with rose gold gears, polished steel case and screws, all rendered in code.">
+      <figcaption>The Calibre C.01. No photo, no 3D file. Every screw and every gear is code.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="intro">
+  <div class="wrap intro__grid">
+    <div>
+      <p class="label">Start here</p>
+      <h2>When you like a page, you need the names to ask for it.</h2>
+    </div>
+    <div>
+      <p>Hey, I'm Sam. I build cinematic landing pages with AI, and every time a new model comes out I test it on something I couldn't build before. This time it was a watch made entirely in code, inside a page about one second frozen in time.</p>
+      <p>When you like a page, it's tempting to point at it and say make it like that. But the AI doesn't know which part you mean. Knowing the names is like having the menu. You can order exactly what you want.</p>
+      <p>So here's every technique from the video, in the order you saw them. Each one has its name, the mistake it fixes, what it actually does, the first version next to the final one where I have it and a prompt you can copy. The prompts are written for your product, not my watch.</p>
+      <ol class="how">
+        <li><span>Find the moment you want and read <b>the mistake it fixes</b>. If that's your page, keep going.</span></li>
+        <li><span><b>Copy the prompt</b> and swap the parts in brackets for your own product.</span></li>
+        <li><span>If your agent can read links, leave <b>the skill link</b> in. It carries the real numbers and the mistakes I already made.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="index" id="index" aria-labelledby="index-title">
+  <div class="wrap">
+    <p class="label" id="index-title">The twelve techniques, in the video's order</p>
+    <ol>
+      <li><a href="#procedural-watch"><span>01</span><strong>Procedural watch</strong></a></li>
+      <li><a href="#steer-with-skills"><span>02</span><strong>Steering with skills</strong></a></li>
+      <li><a href="#concept-first"><span>03</span><strong>Concept first</strong></a></li>
+      <li><a href="#loader-handover"><span>04</span><strong>Loader handover</strong></a></li>
+      <li><a href="#frozen-letters"><span>05</span><strong>Frozen letters</strong></a></li>
+      <li><a href="#chronograph-button"><span>06</span><strong>Chronograph button</strong></a></li>
+      <li><a href="#light-blades"><span>07</span><strong>Laser light blades</strong></a></li>
+      <li><a href="#camera-travel"><span>08</span><strong>The camera travels</strong></a></li>
+      <li><a href="#frozen-burst"><span>09</span><strong>Frozen burst</strong></a></li>
+      <li><a href="#exploded-view-flight"><span>10</span><strong>Exploded view flight</strong></a></li>
+      <li><a href="#colour-sweep"><span>11</span><strong>Colour sweep and short stops</strong></a></li>
+      <li><a href="#scroll-soundtrack"><span>12</span><strong>Scroll soundtrack</strong></a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="tech" id="procedural-watch">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 01, back to the list">01</a>
+      <p class="label">3D · the object itself</p>
+      <h2>Procedural watch</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>Grabbing a stock 3D model or an AI image. It never fits the page, and it can't move like the real thing.</p></div>
+      <p class="what">A 3D file is like a statue you buy. Procedural is a recipe the browser cooks on every load, so you can change any ingredient. Every size is in real millimetres and every part has a name and a place, so the page can turn the watch, take it apart, recolour it and make it tick.</p>
+      <p class="behind"><b>The technique behind it.</b> Three things make code read as a luxury watch instead of a toy. Real sizes and real mechanics, with every gear placed from its tooth count. Machined edges, where a polished bevel sits right next to a brushed face, each with its own normals. And finishes drawn in the shader, lit only by a studio of soft HDR light cards, with the reflections blocked where light couldn't reach.</p>
+    </div>
+    <div class="ba">
+      <figure class="shot">
+        <span class="tag">First version</span>
+        <a href="images/01-watch-first.jpg"><img src="images/01-watch-first.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="The first version of the code watch in a studio shot: soft, rounded bracelet links and a busy rose gold movement."></a>
+        <figcaption>The first watch. Soft links, and a movement that gives itself away up close.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final</span>
+        <a href="images/01-watch-final.jpg"><img src="images/01-watch-final.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="The final watch from a similar three-quarter angle: crisp machined links, a polished bezel with screws, a deep skeleton dial."></a>
+        <figcaption>The final watch on the page. Machined links, real proportions, finishes drawn in the shader.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Build <mark>[my product]</mark> entirely in code with Three.js. No model file and no photos. First find its real dimensions and work in real units. Make every part its own named object with a home position, so I can take it apart, recolour it and animate it later. Give the edges a machined look: a polished bevel next to a brushed or matte face, each with its own normals. Draw the surface finishes in the shader and light it only with a studio of soft HDR light cards (PMREM), with occlusion where light can't reach. Before you start, set up a few fixed product shots so every round is judged on the same frames. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/procedural-watch</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/procedural-watch"><small>My skill</small> procedural-watch <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Pick one object you sell or love, and ask the AI for its real dimensions before any code.</li>
+          <li>Ask it to list every part with a name and a home position first. That list is what lets you animate it later.</li>
+          <li>Shoot the same three stills after every round. You'll see what changed instead of guessing.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="tech" id="steer-with-skills">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 02, back to the list">02</a>
+      <p class="label">Method · before you polish</p>
+      <h2>Steering with skills</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>Typing “make it more realistic”. The AI doesn't know what realistic means for brushed steel, so it guesses.</p></div>
+      <p class="what">A skill is like a chef's recipe card, written by an expert, that the AI reads before it cooks. I used Meng To's library. He polished each effect himself before saving it as a skill, and it's free on GitHub with more than 240 of them. You don't need to read them all.</p>
+      <p class="behind"><b>The technique behind it.</b> Give the AI the link to the library and ask it to pick the skills that would make your page better. It comes back with a short plan, which skill for which part, and you check it before it applies anything. Here's part of the real plan from my polish round.</p>
+    </div>
+    <div class="plan">
+      <div class="plan__head"><span class="label">The plan it came back with</span><span class="label label--dim">Full list in “Which skill did what”</span></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Part of the page</th><th>Skill from Meng's library</th><th>What it changes</th></tr></thead>
+          <tbody>
+            <tr><td>Light blades</td><td><code>webgl-laser</code></td><td>A white-hot core, a narrow warm halo, slow smoke round the beam</td></tr>
+            <tr><td>Dust</td><td><code>3d-wood-lighting-scorecard</code><br><code>ride-particles-and-clouds</code></td><td>Dust only shows inside a beam, motes near the lens open into soft discs</td></tr>
+            <tr><td>Marble</td><td><code>3d-high-resolution-textures</code><br><code>3d-kasumidera-ultra-realism</code></td><td>Near-black stone, crossing veins, no face stretched out of shape</td></tr>
+            <tr><td>Bracelet and clasp</td><td><code>3d-metal-material</code><br><code>3d-high-poly-models</code></td><td>Rounder corners, real reflectance on the coating, the clasp in each edition's metal</td></tr>
+            <tr><td>Checking</td><td><code>iterate-until-verified</code><br><code>workflow-score-to-target</code></td><td>The same frames for both versions, two blind judges</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Here's a skill library: https://github.com/MengTo/Skills. Read the list of skills and their descriptions first. Then look at my page <mark>[link or folder]</mark> and list the parts that look weakest. For each part, pick the skills that would make it better and say in one line what each one will change. Show me the plan as a table (part, skill, what changes), and tell me which skills you left out and why. Wait for my OK. Then apply them one part at a time and show me before and after stills of the same frames.</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/MengTo/Skills"><small>Meng's library</small> MengTo/Skills <span aria-hidden="true">↗</span></a>
+        <a class="pill" href="#skills"><small>On this sheet</small> Which skill did what <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Run it on one part first, like your hero, so you can judge the result.</li>
+          <li>Ask why it left the other skills out. That's how you learn the library without reading all of it.</li>
+          <li>Point it at the live link every time. The library gets new skills every few days.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="tech" id="concept-first">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 03, back to the list">03</a>
+      <p class="label">Idea · before any effect</p>
+      <h2>Concept first</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>Planning the page as a list of sections: a big title, some features, pricing and a footer. Nothing is broken, but you forget it the moment you close the tab.</p></div>
+      <p class="what">I approach every build like real client work, and I always build a concept around it, a kind of story. Here the product is a watch, so the story is about time: one second, frozen in time. The watch bursts apart and time stops, but the watch stays alive, and you travel toward it.</p>
+      <p class="behind"><b>The technique behind it.</b> One sentence decides everything else. Every technique below is that sentence told a different way, from the loader to the sound. And don't expect the AI to come up with the idea for you. Ask it for a page and you mostly get something that's been done before. You bring the idea, or take the one it gives you further.</p>
+    </div>
+    <div class="ba ba--one">
+      <figure class="shot">
+        <span class="tag tag--final">The concept on the page</span>
+        <a href="images/03-concept.jpg"><img src="images/03-concept.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The page's second chapter: the watch frozen mid-burst in a dark marble hall, with the headline The second it let go."></a>
+        <figcaption>“The second it let go.” The burst holds still while the balance inside keeps swinging.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Act like a creative director with a client brief. My product is <mark>[product]</mark>, for <mark>[who it's for]</mark>. Before any code, give me three concepts for its landing page. Each one is a single sentence story that comes from what the product is really about (for a watch, that's time). For each concept, tell me what the hero does, how the visitor moves from one section to the next, the one moment people will remember and how the product stays on show the whole time. No templates, nothing that looks like a SaaS page.</p>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Write what your product is really about in one word: time, speed, silence, warmth.</li>
+          <li>Turn that word into one sentence where something happens to the product.</li>
+          <li>Pick the concept you like and ask the AI to push it further, not to start over.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="tech" id="loader-handover">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 04, back to the list">04</a>
+      <p class="label">Loading · the first seconds</p>
+      <h2>Loader handover</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>A spinner that has nothing to do with the page, then a cut to the hero. It feels like two sequences stitched together.</p></div>
+      <p class="what">The page needs a few seconds to build the watch, so the loader is the watch itself, its hands spinning in the dark. These are pictures of the real watch, so they keep moving while the page is busy building the 3D. When it's ready there's no cut. The loader's last frame becomes the page's first frame, and the camera pulls back in one move.</p>
+      <p class="behind"><b>The technique behind it.</b> The pictures are rendered from the exact camera the page opens on, at the pose the hands come to rest in. They're shown at 22% brightness, and the live watch takes over under a black layer at 78%, so both look the same. The eye is on the moving hands, so nothing it looks at changes. Then the hands land, the light spreads out from them and the camera pulls back.</p>
+    </div>
+    <div class="ba">
+      <figure class="shot">
+        <span class="tag">First version</span>
+        <a href="images/04-loader-first.jpg"><img src="images/04-loader-first.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The first loader: a dark watch dial where only the two hands move."></a>
+        <figcaption>Only the hands moved.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final</span>
+        <a href="images/04-loader-final.jpg"><img src="images/04-loader-final.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The final loader: the same dark dial with the gears turning and a thin ring of light trailing dust round the edge."></a>
+        <figcaption>The gears turn with the hands, and a ring of light leaves a trail of dust.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">My page shows a 3D <mark>[product]</mark> that takes a few seconds to build. Turn the loader into the product itself. Render still pictures of it from the exact camera the page opens on, at the pose it comes to rest in, and show them darkened while one part moves (<mark>[the hands / the wheels / a liquid line]</mark>). When the 3D scene is ready, swap to the live object in the dark, under a black layer that matches the pictures' brightness exactly. Let the moving part glide to rest, spread the light out from it and pull the camera back in one move. No crossfade and no cut. Use this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/loading/loader-handover</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/loading/loader-handover"><small>My skill</small> loader-handover <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Pick the one part of your product that can move while it loads.</li>
+          <li>Open the page on a close-up. The pullback is half of the effect.</li>
+          <li>Step through the handover frame by frame. If you can spot the swap, it isn't dark enough.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="tech" id="frozen-letters">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 05, back to the list">05</a>
+      <p class="label">Text · the headline</p>
+      <h2>Frozen letters</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>A headline that fades up and then goes still, and a paragraph that's just sitting there before anything moves.</p></div>
+      <p class="what">The headline comes in letter by letter, slowly, like slow motion, which fits a page about time. Once the letters have settled, a band of light passes through them, like light catching an engraving. And the paragraph comes in like dust, one soft pass per line, from left to right.</p>
+      <p class="behind"><b>The technique behind it.</b> Every letter is its own element, but its timing and its light come from where it sits in its line, measured from the layout. So twenty separate letters still move as one line, and one band of light crosses all of them. No GSAP, no SplitText.</p>
+    </div>
+    <div class="ba">
+      <figure class="shot">
+        <span class="tag">First version</span>
+        <a href="images/05-letters-first.jpg"><img src="images/05-letters-first.jpg" width="1440" height="960" loading="lazy" decoding="async" alt="The first hero text: the headline The second stands still, set and static, with the paragraph already in place."></a>
+        <figcaption>The headline sets, then goes still. The paragraph was already there.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · 1</span>
+        <a href="images/05-letters-final-1.jpg"><img src="images/05-letters-final-1.jpg" width="1440" height="960" loading="lazy" decoding="async" alt="Headline letters scattered and blurred, just before they set."></a>
+        <figcaption>The letters hang scattered and blurred, then set into words.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · 2</span>
+        <a href="images/05-letters-final-2.jpg"><img src="images/05-letters-final-2.jpg" width="1440" height="960" loading="lazy" decoding="async" alt="The headline set, the paragraph coming in line by line from left to right."></a>
+        <figcaption>The paragraph comes in, one soft pass per line.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · 3</span>
+        <a href="images/05-letters-final-3.jpg"><img src="images/05-letters-final-3.jpg" width="1440" height="960" loading="lazy" decoding="async" alt="A band of warm light crossing the word still in the headline."></a>
+        <figcaption>Once every letter has landed, a band of light crosses each line.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Give my hero headline and the paragraph under it a calm, premium entrance, with no animation library. Split the headline into letters that start scattered, turned and blurred, and set into words over about 1.6 s. Once every letter has landed, run a thin band of warm light across each line, one line after the other, and again every 14 s. Bring the paragraph in as one soft left-to-right pass per line. Time every letter by its position in its line, measured from the layout, so each line moves as one. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/text/frozen-letters</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/text/frozen-letters"><small>My skill</small> frozen-letters <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Try it on a section title first. It's easier to judge than the hero.</li>
+          <li>Ask for a 4x slow motion switch and check the band lands on the same point of the line for every letter.</li>
+          <li>If it feels heavy, ask for it subtler, cleaner and a little faster. That's the note that got mine right.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="tech" id="chronograph-button">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 06, back to the list">06</a>
+      <p class="label">UI · the button</p>
+      <h2>Chronograph button</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>The same arrow every other button on the web has. It works, but it says nothing about your product.</p></div>
+      <p class="what">The arrow became a tiny seconds dial, like the sub-dial on a watch. It stands still at rest, like the page's frozen second. When you hover, the hand sweeps once around in 1.1 s, ticks on once a second while you stay and flies back to twelve in 0.55 s when you leave.</p>
+      <p class="behind"><b>The technique behind it.</b> The script never animates the hand. It sets a target angle that only ever grows and names the move (sweep, tick, flyback), and the CSS holds one transition per move. The ticks are counted from the clock, not added up, so a slow frame or a background tab can't bunch them up.</p>
+    </div>
+    <div class="ba ba--small">
+      <figure class="shot">
+        <span class="tag">First version</span>
+        <a href="images/06-button-first.jpg"><img src="images/06-button-first.jpg" width="696" height="240" loading="lazy" decoding="async" alt="The first Reserve button, a dark pill with a plain arrow."></a>
+        <figcaption>A tidy pill with the arrow every button has.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · rest</span>
+        <a href="images/06-button-final-1.jpg"><img src="images/06-button-final-1.jpg" width="696" height="240" loading="lazy" decoding="async" alt="The Reserve button with a small seconds dial, hand at twelve."></a>
+        <figcaption>At rest the dial stands still, like the frozen second.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · hover</span>
+        <a href="images/06-button-final-2.jpg"><img src="images/06-button-final-2.jpg" width="696" height="240" loading="lazy" decoding="async" alt="On hover the dial hand is halfway through its sweep."></a>
+        <figcaption>On hover the hand sweeps once around.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · leave</span>
+        <a href="images/06-button-final-3.jpg"><img src="images/06-button-final-3.jpg" width="696" height="240" loading="lazy" decoding="async" alt="After the pointer leaves, the hand flies back toward twelve."></a>
+        <figcaption>When you leave it flies back to twelve.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Replace the arrow on my <mark>[main button]</mark> with a small icon that tells my product's story when you reach for it. For a watch it's a seconds dial. For my product make it <mark>[a needle / a gauge / a wheel]</mark>. Give it three beats: one full move when the pointer arrives, a small steady beat while it stays (counted from the clock, not added up) and a quick return when it leaves. Let the script set absolute target angles and name each move, and keep one CSS transition per move. Handle touch, keyboard focus and reduced motion. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/ui/chronograph-button</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/ui/chronograph-button"><small>My skill</small> chronograph-button <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>List three small objects from your product's world that could replace an arrow.</li>
+          <li>Keep the icon still at rest. The hover is the story.</li>
+          <li>Hover for a while, then leave. The hand should fly straight back to twelve, not unwind every turn it made.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="tech" id="light-blades">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 07, back to the list">07</a>
+      <p class="label">3D · the light</p>
+      <h2>Laser light blades</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>Glowing strips that light nothing and never change. They look premium, but static.</p></div>
+      <p class="what">With Meng To's laser skill, each blade got a white-hot core and a warm halo, and the dust only shows up inside the light. Then the blades started answering the scroll: pulses of light run up each blade as you scroll down, faster and brighter the faster you go, and settle to a slow drift when you stop.</p>
+      <p class="behind"><b>The technique behind it.</b> The blades never read the scroll directly. Each frame the page measures three numbers from the smoothed scroll: its speed with a short lag, an energy that fades over about a second and the distance travelled. One band in the shader rides on them. Every blade gets its own seed, so the pulses never line up into a scan line. I picked this one out of three reactions, then turned it down 25%.</p>
+    </div>
+    <div class="ba">
+      <figure class="shot">
+        <span class="tag">First version</span>
+        <a href="images/07-blades-first.jpg"><img src="images/07-blades-first.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The first hall: thin glowing strips on grey marble pillars, a small watch far away."></a>
+        <figcaption>Thin glowing strips on pale stone. They didn't light anything.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final, mid-scroll</span>
+        <a href="images/07-blades-final.jpg"><img src="images/07-blades-final.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The final hall while scrolling: laser blades with bright cores and halos, pulses running along them, black marble veins catching the light."></a>
+        <figcaption>Laser blades with a core and a halo, pulses running with the scroll, the black marble taking their light.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">The light strips in my Three.js scene look good but static. Give each one a white-hot core, a warm halo and a little smoke, and only show dust inside the beams. Then make the strips answer the scroll. Measure the smoothed scroll's speed (with a short lag), an energy that fades over about a second and the distance scrolled, and use them to drive bands of light running along each strip: up when I scroll down, down when I scroll back, a slow drift at rest. Give each strip its own seed so the pulses never line up. Skills: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/light-blades and, for the laser look, https://github.com/MengTo/Skills/tree/main/agent-skills/web-design/webgl-laser</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/light-blades"><small>My skill</small> light-blades <span aria-hidden="true">↗</span></a>
+        <a class="pill" href="https://github.com/MengTo/Skills/tree/main/agent-skills/web-design/webgl-laser"><small>Meng's skill</small> webgl-laser <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Scroll fast, then stop. The light should settle over a second, not snap off.</li>
+          <li>Ask for three different reactions from the same signal and pick by eye.</li>
+          <li>Once you like one, try it 25% quieter. Mine felt more premium that way.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 -->
+<section class="tech" id="camera-travel">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 08, back to the list">08</a>
+      <p class="label">3D · the camera</p>
+      <h2>The camera travels</h2>
+      <p class="tech__also">No skill of mine for this one. I used Meng's <span class="skill-name">3d-virtual-tour</span>.</p>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>Everything slides up and everything is sharp at the same time. It feels like flipping pages.</p></div>
+      <p class="what">Here you stay put and the watch comes to you. The camera glides through a hall of black marble, like a camera move in a film. Only what you're looking at is in focus, and the dust close to the camera drifts past big and blurry. That's what gives the scene depth.</p>
+      <p class="behind"><b>The technique behind it.</b> The route is a list of keys, where to look and where to stand, laid along the scroll and walked to check it never looks back or flies through anything. Focus is set for each stop. And the dust has a real size in space: a share of it sits between the lens and the watch, so it opens into soft discs and slides against the watch as it moves, while the far dust barely moves. Depth comes from those layers, not from more particles.</p>
+    </div>
+    <div class="ba">
+      <figure class="shot">
+        <span class="tag tag--final">Travelling</span>
+        <a href="images/08-travel.jpg"><img src="images/08-travel.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The camera between two stops in the black marble hall, the next watch small in the distance between blades of light."></a>
+        <figcaption>Between two stops. The next watch waits down the hall.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">At a stop</span>
+        <a href="images/08-focus.jpg"><img src="images/08-focus.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="A macro of the balance wheel and pallet fork, sharp in the middle and soft toward the edges."></a>
+        <figcaption>Only the subject of the stop is sharp.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Instead of sections that slide up, turn my page into one 3D space the camera travels through on scroll. Write the route as a list of keys (where the camera looks, where it stands) laid along the scroll, with eased moves between them. Walk the whole path to check it never looks back or flies through anything. Keep only the subject of each stop in focus. Put a small share of the dust between the lens and <mark>[my product]</mark> so it drifts past big and blurry, and keep the rest far away. Use Meng To's skill: https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-virtual-tour</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-virtual-tour"><small>Meng's skill</small> 3d-virtual-tour <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Sketch the route from above before any code, one dot per section.</li>
+          <li>Ask for one frame at every stop and check the subject is the sharpest thing in it.</li>
+          <li>Add depth with a near layer of dust, not with more dust everywhere.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 -->
+<section class="tech" id="frozen-burst">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 09, back to the list">09</a>
+      <p class="label">3D · the transition</p>
+      <h2>Frozen burst</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>Most people tie an explosion to the scroll, so it stops when you stop. And at the next section the product is simply whole again, which reads as a cut.</p></div>
+      <p class="what">The burst runs on its own clock. It plays by itself, slows down and holds, like the second really froze. Then the next section plays it backwards, and the parts fly back into place as the camera arrives.</p>
+      <p class="behind"><b>The technique behind it.</b> Every part gets one spec, its direction, travel and spin, drawn from a seeded random, so the explosion is the same on every visit. The burst and the rewind are the same function of one number. Real time feeds the burst. The scroll feeds the rewind, running backwards from exactly the frozen pose. No physics engine.</p>
+    </div>
+    <div class="ba">
+      <figure class="shot">
+        <span class="tag tag--final">On its own clock</span>
+        <a href="images/09-burst-frozen.jpg"><img src="images/09-burst-frozen.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The watch frozen mid-burst: case, bracelet, plates and gears hanging apart in the air."></a>
+        <figcaption>It played by itself, slowed down and froze mid-air.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Next section, rewound</span>
+        <a href="images/09-burst-rewind.jpg"><img src="images/09-burst-rewind.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="At the next stop the same parts fly back together toward the movement, between blades of light."></a>
+        <figcaption>The same parts, from the same pose, flying home.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">When the visitor scrolls past <mark>[section]</mark>, make my 3D <mark>[product]</mark> burst apart in slow motion on its own clock, not scrubbed by the scroll. Ease it out and freeze it mid-air. Give every part one spec from a seeded random: direction, travel and spin. At the next section, start the same parts from exactly that frozen pose and fly them back together as the camera arrives, driven by the scroll, so it reads as the moment rewound instead of a cut. Same specs and the same curve for both. Three.js, no physics engine. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/frozen-burst</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/frozen-burst"><small>My skill</small> frozen-burst <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Start the burst where the camera sees the parts move sideways. Straight at the lens, nothing seems to move.</li>
+          <li>Scroll back and forth. The rewind should start from the exact frozen pose.</li>
+          <li>Keep one small thing alive inside the frozen parts. On mine the heart keeps beating.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="tech" id="exploded-view-flight">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 10, back to the list">10</a>
+      <p class="label">3D · the anatomy</p>
+      <h2>Exploded view flight</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>One angle for the whole exploded view. The layers hide each other, and the names show while the camera is still moving.</p></div>
+      <p class="what">The exploded view is a flight. The camera enters from the back, stops at each layer to name it with one line on what it does, and leaves through the crystal.</p>
+      <p class="behind"><b>The technique behind it.</b> The route is data: a point on the product's axis to look at and a place to stand for every layer, laid along the scroll. Between stops the scroll is eased with one half cosine, so the camera stands still on every layer and only moves between them. Each name sits on a point of its layer the camera can actually see.</p>
+    </div>
+    <div class="ba">
+      <figure class="shot">
+        <span class="tag">First version</span>
+        <a href="images/10-anatomy-first.jpg"><img src="images/10-anatomy-first.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The first exploded view: the watch's layers in one long row from a single angle, small in the frame."></a>
+        <figcaption>One view of the whole stack, the names all at once.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final, one stop</span>
+        <a href="images/10-anatomy-final.jpg"><img src="images/10-anatomy-final.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="Inside the exploded watch: the camera rests on the gear train, with small labels naming the wheels."></a>
+        <figcaption>The camera rests on one layer, and only its names show.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Open my <mark>[product]</mark> into an exploded view along one axis (whatever is in the way leaves first) and fly the camera through it on scroll: in at the back, a stop at each layer, out past the front to a calm view of the whole stack. Make the route data, with a point on the axis to look at and a direction to stand in for each layer. Ease the scroll between stops so the camera stands still on every layer. At each stop show the layer's name and one line on what it does, anchored to a point the camera can actually see, and hide the main copy during the flight. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/exploded-view-flight</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/exploded-view-flight"><small>My skill</small> exploded-view-flight <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Write your layers in the order the product was built, back to front.</li>
+          <li>Check every stop for a part seen edge-on. A disc from the side is just a bar.</li>
+          <li>Hide the main copy during the flight. Even dimmed, it competes with the names.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="tech" id="colour-sweep">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 11, back to the list">11</a>
+      <p class="label">3D and scroll · the collection</p>
+      <h2>Colour sweep and short stops</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>Four products in a row, or one fading into the next so you see both through each other. And a fast scroll that blows past the text for each colour.</p></div>
+      <p class="what">The four editions are one watch. Each colour sweeps across it behind a thin seam of light, in the direction the camera pans. And the page pauses for a moment on each edition so its short story can come in.</p>
+      <p class="behind"><b>The technique behind it.</b> Every edition stands in exactly the same place, and each one's shader throws away the pixels on the wrong side of a moving plane. That makes it a wipe, never a crossfade, so both stay solid. The stop is timed by the content: a fast scroll down is glided onto the edition, the wheel is ignored and it lets go once the story has been on screen for 1.5 s. Never longer than 4.2 s, only on the way down, once per visit.</p>
+    </div>
+    <div class="ba ba--three">
+      <figure class="shot">
+        <span class="tag">First version</span>
+        <a href="images/11-colours-first.jpg"><img src="images/11-colours-first.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The first collection: the Midnight edition with a short paragraph on the left."></a>
+        <figcaption>The colours already swept. But the text on the left felt a little boring, and a fast scroll skipped right past it.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · the pan</span>
+        <a href="images/11-colours-final-1.jpg"><img src="images/11-colours-final-1.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="Mid-pan: a thin seam of light crosses the watch, the dark Midnight edition on one side and the ice blue Glacier edition on the other."></a>
+        <figcaption>The next edition sweeps across behind a seam of light.</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="tag tag--final">Final · the stop</span>
+        <a href="images/11-colours-final-2.jpg"><img src="images/11-colours-final-2.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The Glacier edition at rest, its short story on the left."></a>
+        <figcaption>The page holds a moment and the story lands.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Show the colourways of my 3D <mark>[product]</mark> as one product. The camera rests on a part, pans to the next and the next colourway sweeps across in the direction the camera travels, behind a thin seam of light. Put every variant in the same place and have each one's shader discard the pixels on the wrong side of a moving plane, so it's a wipe and both stay solid. Give each colour a short story that comes in once the seam has passed. Then add a short stop: when a fast scroll down reaches a colour, glide onto it with Lenis and ignore the wheel until that story has been up 1.5 s, with a cap of about 4 s, only once and only going down. Skills: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/colour-sweep and https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/scroll/scroll-rests</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/colour-sweep"><small>My skill</small> colour-sweep <span aria-hidden="true">↗</span></a>
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/scroll/scroll-rests"><small>My skill</small> scroll-rests <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Frame one whole thing at each rest. A detail of a part isn't a subject.</li>
+          <li>Scroll as fast as you can. Every story should still show.</li>
+          <li>Click a button during a stop. It should still work.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="tech" id="scroll-soundtrack">
+  <div class="wrap">
+    <div class="tech__head">
+      <a class="tech__num" href="#index" aria-label="Technique 12, back to the list">12</a>
+      <p class="label">Sound · off until you turn it on</p>
+      <h2>Scroll soundtrack</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">The mistake it fixes</span><p>A music track on autoplay, or sounds fired straight from the scroll that pile up every time someone scrolls fast.</p></div>
+      <p class="what">The sound is made in the browser. It ticks while time runs, goes quiet when time stops, marks the big moments (a bell as a chapter arrives, glass at the burst) and stays off until you turn it on.</p>
+      <p class="behind"><b>The technique behind it.</b> The page never plays a sound itself. Each frame it turns its story into a few numbers, like how audible the beat is here and what just happened, and a small Web Audio engine turns that stream into sound. So the same code plays live and can render a recorded take offline for a video. When a big moment hits, the beat steps back to 40% and comes back over 1.6 s.</p>
+    </div>
+    <div class="ba ba--one">
+      <figure class="shot">
+        <span class="tag tag--final">The skill's demo</span>
+        <a href="images/12-sound.jpg"><img src="images/12-sound.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="The Scroll Soundtrack demo page: a dark page with the Sound switch and a panel showing the beat and the accents."></a>
+        <figcaption>You can't see sound, so here's the demo from the skill. Press Sound on it and scroll.</figcaption>
+      </figure>
+    </div>
+    <div class="body">
+      <div class="ask">
+        <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Give my scroll page its own sound, made in the browser with the Web Audio API, off until the visitor presses a Sound switch. First ask me what my product's heartbeat is (<mark>[a tick / an engine / a drip]</mark>) and what its big moments are. Then build it in three parts: the page builds one state per frame (time, scroll speed, how audible the beat is, events), a small score turns that into notes on the audio clock and a sound set plays them. Let the beat step back under each accent. Make it able to render a recorded take offline too. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/sound/scroll-soundtrack</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/sound/scroll-soundtrack"><small>My skill</small> scroll-soundtrack <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Name your product's heartbeat and three moments worth a sound.</li>
+          <li>Decide where it goes silent. Silence can tell the story too.</li>
+          <li>Measure the loudness of a take before you trust your ears. Mine started far too quiet.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- also -->
+<section class="section" id="also">
+  <div class="wrap">
+    <p class="label">Also on the page</p>
+    <h2>Two more you'll find if you look closely</h2>
+    <p class="note">They're not in the video, but they're on the page and each one has its own skill.</p>
+    <div class="cards">
+      <article class="card">
+        <img src="images/also-light-pass.jpg" width="960" height="540" loading="lazy" decoding="async" alt="The Light Pass demo: a thin bar of light crossing the watch's polished case.">
+        <div class="card__body">
+          <p class="label">3D · the light</p>
+          <h3>Light pass</h3>
+          <p>When you stop scrolling, a tall thin bar of light runs across the product, so its reflection travels over the metal. The light only exists during a pass, and its shaders are built behind the loader, so it costs nothing in between.</p>
+          <div class="ask">
+            <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">When the visitor stops scrolling, run a tall thin bar of light across my 3D <mark>[product]</mark> so its reflection travels over the glossy parts. Use one RectAreaLight that only exists during the pass, and build both versions of every shader behind the loader so switching it on never stutters. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/light-pass</p>
+          </div>
+          <div class="links"><a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/light-pass"><small>My skill</small> light-pass <span aria-hidden="true">↗</span></a></div>
+        </div>
+      </article>
+      <article class="card">
+        <img src="images/also-hourglass.jpg" width="960" height="540" loading="lazy" decoding="async" alt="The Running Hourglass demo: the logo's hourglass mark with sand in both bulbs and a magnified loupe.">
+        <div class="card__body">
+          <p class="label">UI · the logo</p>
+          <h3>Running hourglass</h3>
+          <p>The hourglass in the logo drains over a real minute and turns over when you hover it. The sand is honest: the top and the heap below always add up to the same amount.</p>
+          <div class="ask">
+            <div class="ask__head"><span class="label">Ask your AI</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Give my logo mark a small physical behaviour that runs on real time and answers the pointer. For an hourglass: drive every shape from one number computed from the clock each frame, keep the amounts honest and turn it over on hover so the sand carries on from where it was. For my logo that's <mark>[a candle / a battery / a tide]</mark>. Follow this skill: https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/ui/running-hourglass</p>
+          </div>
+          <div class="links"><a class="pill" href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/ui/running-hourglass"><small>My skill</small> running-hourglass <span aria-hidden="true">↗</span></a></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Meng's skills -->
+<section class="section" id="skills">
+  <div class="wrap">
+    <p class="label">The skills that did the work</p>
+    <h2>Meng To's skill library, and which skill did what</h2>
+    <div class="body">
+      <p>Meng is a well-known designer with over twenty years of experience. He polished each effect himself before saving it as a skill, so the hard design work is already done. The whole library is free on GitHub, with more than 240 skills.</p>
+      <p>I didn't pick these by hand. I gave the AI the link, it came back with a plan and then it applied them. This is what it used on the polish of the page and the watch.</p>
+    </div>
+    <a class="big-link" href="https://github.com/MengTo/Skills">
+      <span><strong>Meng To's skill library</strong><small>github.com/MengTo/Skills · free</small></span>
+      <span aria-hidden="true">↗</span>
+    </a>
+    <div class="plan">
+      <div class="plan__head"><span class="label">Which skill did what</span><span class="label label--dim">From my build notes</span></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Part of the page</th><th>Meng's skill</th><th>What it changed</th></tr></thead>
+          <tbody>
+            <tr><td>Light blades</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/web-design/webgl-laser"><code>webgl-laser</code></a></td><td>A white-hot core, a warm halo and slow smoke round each beam</td></tr>
+            <tr><td>Air by the pillars</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/light-a-threejs-workspace"><code>light-a-threejs-workspace</code></a><br><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/web-design/webgl-laser"><code>webgl-laser</code></a></td><td>Drifting smoke instead of an even glow</td></tr>
+            <tr><td>Dust</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-wood-lighting-scorecard"><code>3d-wood-lighting-scorecard</code></a><br><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/ride-particles-and-clouds"><code>ride-particles-and-clouds</code></a></td><td>Dust only inside a beam, motes near the lens open into soft discs</td></tr>
+            <tr><td>Marble</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-high-resolution-textures"><code>3d-high-resolution-textures</code></a><br><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-kasumidera-ultra-realism"><code>3d-kasumidera-ultra-realism</code></a></td><td>Near-black stone, crossing veins, no face stretched four to one</td></tr>
+            <tr><td>Bracelet and clasp</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-metal-material"><code>3d-metal-material</code></a><br><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-high-poly-models"><code>3d-high-poly-models</code></a></td><td>Corners rounder than the bevels, real reflectance on the coating, the clasp in each edition's metal</td></tr>
+            <tr><td>Crystal</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-metal-material"><code>3d-metal-material</code></a></td><td>The photographer's light card idea, used on glass: a soft sheen and a lit bevel</td></tr>
+            <tr><td>Brushed grain</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-high-poly-models"><code>3d-high-poly-models</code></a></td><td>Smooth shading before more polygons, so the grain stops breaking into triangles</td></tr>
+            <tr><td>Sharpness</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-retina-resolution"><code>3d-retina-resolution</code></a></td><td>Two pixels per CSS pixel on desktop</td></tr>
+            <tr><td>Camera route</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/3d/3d-virtual-tour"><code>3d-virtual-tour</code></a></td><td>An authored route that never looks back</td></tr>
+            <tr><td>Speed</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/codex/optimize-web-animations"><code>optimize-web-animations</code></a></td><td>Measure before and after every change</td></tr>
+            <tr><td>Checking</td><td><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/codex/iterate-until-verified"><code>iterate-until-verified</code></a><br><a href="https://github.com/MengTo/Skills/tree/main/agent-skills/workflow/workflow-score-to-target"><code>workflow-score-to-target</code></a></td><td>The same frames for both versions, two blind judges, the lower score counts</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="note">Left out on purpose: <span class="skill-name">scroll-fisheye-dolly-zoom</span> and <span class="skill-name">endless-riding-parallax</span>, because the camera moves were already locked, and <span class="skill-name">control-camera-lenses</span>, because focus was already set per shot. Before that round, GPT-6.2 Astra polished the watch with thirteen of Meng's guides, including <span class="skill-name">3d-metal-material</span>, <span class="skill-name">3d-high-poly-models</span> and <span class="skill-name">3d-high-resolution-textures</span>.</p>
+  </div>
+</section>
+
+<!-- Sam's skills -->
+<section class="section" id="my-skills">
+  <div class="wrap">
+    <p class="label">Free folder on GitHub</p>
+    <h2>My own skills, one for every technique</h2>
+    <div class="body">
+      <p>From this build I turned each technique into my own skill, even the watch itself. They won't copy my watch. Each one takes the technique and builds it around your own product. Every folder has the instructions, a working demo and the story of where it came from.</p>
+    </div>
+    <a class="big-link" href="https://github.com/Sam1983Aing/agent-skills">
+      <span><strong>Sam's agent skills</strong><small>github.com/Sam1983Aing/agent-skills · free, MIT</small></span>
+      <span aria-hidden="true">↗</span>
+    </a>
+    <div class="plan">
+      <div class="plan__head"><span class="label">The twelve skills from Chronos</span><span class="label label--dim">Folder · skill</span></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Technique</th><th>Skill</th><th>Folder</th></tr></thead>
+          <tbody>
+            <tr><td>Procedural watch</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/procedural-watch"><code>procedural-watch</code></a></td><td>3d</td></tr>
+            <tr><td>Loader handover</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/loading/loader-handover"><code>loader-handover</code></a></td><td>loading</td></tr>
+            <tr><td>Frozen letters</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/text/frozen-letters"><code>frozen-letters</code></a></td><td>text</td></tr>
+            <tr><td>Chronograph button</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/ui/chronograph-button"><code>chronograph-button</code></a></td><td>ui</td></tr>
+            <tr><td>Light blades</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/light-blades"><code>light-blades</code></a></td><td>3d</td></tr>
+            <tr><td>Frozen burst</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/frozen-burst"><code>frozen-burst</code></a></td><td>3d</td></tr>
+            <tr><td>Exploded view flight</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/exploded-view-flight"><code>exploded-view-flight</code></a></td><td>3d</td></tr>
+            <tr><td>Colour sweep</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/colour-sweep"><code>colour-sweep</code></a></td><td>3d</td></tr>
+            <tr><td>Short stops</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/scroll/scroll-rests"><code>scroll-rests</code></a></td><td>scroll</td></tr>
+            <tr><td>Scroll soundtrack</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/sound/scroll-soundtrack"><code>scroll-soundtrack</code></a></td><td>sound</td></tr>
+            <tr><td>Light pass</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/3d/light-pass"><code>light-pass</code></a></td><td>3d</td></tr>
+            <tr><td>Running hourglass</td><td><a href="https://github.com/Sam1983Aing/agent-skills/tree/main/agent-skills/ui/running-hourglass"><code>running-hourglass</code></a></td><td>ui</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="body">
+      <p class="label" style="margin-top:34px">Use one in Claude Code</p>
+<pre class="code">git clone https://github.com/Sam1983Aing/agent-skills.git
+cd agent-skills
+ln -s "$PWD/agent-skills/text/frozen-letters" ~/.claude/skills/frozen-letters</pre>
+      <p class="note">Then ask for the effect in your own words or by name. In Codex each skill has an <span class="skill-name">agents/openai.yaml</span>, so it shows up as <span class="skill-name">$frozen-letters</span>. Any other agent: open the skill's SKILL.md as context and ask it to follow it.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="label">Thanks for watching</p>
+    <p>If you take one thing from this, start from a concept, and let every detail on the page tell it. Then tell me in the comments what you'd build. A camera, a car, a pair of headphones?</p>
+    <p>The watch and the page: the first version came from GPT-6.2 Astra. Opus 5.5 rebuilt the watch and built the page around it, Astra came back to polish the watch with the skills and Opus did the last pass. The skills come from Meng To's library, and my folder layout follows his. Every image on this sheet is a still from the real page or a skill's demo, nothing generated.</p>
+    <p>Free to use and share. Sam Aing, December 2026.</p>
+  </div>
+</footer>
+
+<script>
+// Copy buttons: the Clipboard API where it exists, a hidden textarea where it doesn't (file:// in some browsers).
+(() => {
+  const fallback = text => {
+    const t = document.createElement('textarea')
+    t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'
+    document.body.appendChild(t); t.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch (e) {}
+    t.remove(); return ok
+  }
+  const icon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 5V3.6A1.6 1.6 0 0 0 8.9 2H3.6A1.6 1.6 0 0 0 2 3.6v5.3A1.6 1.6 0 0 0 3.6 10.5H5"/></svg>'
+  const tick = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>'
+  document.querySelectorAll('.copy').forEach(btn => {
+    btn.innerHTML = icon + '<span>Copy</span>'
+    btn.setAttribute('aria-label', 'Copy this prompt')
+    btn.addEventListener('click', async () => {
+      const text = btn.closest('.ask').querySelector('.ask__text').textContent.trim()
+      let ok = false
+      try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true } } catch (e) {}
+      if (!ok) ok = fallback(text)
+      btn.classList.toggle('is-done', ok)
+      btn.innerHTML = (ok ? tick : icon) + '<span>' + (ok ? 'Copied' : 'Select and copy') + '</span>'
+      btn.setAttribute('aria-live', 'polite')
+      clearTimeout(btn._t)
+      btn._t = setTimeout(() => { btn.classList.remove('is-done'); btn.innerHTML = icon + '<span>Copy</span>' }, 1800)
+    })
+  })
+})()
+</script>
+</body>
+</html>
