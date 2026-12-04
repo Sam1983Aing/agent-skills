@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timber Letters · Three.js · the page's own type, traced and extruded</title>
+<meta name="description" content="The title on Ferrow's drafting sheet stands up in larch blocks and the three cabin names in black card. No font file: the browser paints the page's own HTML text into a canvas, the edges of the ink are traced into outlines with their holes, and the outlines are extruded where the text stands.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Barlow+Condensed:wght@400;500;600&display=swap">
+<style>
+/* ---------- Staging: Ferrow's forest sheet on the desk. Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --wild: #2f5a3f;
+  --desk: #1b1a19; --rule: rgba(23, 22, 21, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html { background: var(--desk) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; background: var(--desk) }
+
+.stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 40% 45%, #2a2725 0%, var(--desk) 62%) }
+.stage > .css3d { position: absolute; inset: 0 }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none }
+.desk { width: 3200px; height: 2200px; background: #22201e;
+  background-image: linear-gradient(rgba(244, 241, 233, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 241, 233, .045) 1px, transparent 1px);
+  background-size: 40px 40px; background-position: -1px -1px }
+
+/* The sheet: real HTML, laid out by the browser. main.js puts it in 3D (CSS3DRenderer) and traces its title. */
+.sheet { position: relative; width: 1240px; height: 780px; margin: 40px auto; background: var(--paper);
+  background-image: radial-gradient(90% 80% at 30% 35%, rgba(255, 250, 238, .7), transparent 70%), linear-gradient(170deg, rgba(255, 246, 228, .5), rgba(196, 180, 156, .16));
+  box-shadow: 0 2px 30px rgba(0, 0, 0, .35); color: var(--ink) }
+.sheet .frame { position: absolute; inset: 22px; border: 1.5px solid rgba(23, 22, 21, .5) }
+.sheet p, .sheet h1, .sheet h2, .sheet ol { margin: 0; padding: 0 }
+.head { position: absolute; left: 58px; top: 52px; display: grid; grid-template-columns: auto auto; column-gap: 16px; align-items: end }
+.head b { grid-row: span 2; font: 600 50px/0.86 var(--caps); letter-spacing: .01em }
+.head span { font: 500 21px/1 var(--caps); letter-spacing: .16em; text-transform: uppercase }
+.head small { font: 500 14px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: rgba(23, 22, 21, .6); padding-top: 6px }
+.head::after { content: ""; position: absolute; left: -6px; right: -150px; top: calc(100% + 14px); height: 1.6px; background: var(--ink) }
+.tag { position: absolute; font: 500 13px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: rgba(23, 22, 21, .7) }
+.tag.tr { right: 58px; top: 60px } .tag.bl { left: 58px; bottom: 50px } .tag.br { right: 58px; bottom: 50px }
+.tag.tr::before { content: ""; display: inline-block; width: 26px; height: 1px; background: var(--red); vertical-align: middle; margin-right: 12px }
+.left { position: absolute; left: 74px; top: 200px; width: 640px }
+.kick { font: 600 19px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--red) }
+.title { margin: 26px 0 0 -0.04em !important; font: 300 132px/1 var(--sans); letter-spacing: 0; color: var(--ink) }
+.lede { margin-top: 34px !important; max-width: 27em; font: 400 18px/1.55 var(--sans); color: rgba(23, 22, 21, .72) }
+.split { position: absolute; left: 744px; top: 150px; width: 1px; height: 532px; background: rgba(23, 22, 21, .35) }
+.cabins { position: absolute; left: 776px; top: 150px; width: 412px; list-style: none }
+.cabins li { height: 177px; display: grid; grid-template-columns: 146px 1fr; column-gap: 18px; align-items: start; padding-top: 30px; border-top: 1.4px solid var(--ink) }
+.cabins li:first-child { border-top-width: 2.5px }
+.cabins svg { width: 146px; height: 96px; margin-top: 4px; overflow: visible }
+.name { font: 300 54px/1 var(--sans); letter-spacing: 0; color: var(--ink) }
+.cabins p { margin-top: 10px; font: 400 16px/1.3 var(--sans); color: rgba(23, 22, 21, .75) }
+.cabins p.spec { margin-top: 8px; font: 600 14px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink) }
+.plan .wall { fill: none; stroke: var(--ink); stroke-width: 3 } .plan .part { fill: none; stroke: var(--ink); stroke-width: 1.3 }
+.plan .deck { fill: none; stroke: rgba(23, 22, 21, .55); stroke-width: 1; stroke-dasharray: 4 3 } .plan .win { stroke: var(--paper); stroke-width: 4 }
+.plan .dim { stroke: var(--red); stroke-width: 1 } .plan text { font: 500 9px var(--caps); letter-spacing: .12em; fill: var(--red) }
+
+/* While the letters stand, the HTML text they were traced from stays in place for readers, invisible. */
+.sheet .title, .sheet .name { transition: color .25s ease }
+.is-3d .sheet .title, .is-3d .sheet .name { color: rgba(23, 22, 21, var(--ink-a, 0)) }
+.is-3d .sheet.show-html .title, .is-3d .sheet.show-html .name { color: var(--red) }
+.is-3d .sheet.proof .title, .is-3d .sheet.proof .name { color: #ff00ff; transition: none }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { position: fixed; right: 24px; bottom: 24px; width: 372px; padding: 18px 20px 16px; border: 1px solid var(--rule); background: rgb(236 232 221 / .95); z-index: 5 }
+.label { margin: 0; font: 500 11px/1.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.panel h2 { margin: 8px 0 8px; font: 600 26px/1 var(--caps); letter-spacing: .04em; text-transform: uppercase }
+.panel p.about { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--ink2) }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; min-width: 52px; font: 500 11px/2.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.chip, .seg span { font: 500 12px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: transparent;
+  border: 1px solid rgb(23 22 21 / .4); padding: 8px 11px 7px; cursor: pointer; border-radius: 0 }
+.chip:hover, .seg:hover span { border-color: var(--ink) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 3px }
+.chip[aria-pressed="true"], .seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.note { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); min-height: 3.2em }
+.xr-fig { display: none; margin: 10px 0 0; padding: 8px; border: 1px solid var(--rule); background: var(--paper) }
+.xray .xr-fig { display: block }
+.xr-fig canvas { display: block; width: 100%; height: auto; image-rendering: pixelated }
+.xr-fig figcaption { margin: 6px 0 0; font: 400 12px/1.4 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink2) }
+
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+@media (max-width: 1099px) {
+  .stage { position: relative; height: max(440px, 64svh) }
+  .panel { position: relative; right: auto; bottom: auto; width: min(calc(100% - 32px), 560px); margin: 16px auto 24px }
+}
+/* The phone sheet: the same parts stacked. The letters are traced from whichever layout the browser chose. */
+@media (max-width: 699px) {
+  .sheet { width: 360px; height: 800px }
+  .sheet .frame { inset: 12px }
+  .head { left: 28px; top: 32px; column-gap: 10px }
+  .head b { font-size: 30px } .head span { font-size: 13px } .head small { font-size: 10px; padding-top: 4px }
+  .head::after { right: -40px; top: calc(100% + 10px); height: 1.2px }
+  .tag { font-size: 9px } .tag.tr { right: 28px; top: 38px } .tag.tr::before { width: 14px; margin-right: 8px } .tag.bl { left: 28px; bottom: 28px } .tag.br { right: 28px; bottom: 28px }
+  .left { left: 28px; top: 110px; width: 306px }
+  .kick { font-size: 12px }
+  .title { margin-top: 14px !important; font-size: 58px }
+  .lede { margin-top: 18px !important; font-size: 14px }
+  .split { display: none }
+  .cabins { left: 28px; top: 396px; width: 304px }
+  .cabins li { height: 118px; grid-template-columns: 92px 1fr; column-gap: 14px; padding-top: 18px }
+  .cabins svg { width: 92px; height: 60px }
+  .name { font-size: 30px }
+  .cabins p { margin-top: 6px; font-size: 12.5px } .cabins p.spec { margin-top: 5px; font-size: 10.5px }
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.180.0/build/three.module.min.js","three/addons/":"https://unpkg.com/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage">
+    <article class="sheet" id="sheet" aria-label="Ferrow, sheet 04: three cabins">
+      <div class="frame" aria-hidden="true"></div>
+      <p class="head" aria-hidden="true"><b>04</b><span>Three cabins</span><small>Scale 1:50</small></p>
+      <p class="tag tr">Plan · 1:50</p>
+      <p class="tag bl">Drawn, built and run by us</p>
+      <p class="tag br">Sheet F00-104</p>
+      <div class="left">
+        <p class="kick">Ferrow · three cabins</p>
+        <h1 class="title" id="title">One way<br>of building.</h1>
+        <p class="lede">Three sizes in the same charred larch, black steel and spruce, built by one crew in about ten weeks.</p>
+      </div>
+      <div class="split" aria-hidden="true"></div>
+      <ol class="cabins">
+        <li>
+          <svg class="plan" viewBox="0 0 146 96" aria-hidden="true"><rect class="deck" x="4" y="22" width="20" height="44"/><rect class="wall" x="24" y="24" width="72" height="41"/><path class="part" d="M70 24v41M70 44h26"/><path class="win" d="M38 24h14M38 65h14"/><path class="dim" d="M24 80h72M24 76v8M96 76v8"/><text x="52" y="92">8 000</text></svg>
+          <div><h2 class="name">Ferrow 30</h2><p>An A-frame for one or two</p><p class="spec">31 m² · sleeps 2</p></div>
+        </li>
+        <li>
+          <svg class="plan" viewBox="0 0 146 96" aria-hidden="true"><rect class="deck" x="4" y="16" width="22" height="54"/><rect class="wall" x="26" y="18" width="94" height="50"/><path class="part" d="M60 18v50M92 18v50M92 43h28"/><path class="win" d="M36 18h16M70 68h14M120 28v14"/><path class="dim" d="M26 82h94M26 78v8M120 78v8"/><text x="64" y="94">10 400</text></svg>
+          <div><h2 class="name">Ferrow 50</h2><p>The gable for a family</p><p class="spec">50 m² · sleeps 4</p></div>
+        </li>
+        <li>
+          <svg class="plan" viewBox="0 0 146 96" aria-hidden="true"><rect class="deck" x="0" y="14" width="10" height="58"/><rect class="wall" x="10" y="16" width="134" height="56"/><path class="part" d="M46 16v56M78 16v56M110 16v56M110 44h34"/><path class="win" d="M18 16h18M56 72h14M88 16h14M144 26v12"/><path class="dim" d="M10 86h134M10 82v8M144 82v8"/><text x="66" y="96">15 000</text></svg>
+          <div><h2 class="name">Ferrow 80</h2><p>A long, low gable for a group</p><p class="spec">82 m² · sleeps 8</p></div>
+        </li>
+      </ol>
+    </article>
+    <canvas id="gl" aria-hidden="true"></canvas>
+  </div>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="label">Three.js r180 · canvas 2D tracing · CSS3D</p>
+    <h2>Timber Letters</h2>
+    <p class="about">The title and the cabin names are the page's own HTML text in its own webfont. A canvas paints them again at 300 px per em, the edges of the ink are traced into outlines with their holes, and the outlines are extruded where the text stands. No font file.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <button class="chip" id="html" type="button" aria-pressed="false">HTML text</button>
+      <fieldset>
+        <legend>Finish</legend>
+        <label class="seg"><input type="radio" name="finish" value="timber" checked><span>Timber</span></label>
+        <label class="seg"><input type="radio" name="finish" value="card"><span>Card</span></label>
+        <label class="seg"><input type="radio" name="finish" value="first"><span>First pick</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Trace</legend>
+        <label class="seg"><input type="radio" name="trace" value="fine" checked><span>300 px/em</span></label>
+        <label class="seg"><input type="radio" name="trace" value="coarse"><span>60 px/em</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <figure class="xr-fig"><canvas id="xr-canvas" width="330" height="150" aria-hidden="true"></canvas><figcaption id="xr-cap"></figcaption></figure>
+  </aside>
+</main>
+<script type="module">
+// agent-skills/text/timber-letters/demo/src/main.js
+import * as THREE2 from "three";
+import { CSS3DRenderer, CSS3DObject } from "three/addons/renderers/CSS3DRenderer.js";
+
+// agent-skills/text/timber-letters/assets/letters.js
+import * as THREE from "three";
+var FINISHES = {
+  timber: { look: "timber", depth: 0.119, bevel: 83e-4, segments: 3, shadow: { blur: 0.155, opacity: 0.5 } },
+  card: { look: "card", depth: 0.036, bevel: 24e-4, segments: 1, shadow: { blur: 0.065, opacity: 0.42 } },
+  relief: { look: "relief", depth: 0.036, bevel: 0.0154, segments: 4, shadow: { blur: 0.116, opacity: 0.3 } },
+  // small type (the names at 0.41 of the title's size): thinner, so the small words stay crisp
+  cardSmall: { look: "card", depth: 0.032, bevel: 29e-4, segments: 1, shadow: { blur: 0.094, opacity: 0.36 } },
+  timberSmall: { look: "timber", depth: 0.1, bevel: 86e-4, segments: 2, shadow: { blur: 0.125, opacity: 0.42 } }
+};
+var TRACE = { pxPerEm: 300, simplify: 0.28, minEdges: 8, relax: 2 };
+function runsFromDom(el, root) {
+  if (!el.dataset.tlSplit) splitWords(el);
+  const runs = [];
+  for (const w of el.querySelectorAll(".tl-w")) {
+    const mark = w.firstElementChild, cs = getComputedStyle(w);
+    let x = root.clientLeft, y = root.clientTop, n = mark;
+    while (n && n !== root) {
+      x += n.offsetLeft;
+      y += n.offsetTop;
+      const p = n.offsetParent;
+      if (p && p !== root) {
+        x += p.clientLeft;
+        y += p.clientTop;
+      }
+      n = p;
+    }
+    if (n !== root) throw Error("runsFromDom: root must be a positioned ancestor of the text");
+    const fontPx = parseFloat(cs.fontSize);
+    runs.push({
+      text: transform(w.textContent, cs.textTransform),
+      x,
+      y,
+      fontPx,
+      font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
+      letterSpacing: cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing,
+      kerning: cs.fontKerning === "none" ? "none" : "normal",
+      stretch: cs.fontStretch,
+      width: w.offsetWidth
+    });
+  }
+  return runs;
+}
+function splitWords(el) {
+  const walk = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const frag = document.createDocumentFragment();
+      for (const part of node.textContent.split(/(\s+)/)) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) {
+          frag.append(part);
+          continue;
+        }
+        const w = document.createElement("span");
+        w.className = "tl-w";
+        w.style.whiteSpace = "nowrap";
+        const mark = document.createElement("i");
+        mark.className = "tl-b";
+        mark.setAttribute("aria-hidden", "true");
+        mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+        w.append(mark, part);
+        frag.append(w);
+      }
+      node.parentNode.replaceChild(frag, node);
+    } else if (node.nodeType === Node.ELEMENT_NODE && !node.classList.contains("tl-w")) [...node.childNodes].forEach(walk);
+  };
+  [...el.childNodes].forEach(walk);
+  el.dataset.tlSplit = "1";
+}
+var transform = (s, t) => t === "uppercase" ? s.toUpperCase() : t === "lowercase" ? s.toLowerCase() : t === "capitalize" ? s.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()) : s;
+function paintRuns(ctx, runs) {
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  for (const r of runs) {
+    ctx.font = r.font;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = r.letterSpacing;
+    if ("fontKerning" in ctx) ctx.fontKerning = r.kerning;
+    if ("fontStretch" in ctx && r.stretch) ctx.fontStretch = stretchKeyword(r.stretch);
+    ctx.fillText(r.text, r.x, r.y);
+  }
+}
+var stretchKeyword = (s) => ({
+  "50%": "ultra-condensed",
+  "62.5%": "extra-condensed",
+  "75%": "condensed",
+  "87.5%": "semi-condensed",
+  "100%": "normal",
+  "112.5%": "semi-expanded",
+  "125%": "expanded",
+  "150%": "extra-expanded",
+  "200%": "ultra-expanded"
+})[s] || "normal";
+function boxOf(runs) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of runs) {
+    const em = r.fontPx, w = r.width ?? r.text.length * em;
+    x0 = Math.min(x0, r.x - 0.3 * em);
+    x1 = Math.max(x1, r.x + w + 0.3 * em);
+    y0 = Math.min(y0, r.y - 1.15 * em);
+    y1 = Math.max(y1, r.y + 0.45 * em);
+  }
+  return [x0, y0, x1, y1];
+}
+function trace(source, { fontPx, box, pxPerEm = TRACE.pxPerEm, simplify = TRACE.simplify } = {}) {
+  const t02 = performance.now();
+  const runs = Array.isArray(source) ? source : null, draw = runs ? (c2) => paintRuns(c2, runs) : source;
+  fontPx = fontPx || (runs ? runs[0].fontPx : 0);
+  if (!fontPx) throw Error("trace: give fontPx (the size the outline detail and the finishes are measured in)");
+  box = box || boxOf(runs);
+  const SC = pxPerEm / fontPx, [bx0, by0, bx1, by1] = box;
+  const W2 = Math.ceil((bx1 - bx0) * SC), H2 = Math.ceil((by1 - by0) * SC);
+  const canvas = document.createElement("canvas");
+  canvas.width = W2;
+  canvas.height = H2;
+  const c = canvas.getContext("2d", { willReadFrequently: true });
+  c.scale(SC, SC);
+  c.translate(-bx0, -by0);
+  c.fillStyle = "#000";
+  draw(c);
+  const raw = loopsOf(c.getImageData(0, 0, W2, H2), W2, H2);
+  const loops = raw.map((p) => smooth(p, simplify)).filter((p) => p.length >= 4).map((p) => ({ pts: p.map(([x, y]) => [x / SC + bx0, y / SC + by0]), area: area(p) }));
+  const outers = loops.filter((l) => l.area < 0), holes = loops.filter((l) => l.area > 0);
+  for (const o of outers) {
+    o.holes = [];
+    o.bbox = bboxOf(o.pts);
+  }
+  for (const h of holes) {
+    const home = outers.filter((o) => inPoly(h.pts[0], o.pts)).sort((a, b) => Math.abs(a.area) - Math.abs(b.area))[0];
+    if (home) {
+      home.holes.push(h);
+      h.home = home;
+    }
+  }
+  const text = runs ? runs.map((r) => r.text).join(" ") : void 0;
+  const rawOuters = raw.filter((p) => area(p) < 0).length;
+  return { source: draw, runs, text, box, fontPx, pxPerEm, scale: SC, canvas, loops, outers, holes, raw: [rawOuters, raw.length - rawOuters], ms: performance.now() - t02 };
+}
+function loopsOf(img, W2, H2) {
+  const A = img.data, inside = (x, y) => x >= 0 && y >= 0 && x < W2 && y < H2 && A[(y * W2 + x) * 4 + 3] > 127;
+  const out = /* @__PURE__ */ new Map(), key = (x, y) => y * (W2 + 2) + x;
+  const add = (x0, y0, x1, y1) => {
+    const k = key(x0, y0);
+    let a = out.get(k);
+    if (!a) out.set(k, a = []);
+    a.push([x1, y1]);
+  };
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    if (!inside(x, y)) continue;
+    if (!inside(x, y - 1)) add(x + 1, y, x, y);
+    if (!inside(x - 1, y)) add(x, y, x, y + 1);
+    if (!inside(x, y + 1)) add(x, y + 1, x + 1, y + 1);
+    if (!inside(x + 1, y)) add(x + 1, y + 1, x + 1, y);
+  }
+  const loops = [];
+  for (const [k0, list] of out) {
+    while (list.length) {
+      const x0 = k0 % (W2 + 2), y0 = Math.floor(k0 / (W2 + 2)), pts = [[x0, y0]];
+      let [cx, cy] = list.pop(), dx = cx - x0, dy = cy - y0;
+      while (!(cx === x0 && cy === y0)) {
+        pts.push([cx, cy]);
+        const c = out.get(key(cx, cy));
+        if (!c || !c.length) break;
+        let best = 0;
+        if (c.length > 1) {
+          let bs = 9;
+          c.forEach(([nx2, ny2], i) => {
+            const ex = nx2 - cx, ey = ny2 - cy, cr = dx * ey - dy * ex, sc = cr < 0 ? 0 : cr === 0 ? 1 : 2;
+            if (sc < bs) {
+              bs = sc;
+              best = i;
+            }
+          });
+        }
+        const [nx, ny] = c.splice(best, 1)[0];
+        dx = nx - cx;
+        dy = ny - cy;
+        cx = nx;
+        cy = ny;
+      }
+      if (pts.length >= TRACE.minEdges) loops.push(pts);
+    }
+  }
+  return loops;
+}
+function smooth(pts, eps) {
+  const n = pts.length;
+  let p = pts.map((a, i) => {
+    const b = pts[(i + 1) % n];
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  });
+  for (let it = 0; it < TRACE.relax; it++) p = p.map((a, i) => {
+    const b = p[(i + n - 1) % n], c = p[(i + 1) % n];
+    return [(b[0] + 2 * a[0] + c[0]) / 4, (b[1] + 2 * a[1] + c[1]) / 4];
+  });
+  const keep = new Uint8Array(n);
+  const rdp = (i, j) => {
+    const [ax, ay] = p[i], [bx, by] = p[j % n], lx = bx - ax, ly = by - ay, L = Math.hypot(lx, ly) || 1;
+    let m = -1, md = 0;
+    for (let k = i + 1; k < j; k++) {
+      const [qx, qy] = p[k % n], d = Math.abs((qx - ax) * ly - (qy - ay) * lx) / L;
+      if (d > md) {
+        md = d;
+        m = k;
+      }
+    }
+    if (md > eps) {
+      keep[m % n] = 1;
+      rdp(i, m);
+      rdp(m, j);
+    }
+  };
+  keep[0] = 1;
+  const h = Math.floor(n / 2);
+  keep[h] = 1;
+  rdp(0, h);
+  rdp(h, n);
+  return p.filter((_, i) => keep[i]);
+}
+var area = (p) => {
+  let s = 0;
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i], b = p[(i + 1) % p.length];
+    s += a[0] * b[1] - b[0] * a[1];
+  }
+  return s / 2;
+};
+var inPoly = (pt, p) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, yi] = p[i], [xj, yj] = p[j];
+    if (yi > pt[1] !== yj > pt[1] && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+var bboxOf = (p) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of p) {
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  return [x0, y0, x1, y1];
+};
+function buildLetters(traced, { finish = "timber", grainPx, materials, fitBevel = true } = {}) {
+  const F = typeof finish === "string" ? FINISHES[finish] : finish, em = traced.fontPx;
+  const depth = F.depth * em, wanted = F.bevel * em, bevel = fitBevel ? bevelThatFits(traced, wanted) : wanted;
+  const v2 = (p) => p.map(([x, y]) => new THREE.Vector2(x, -y));
+  const shapes = traced.outers.map((o) => {
+    const s = new THREE.Shape(v2(o.pts));
+    for (const h of o.holes) s.holes.push(new THREE.Path(v2(h.pts)));
+    return s;
+  });
+  const geo = regroup(new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: F.segments, curveSegments: 4 }));
+  const mats = materials || materialsFor(F.look, geo, grainPx || 0.66 * em);
+  const mesh = new THREE.Mesh(geo, mats);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.position.z = bevel + 12e-4 * em;
+  mesh.name = "letters";
+  const g = new THREE.Group();
+  g.name = `letters (${F.look})`;
+  g.add(mesh);
+  const shadow = contactShadow(traced, F.shadow);
+  g.add(shadow);
+  g.userData = { finish: F, depth, bevel, bevelCut: bevel < wanted, mesh, shadow, triangles: geo.attributes.position.count / 3 };
+  return g;
+}
+function bevelThatFits(traced, bevel) {
+  if (!traced.runs || !(bevel > 0)) return bevel;
+  for (const k of [1, 0.6, 0.36, 0.2]) if (survives(traced, bevel * k)) return bevel * k;
+  return bevel * 0.1;
+}
+function survives(traced, b) {
+  const { canvas: tc, scale: SC, box: [bx0, by0] } = traced, W2 = tc.width, H2 = tc.height;
+  const cv = document.createElement("canvas");
+  cv.width = W2;
+  cv.height = H2;
+  const c = cv.getContext("2d", { willReadFrequently: true });
+  c.scale(SC, SC);
+  c.translate(-bx0, -by0);
+  c.fillStyle = "#000";
+  paintRuns(c, traced.runs);
+  c.globalCompositeOperation = "destination-out";
+  c.lineWidth = 2 * b;
+  c.lineJoin = "round";
+  c.strokeStyle = "#000";
+  for (const r of traced.runs) {
+    c.font = r.font;
+    if ("letterSpacing" in c) c.letterSpacing = r.letterSpacing;
+    if ("fontKerning" in c) c.fontKerning = r.kerning;
+    c.strokeText(r.text, r.x, r.y);
+  }
+  const raw = loopsOf(c.getImageData(0, 0, W2, H2), W2, H2);
+  const outs = raw.filter((p) => area(p) < 0).length, hs = raw.length - outs;
+  return outs === traced.raw[0] && hs === traced.raw[1];
+}
+function regroup(geo) {
+  const groups = [...geo.groups].sort((a, b) => a.materialIndex - b.materialIndex || a.start - b.start), out = new THREE.BufferGeometry();
+  for (const name of Object.keys(geo.attributes)) {
+    const src = geo.attributes[name], k = src.itemSize, arr = new src.array.constructor(src.array.length);
+    let o = 0;
+    for (const g of groups) {
+      arr.set(src.array.subarray(g.start * k, (g.start + g.count) * k), o);
+      o += g.count * k;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, k));
+  }
+  let start = 0;
+  for (const mi of [0, 1]) {
+    const n = groups.filter((g) => g.materialIndex === mi).reduce((sum, g) => sum + g.count, 0);
+    if (n) out.addGroup(start, n, mi);
+    start += n;
+  }
+  geo.dispose();
+  return out;
+}
+function contactShadow(traced, { blur, opacity }) {
+  const k = 0.5, [bx0, by0, bx1, by1] = traced.box, sigma = blur * traced.fontPx * k, pad = Math.ceil(sigma * 3);
+  const aw = Math.ceil((bx1 - bx0) * k), ah = Math.ceil((by1 - by0) * k);
+  const cv = document.createElement("canvas");
+  cv.width = aw + 2 * pad;
+  cv.height = ah + 2 * pad;
+  const x = cv.getContext("2d", { willReadFrequently: true }), OFF = 1e4;
+  x.shadowColor = "#000";
+  x.shadowBlur = sigma * 2;
+  x.shadowOffsetX = OFF * 1;
+  x.translate(pad - OFF, pad);
+  x.scale(k, k);
+  x.translate(-bx0, -by0);
+  x.fillStyle = "#000";
+  traced.source(x);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const wPx = cv.width / k, hPx = cv.height / k, x0 = bx0 - pad / k, y0 = by0 - pad / k;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wPx, hPx), new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -6,
+    polygonOffsetUnits: -20
+  }));
+  m.position.set(x0 + wPx / 2, -(y0 + hPx / 2), 12e-4 * traced.fontPx);
+  m.renderOrder = 3;
+  m.name = "contact shadow";
+  m.userData = { canvas: cv, k, pad, origin: [x0, y0] };
+  return m;
+}
+function materialsFor(look2, geo, grainPx) {
+  if (look2 === "card") return [
+    new THREE.MeshStandardMaterial({ color: "#1b1a18", roughness: 0.82, metalness: 0 }),
+    new THREE.MeshStandardMaterial({ color: "#3b3834", roughness: 0.9, metalness: 0 })
+  ];
+  if (look2 === "relief") {
+    const INK = new THREE.Color("#1b1a18"), PAPER = new THREE.Color("#efebe2"), nz = geo.attributes.normal, col = new Float32Array(nz.count * 3), cl = new THREE.Color();
+    for (let i = 0; i < nz.count; i++) {
+      const k = Math.min(1, Math.max(0, (nz.getZ(i) - 0.3) / 0.35));
+      cl.copy(PAPER).lerp(INK, k * k * (3 - 2 * k));
+      col.set([cl.r, cl.g, cl.b], i * 3);
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, envMapIntensity: 0.36 });
+  }
+  const map = larch();
+  map.repeat.set(1 / grainPx, 1 / grainPx);
+  return [
+    new THREE.MeshStandardMaterial({ map, roughness: 0.74 }),
+    new THREE.MeshStandardMaterial({ map, color: "#cdbca6", roughness: 0.82 })
+  ];
+}
+var _larch = null;
+function larch() {
+  if (!_larch) {
+    const cv = document.createElement("canvas");
+    cv.width = 512;
+    cv.height = 512;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#a58c6e";
+    c.fillRect(0, 0, 512, 512);
+    let seed = 7;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let y = 0; y < 512; y += 1) {
+      const w = Math.sin(y * 0.09) * 0.5 + Math.sin(y * 0.023 + 2) * 0.5, a = 0.04 + 0.16 * Math.pow(Math.max(0, Math.sin(y * 0.31 + w * 3)), 6);
+      c.fillStyle = `rgba(86, 62, 40, ${a.toFixed(3)})`;
+      c.fillRect(0, y, 512, 1);
+    }
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = `rgba(70, 50, 32, ${(rnd() * 0.07).toFixed(3)})`;
+      c.fillRect(rnd() * 512, rnd() * 512, 6 + rnd() * 40, 1);
+    }
+    _larch = cv;
+  }
+  const t = new THREE.CanvasTexture(_larch);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+function outlines(traced, { outer = "#c8372d", hole = "#2f5a3f", z = 0.5 } = {}) {
+  const g = new THREE.Group();
+  g.name = "traced outlines";
+  const mo = new THREE.LineBasicMaterial({ color: outer, transparent: true, depthTest: false }), mh = new THREE.LineBasicMaterial({ color: hole, transparent: true, depthTest: false });
+  for (const l of traced.loops) {
+    const geo = new THREE.BufferGeometry().setFromPoints(l.pts.map(([x, y]) => new THREE.Vector3(x, -y, z)));
+    const line = new THREE.LineLoop(geo, l.area < 0 ? mo : mh);
+    line.renderOrder = 6;
+    g.add(line);
+  }
+  g.userData = { outer: mo, hole: mh };
+  return g;
+}
+function holesPerCharacter(traced) {
+  const c = document.createElement("canvas").getContext("2d"), out = [];
+  for (const r of traced.runs || []) {
+    c.font = r.font;
+    if ("letterSpacing" in c) c.letterSpacing = r.letterSpacing;
+    if ("fontKerning" in c) c.fontKerning = r.kerning;
+    const chars = [...r.text], edges = [r.x];
+    for (let i = 1; i <= chars.length; i++) edges.push(r.x + c.measureText(chars.slice(0, i).join("")).width);
+    chars.forEach((ch, i) => out.push({ ch, x0: edges[i], x1: edges[i + 1], y: r.y, em: r.fontPx, holes: 0, pieces: 0 }));
+  }
+  for (const o of traced.outers) {
+    const [x0, y0, x1, y1] = o.bbox, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    let ch = null, best = Infinity;
+    for (const q of out) if (cx >= q.x0 && cx < q.x1) {
+      const d = Math.abs(cy - (q.y - 0.35 * q.em));
+      if (d < best && d < 0.8 * q.em) {
+        best = d;
+        ch = q;
+      }
+    }
+    if (ch) {
+      ch.holes += o.holes.length;
+      ch.pieces++;
+    }
+  }
+  return out.map(({ ch, holes, pieces }) => ({ ch, holes, pieces }));
+}
+
+// agent-skills/text/timber-letters/demo/src/main.js
+var Q = new URLSearchParams(location.search);
+var $ = (s) => document.querySelector(s);
+var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+var RATE = Math.max(0.01, parseFloat(Q.get("rate") || "1"));
+window.__demo = { ready: null };
+var stage = $("#stage");
+var sheet = $("#sheet");
+var title = $("#title");
+var names = [...document.querySelectorAll(".name")];
+var st = {
+  finish: ["timber", "card", "first"].includes(Q.get("finish")) ? Q.get("finish") : "timber",
+  xray: Q.get("xray") === "1",
+  html: Q.get("html") === "1",
+  coarse: Q.get("trace") === "coarse",
+  k: Q.get("slow") === "1" ? 4 : 1,
+  frozen: ["flat", "rest"].includes(Q.get("pose")) ? Q.get("pose") : null,
+  proof: false
+};
+var COMBO = { timber: { title: "timber", names: "cardSmall" }, card: { title: "card", names: "cardSmall" }, first: { title: "relief", names: "timberSmall" } };
+var TIMES = { fade: [0.45, 0.4], rise: [0.7, 1.7], tilt: [0.6, 3.4], sun: [0.4, 4.4], idle: 5 };
+var POSE = { flat: { tilt: 0, yaw: 0 }, rest: { tilt: 42, yaw: -10 }, restPhone: { tilt: 38, yaw: -8 } };
+var SUN = { from: { elev: 62, az: -90 }, to: { elev: 22, az: -205 } };
+var D2R = Math.PI / 180;
+var gl = new THREE2.WebGLRenderer({ canvas: $("#gl"), antialias: true, alpha: true });
+gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+gl.toneMapping = THREE2.ACESFilmicToneMapping;
+gl.toneMappingExposure = 1.3;
+gl.shadowMap.enabled = true;
+gl.shadowMap.type = THREE2.PCFShadowMap;
+gl.setClearColor(0, 0);
+var css = new CSS3DRenderer();
+css.domElement.className = "css3d";
+stage.insertBefore(css.domElement, $("#gl"));
+document.documentElement.classList.add("is-3d");
+var scene = new THREE2.Scene();
+var cssScene = new THREE2.Scene();
+var camera = new THREE2.PerspectiveCamera(30, 1, 10, 2e5);
+sheet.style.margin = "0";
+var sheetObj = new CSS3DObject(sheet);
+cssScene.add(sheetObj);
+var desk = document.createElement("div");
+desk.className = "desk";
+desk.setAttribute("aria-hidden", "true");
+var deskObj = new CSS3DObject(desk);
+deskObj.position.z = -3;
+deskObj.scale.setScalar(2.5);
+cssScene.add(deskObj);
+var frame = new THREE2.Group();
+frame.name = "sheet frame (layout px, y up)";
+scene.add(frame);
+var sun = new THREE2.DirectionalLight(16765600, 4.6);
+sun.castShadow = true;
+sun.shadow.mapSize.setScalar(innerWidth < 700 ? 2048 : 4096);
+sun.shadow.bias = -2e-4;
+sun.shadow.normalBias = 0.25;
+sun.shadow.radius = 3;
+scene.add(sun, sun.target);
+var hemi = new THREE2.HemisphereLight(14674165, 13616824, 0.16);
+hemi.position.set(0, 0, 1);
+scene.add(hemi);
+var dirOf = (elev, az) => new THREE2.Vector3(Math.cos(elev * D2R) * Math.cos(az * D2R), Math.cos(elev * D2R) * Math.sin(az * D2R), Math.sin(elev * D2R));
+{
+  const sky = new THREE2.Scene(), s = dirOf(SUN.to.elev, SUN.to.az);
+  sky.add(new THREE2.Mesh(new THREE2.SphereGeometry(50, 32, 16), new THREE2.ShaderMaterial({
+    side: THREE2.BackSide,
+    uniforms: { sun: { value: s } },
+    vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec3 d; uniform vec3 sun; void main(){ vec3 n = normalize(d); float h = n.z;
+      vec3 zen = vec3(0.56, 0.63, 0.76), hor = vec3(1.0, 0.94, 0.86) * 1.15, gnd = vec3(0.46, 0.44, 0.41);
+      vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.5)) : mix(hor * 0.45, gnd, pow(-h, 0.35));
+      float k = max(dot(n, sun), 0.0); c += vec3(1.0, 0.84, 0.64) * (pow(k, 18.0) * 1.2 + pow(k, 300.0) * 14.0);
+      gl_FragColor = vec4(c, 1.0); }`
+  })));
+  const pm = new THREE2.PMREMGenerator(gl);
+  scene.environment = pm.fromScene(sky, 0.03).texture;
+  pm.dispose();
+}
+var ground = new THREE2.Mesh(new THREE2.PlaneGeometry(1, 1), new THREE2.ShadowMaterial({ color: 2760471, opacity: 0.22, depthWrite: false }));
+ground.receiveShadow = true;
+ground.position.z = 0.1;
+ground.renderOrder = 1;
+scene.add(ground);
+var blocks = { title: null, names: [] };
+var W = 0;
+var H = 0;
+var built = null;
+function disposeBlock(b) {
+  if (!b) return;
+  b.group.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    const ms = [].concat(o.material || []);
+    ms.forEach((m) => {
+      if (m.map) m.map.dispose();
+      m.dispose();
+    });
+  });
+  b.lines.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+  });
+  if (b.edges) b.edges.geometry.dispose();
+  frame.remove(b.group, b.lines);
+  if (b.edges) frame.remove(b.edges);
+}
+function makeBlock(el, finish, grainPx) {
+  const traced = trace(runsFromDom(el, sheet), { pxPerEm: st.coarse ? 60 : 300 });
+  const group = buildLetters(traced, { finish, grainPx });
+  const lines = outlines(traced);
+  lines.visible = false;
+  frame.add(group, lines);
+  return { el, traced, group, lines, edges: null, finish };
+}
+function build() {
+  const t02 = performance.now();
+  disposeBlock(blocks.title);
+  blocks.names.forEach(disposeBlock);
+  W = sheet.offsetWidth;
+  H = sheet.offsetHeight;
+  frame.position.set(-W / 2, H / 2, 0);
+  ground.scale.set(W + 600, H + 600, 1);
+  const r = Math.hypot(W, H) / 2 + 80, c = sun.shadow.camera;
+  c.left = c.bottom = -r;
+  c.right = c.top = r;
+  c.near = 10;
+  c.far = 8e3;
+  c.updateProjectionMatrix();
+  const C = COMBO[st.finish], titlePx = parseFloat(getComputedStyle(title).fontSize), grainPx = 0.66 * titlePx;
+  blocks.title = makeBlock(title, C.title, grainPx);
+  blocks.names = names.map((n) => makeBlock(n, C.names, grainPx));
+  built = { ms: performance.now() - t02 };
+  applyLook();
+  drawInset();
+  return built;
+}
+var allBlocks = () => [blocks.title, ...blocks.names].filter(Boolean);
+function applyLook() {
+  for (const b of allBlocks()) {
+    if (st.xray && !b.edges) {
+      const m = b.group.userData.mesh;
+      b.edges = new THREE2.LineSegments(new THREE2.EdgesGeometry(m.geometry, 28), new THREE2.LineBasicMaterial({ color: 1512981, transparent: true, opacity: 0.5 }));
+      b.edges.position.copy(m.position);
+      b.edges.renderOrder = 5;
+      frame.add(b.edges);
+    }
+    if (b.edges) b.edges.visible = st.xray && !st.html && !st.proof;
+    b.group.visible = !st.html && !st.proof;
+    b.lines.visible = (st.xray || st.html) && !st.proof;
+    b.lines.userData.outer.color.set(st.html ? 1512981 : 13121325);
+    b.lines.userData.hole.color.set(st.html ? 1512981 : 3103295);
+  }
+  ground.visible = !st.html && !st.proof;
+  sheet.classList.toggle("show-html", st.html);
+  sheet.classList.toggle("proof", st.proof);
+  document.documentElement.classList.toggle("xray", st.xray);
+}
+function drawInset() {
+  const tr = blocks.title.traced, cv = $("#xr-canvas"), c = cv.getContext("2d"), w = cv.width, h = Math.round(w * tr.canvas.height / tr.canvas.width);
+  cv.height = h;
+  c.fillStyle = "#f4f1e9";
+  c.fillRect(0, 0, w, h);
+  c.imageSmoothingEnabled = true;
+  c.drawImage(tr.canvas, 0, 0, w, h);
+  const s = stats();
+  $("#xr-cap").textContent = `Traced from this canvas: ${tr.canvas.width} \xD7 ${tr.canvas.height} px, ${tr.pxPerEm} px per em of the ${tr.fontPx} px title. ${s.title.loops} loops (${s.title.outers} outsides, ${s.title.holes} holes), ${s.title.triangles.toLocaleString("en")} triangles, traced in ${s.title.traceMs} ms.`;
+}
+var tmp = new THREE2.PerspectiveCamera(30, 1, 10, 2e5);
+function place(cam, p) {
+  const th = p.tilt * D2R, ph = p.yaw * D2R;
+  const dir = new THREE2.Vector3(Math.sin(th) * Math.sin(ph), -Math.sin(th) * Math.cos(ph), Math.cos(th));
+  const up = new THREE2.Vector3(-Math.sin(ph), Math.cos(ph), 0);
+  const right = new THREE2.Vector3().crossVectors(up, dir).normalize(), cup = new THREE2.Vector3().crossVectors(dir, right);
+  const shift = right.multiplyScalar(p.sx).add(cup.multiplyScalar(p.sy));
+  cam.up.copy(up);
+  cam.position.copy(dir).multiplyScalar(p.R).add(shift);
+  cam.lookAt(shift);
+  cam.updateMatrixWorld();
+}
+var SW = 1;
+var SH = 1;
+var fits = {};
+function fit(p, inset = 0) {
+  const wide = innerWidth >= 1100, m = wide ? 36 : 14, f = SH / 2 / Math.tan(15 * D2R), e = inset;
+  const pts = [[e, e], [W - e, e], [W - e, H - e], [e, H - e]].map(([x, y]) => new THREE2.Vector3(x - W / 2, H / 2 - y, 0));
+  let pr = null;
+  if (wide) {
+    const a = $(".panel").getBoundingClientRect(), s = stage.getBoundingClientRect();
+    pr = [a.left - s.left - 20, a.top - s.top - 20, a.right - s.left + 20, a.bottom - s.top + 20];
+  }
+  tmp.aspect = SW / SH;
+  tmp.updateProjectionMatrix();
+  const quad = (q) => {
+    place(tmp, q);
+    return pts.map((v) => {
+      const s = v.clone().project(tmp);
+      return [(s.x + 1) / 2 * SW, (1 - s.y) / 2 * SH];
+    });
+  };
+  const bb = (Q2) => [Math.min(...Q2.map((c) => c[0])), Math.min(...Q2.map((c) => c[1])), Math.max(...Q2.map((c) => c[0])), Math.max(...Q2.map((c) => c[1]))];
+  const clear = (Q2, r) => {
+    const R = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]], axes = [[1, 0], [0, 1]];
+    for (let i = 0; i < 4; i++) {
+      const a = Q2[i], b = Q2[(i + 1) % 4];
+      axes.push([a[1] - b[1], b[0] - a[0]]);
+    }
+    return axes.some(([ax, ay]) => {
+      const pa = Q2.map(([x, y]) => x * ax + y * ay), pb = R.map(([x, y]) => x * ax + y * ay);
+      return Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa);
+    });
+  };
+  const fits2 = (Q2) => {
+    const b = bb(Q2);
+    return b[0] >= m && b[1] >= m && b[2] <= SW - m && b[3] <= SH - m && (!pr || clear(Q2, pr));
+  };
+  const targets = [];
+  if (wide) for (const fx of [0.36, 0.4, 0.44, 0.48]) for (const fy of [0.42, 0.47, 0.52]) targets.push([SW * fx, SH * fy]);
+  else targets.push([SW / 2, SH / 2]);
+  let best = null;
+  for (const [cx, cy] of targets) {
+    let lo = 100, hi = 1e5, q = null;
+    for (let i = 0; i < 34; i++) {
+      const R = Math.sqrt(lo * hi), t = { ...p, R, sx: q ? q.sx : 0, sy: q ? q.sy : 0 };
+      for (let j = 0; j < 4; j++) {
+        const b = bb(quad(t)), s = R / f;
+        t.sx += ((b[0] + b[2]) / 2 - cx) * s;
+        t.sy -= ((b[1] + b[3]) / 2 - cy) * s;
+      }
+      if (fits2(quad(t))) {
+        hi = R;
+        q = t;
+      } else lo = R;
+    }
+    if (q && (!best || q.R < best.R)) best = q;
+  }
+  return best || { ...p, R: 4e3, sx: 0, sy: 0 };
+}
+function resize() {
+  SW = stage.clientWidth;
+  SH = stage.clientHeight;
+  W = sheet.offsetWidth;
+  H = sheet.offsetHeight;
+  gl.setSize(SW, SH, false);
+  css.setSize(SW, SH);
+  camera.aspect = SW / SH;
+  camera.updateProjectionMatrix();
+  fits = { flat: fit(POSE.flat), rest: fit(SW < 700 ? POSE.restPhone : POSE.rest, innerWidth >= 1100 ? 56 : 0) };
+}
+var clamp = (v) => Math.min(1, Math.max(0, v));
+var sm = (v) => v * v * (3 - 2 * v);
+var easeInOut = (v) => v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+var easeOut = (v) => 1 - Math.pow(1 - v, 3);
+var phase = (s, [a, l]) => clamp((s - a) / l);
+var t0 = performance.now();
+var clock = () => (performance.now() - t0) * RATE / 1e3;
+var look = { fade: 1, rise: 1, tilt: 1, sun: 1, yaw: 0 };
+function timeline(T) {
+  const s = T / st.k;
+  if (reduced) Object.assign(look, { fade: 1, rise: 1, tilt: 1, sun: 1, yaw: 0 });
+  else Object.assign(look, {
+    fade: sm(phase(s, TIMES.fade)),
+    rise: easeOut(phase(s, TIMES.rise)),
+    tilt: easeInOut(phase(s, TIMES.tilt)),
+    sun: easeInOut(phase(s, TIMES.sun)),
+    yaw: s > TIMES.idle ? 4 * Math.sin((s - TIMES.idle) / 28 * Math.PI * 2) * sm(clamp((s - TIMES.idle) / 3)) : 0
+  });
+  if (st.frozen) Object.assign(look, { fade: 1, rise: 1, tilt: st.frozen === "rest" ? 1 : 0, sun: 1, yaw: 0 });
+}
+var lerp = (a, b, t) => a + (b - a) * t;
+function apply() {
+  const a = fits.flat, b = fits.rest, t = look.tilt;
+  const p = { tilt: lerp(a.tilt, b.tilt, t), yaw: lerp(a.yaw, b.yaw, t) + look.yaw, R: Math.exp(lerp(Math.log(a.R), Math.log(b.R), t)), sx: lerp(a.sx, b.sx, t), sy: lerp(a.sy, b.sy, t) };
+  place(camera, p);
+  look.pose = p;
+  const d = dirOf(lerp(SUN.from.elev, SUN.to.elev, look.sun), lerp(SUN.from.az, SUN.to.az, look.sun));
+  sun.target.position.set(0, 0, 0);
+  sun.position.copy(d).multiplyScalar(3e3);
+  look.sunDir = d;
+  for (const blk of allBlocks()) {
+    const { mesh, shadow, bevel, finish } = blk.group.userData, r = Math.max(2e-3, look.rise);
+    mesh.scale.z = r;
+    mesh.position.z = bevel * r + 12e-4 * blk.traced.fontPx;
+    if (blk.edges) {
+      blk.edges.scale.z = r;
+      blk.edges.position.z = mesh.position.z;
+    }
+    shadow.material.opacity = finish.shadow.opacity * look.rise * look.fade;
+    const fading = look.fade < 1;
+    for (const m of [].concat(mesh.material)) {
+      if (m.transparent !== (fading || st.xray)) {
+        m.transparent = fading || st.xray;
+        m.needsUpdate = true;
+      }
+      m.opacity = st.xray ? 0.3 : look.fade;
+      m.depthWrite = !st.xray;
+    }
+  }
+  sheet.style.setProperty("--ink-a", String(1 - look.fade));
+}
+function render() {
+  gl.render(scene, camera);
+  css.render(cssScene, camera);
+}
+var raf = 0;
+function frame_(now) {
+  timeline(clock());
+  apply();
+  render();
+  if (!reduced) raf = requestAnimationFrame(frame_);
+}
+function replay() {
+  t0 = performance.now();
+  st.frozen = null;
+  window.__demo.ready = performance.now();
+  timeline(0);
+  apply();
+  render();
+}
+function redraw() {
+  if (reduced) frame_();
+}
+var NOTES = {
+  intro: "The title and the three names are real HTML text. Each is painted again into a canvas, traced and extruded where it stands. Then the sheet tilts and a low sun shows the height.",
+  replay: "From the flat page again: the HTML text fades into the traced letters, they rise to 0.12 em, the camera tilts 42 degrees and the sun drops to 22 degrees.",
+  slow: (on) => on ? "Four times slower. Watch the letters keep their place while they rise." : "Real time: the letters are up by 2.4 s and the camera settles at 4 s.",
+  xray: (on) => on ? "Red lines are the traced outsides, green ones the holes (the O, e, a, o, b, d and g of the title). The wires are the extruded blocks. Under these notes is the canvas the title was traced from." : "X-ray off.",
+  html: (on) => on ? "Red is the browser\u2019s own HTML text, the black line is what the tracer found in the canvas copy. They sit on each other at any angle of the camera." : "The letters stand on their text again. The HTML stays underneath, invisible, for screen readers.",
+  finish: {
+    timber: "Sam\u2019s pick: the title in larch blocks 0.12 em deep with sanded edges, the small names in black card 0.03 em thick, so they stay crisp.",
+    card: "All in black card: 0.036 em on the title with an edge of 0.0024 em. Crisp and quiet.",
+    first: "The first pick: the title pushed up out of the paper with the ink on the faces that look up, and the names in timber. Sam swapped it: \u201Csince the text is so small, it\u2019s hard to read.\u201D"
+  },
+  trace: { fine: "300 canvas pixels per em, Ferrow\u2019s density (310 on the title, 256 on the names). The outlines follow the curves.", coarse: "Traced at 60 px per em: the curves turn into facets and the triangle count drops. The canvas scale is the detail." }
+};
+var note = $("#note");
+var noteHold = 0;
+var say = (t) => {
+  note.textContent = t;
+  noteHold = performance.now();
+};
+var press = (id, on) => $(id).setAttribute("aria-pressed", String(on));
+$("#replay").addEventListener("click", () => {
+  replay();
+  say(NOTES.replay);
+});
+$("#slow").addEventListener("click", () => {
+  st.k = st.k === 1 ? 4 : 1;
+  press("#slow", st.k === 4);
+  replay();
+  say(NOTES.slow(st.k === 4));
+});
+$("#xray").addEventListener("click", () => {
+  st.xray = !st.xray;
+  press("#xray", st.xray);
+  applyLook();
+  redraw();
+  say(NOTES.xray(st.xray));
+});
+$("#html").addEventListener("click", () => {
+  st.html = !st.html;
+  press("#html", st.html);
+  applyLook();
+  redraw();
+  say(NOTES.html(st.html));
+});
+document.querySelectorAll('input[name="finish"]').forEach((i) => i.addEventListener("change", () => {
+  st.finish = i.value;
+  build();
+  redraw();
+  say(NOTES.finish[i.value]);
+}));
+document.querySelectorAll('input[name="trace"]').forEach((i) => i.addEventListener("change", () => {
+  st.coarse = i.value === "coarse";
+  build();
+  redraw();
+  say(NOTES.trace[i.value]);
+}));
+var FONTS = ["300 132px Barlow", "400 18px Barlow", '600 19px "Barlow Condensed"', '500 14px "Barlow Condensed"'];
+var fontsIn = Promise.all(FONTS.map((f) => document.fonts.load(f))).then(() => document.fonts.ready);
+var fontsOnTime = await Promise.race([fontsIn.then(() => true), new Promise((r) => setTimeout(() => r(false), 3e3))]);
+resize();
+build();
+if (!fontsOnTime) fontsIn.then(() => {
+  build();
+  redraw();
+});
+var rt = 0;
+addEventListener("resize", () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    resize();
+    build();
+    redraw();
+  }, 160);
+});
+document.querySelector(`input[name="finish"][value="${st.finish}"]`).checked = true;
+if (st.coarse) document.querySelector('input[name="trace"][value="coarse"]').checked = true;
+press("#slow", st.k === 4);
+press("#xray", st.xray);
+press("#html", st.html);
+applyLook();
+say(Q.get("finish") ? NOTES.finish[st.finish] : NOTES.intro);
+t0 = performance.now();
+timeline(0);
+apply();
+render();
+if (!reduced) raf = requestAnimationFrame(frame_);
+function stats() {
+  const one = (bs) => {
+    const tr = bs.map((b) => b.traced), u = bs[0].group.userData;
+    return {
+      fontPx: tr[0].fontPx,
+      pxPerEm: tr[0].pxPerEm,
+      canvas: [tr[0].canvas.width, tr[0].canvas.height],
+      loops: tr.reduce((s, t) => s + t.loops.length, 0),
+      outers: tr.reduce((s, t) => s + t.outers.length, 0),
+      holes: tr.reduce((s, t) => s + t.holes.length, 0),
+      triangles: bs.reduce((s, b) => s + b.group.userData.triangles, 0),
+      traceMs: +tr.reduce((s, t) => s + t.ms, 0).toFixed(1),
+      finish: u.finish.look,
+      depthEm: u.finish.depth,
+      bevelEm: u.finish.bevel,
+      depthPx: +u.depth.toFixed(3),
+      bevelPx: +u.bevel.toFixed(3)
+    };
+  };
+  return { title: one([blocks.title]), names: one(blocks.names), buildMs: +built.ms.toFixed(1) };
+}
+var blocksOf = (which) => which === "title" ? [blocks.title] : blocks.names;
+var toScreen = (v) => {
+  const s = v.project(camera), r = stage.getBoundingClientRect();
+  return [(s.x + 1) / 2 * SW + r.left, (1 - s.y) / 2 * SH + r.top];
+};
+window.__demo = {
+  ready: performance.now(),
+  reduced,
+  st,
+  look,
+  TIMES,
+  FINISHES,
+  t: () => clock(),
+  stats,
+  // freeze the camera at a pose (or 'live' to go back to the timeline) and draw at once
+  pose(name) {
+    st.frozen = name === "live" ? null : name;
+    timeline(clock());
+    apply();
+    render();
+    return { tilt: look.pose.tilt, yaw: look.pose.yaw };
+  },
+  proof(on) {
+    st.proof = !!on;
+    applyLook();
+    apply();
+    render();
+    return st.proof;
+  },
+  set(o) {
+    Object.assign(st, o);
+    if ("finish" in o || "coarse" in o) build();
+    applyLook();
+    apply();
+    render();
+    return stats();
+  },
+  // the traced outlines at the foot (z = 0), projected: their bounds on screen in CSS px of the viewport
+  footBox(which) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    frame.updateMatrixWorld();
+    for (const b of blocksOf(which)) for (const l of b.traced.loops) for (const [x, y] of l.pts) {
+      const [sx, sy] = toScreen(new THREE2.Vector3(x, -y, 0).applyMatrix4(frame.matrixWorld));
+      x0 = Math.min(x0, sx);
+      x1 = Math.max(x1, sx);
+      y0 = Math.min(y0, sy);
+      y1 = Math.max(y1, sy);
+    }
+    return { x0, y0, x1, y1 };
+  },
+  holes: (which) => blocksOf(which).flatMap((b) => holesPerCharacter(b.traced)),
+  // the letters' height: the mesh's extent in z, in the sheet's px, and where the foot sits
+  extrusion(which) {
+    return blocksOf(which).map((b) => {
+      const m = b.group.userData.mesh;
+      m.geometry.computeBoundingBox();
+      m.updateMatrixWorld();
+      const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+      return { fontPx: b.traced.fontPx, finish: b.group.userData.finish, height: +(bb.max.z - bb.min.z).toFixed(3), foot: +bb.min.z.toFixed(3) };
+    });
+  },
+  // the contact shadow's alpha along each traced outside (0 to 1, before the material's opacity), and far from the text
+  shadowRing(which) {
+    const per = [];
+    let far = 0;
+    for (const b of blocksOf(which)) {
+      const s = b.group.userData.shadow, { canvas, k, origin } = s.userData, ctx = canvas.getContext("2d", { willReadFrequently: true }), img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const at = (x, y) => {
+        const px = Math.round((x - origin[0]) * k), py = Math.round((y - origin[1]) * k);
+        return px < 0 || py < 0 || px >= canvas.width || py >= canvas.height ? 0 : img.data[(py * canvas.width + px) * 4 + 3] / 255;
+      };
+      for (const o of b.traced.outers) per.push(o.pts.reduce((sum, [x, y]) => sum + at(x, y), 0) / o.pts.length);
+      const [bx0, by0] = b.traced.box;
+      far = Math.max(far, at(bx0 - 0.9 * b.traced.fontPx, by0 - 0.9 * b.traced.fontPx));
+    }
+    return { min: Math.min(...per), mean: per.reduce((s, v) => s + v, 0) / per.length, count: per.length, far };
+  },
+  // the grain: the larch's stripes run along u, so v must be y on the faces (stripes along the line of text) and
+  // 1 - z on every wall and bevel (stripes parallel to the paper, wrapping round the letter). Read from the UVs.
+  grain() {
+    const m = blocks.title.group.userData.mesh, g = m.geometry, P = g.attributes.position, U = g.attributes.uv, faces = [0, 0], walls = [0, 0];
+    for (const gr of g.groups) for (let i = gr.start; i < gr.start + gr.count; i++) {
+      const v = U.getY(i);
+      if (gr.materialIndex === 0) {
+        faces[1]++;
+        if (Math.abs(v - P.getY(i)) < 1e-3) faces[0]++;
+      } else {
+        walls[1]++;
+        if (Math.abs(v - (1 - P.getZ(i))) < 1e-3) walls[0]++;
+      }
+    }
+    const map = [].concat(m.material)[0].map;
+    return { faces: faces[0] / faces[1], walls: walls[0] / walls[1], vertices: [faces[1], walls[1]], tileEm: map ? +(1 / map.repeat.x / blocks.title.traced.fontPx).toFixed(3) : null };
+  },
+  shown: () => blocks.title.group.visible,
+  // the widest bevel (px) the title's thinnest strokes allow, for a bevel asked for in px
+  bevelFor: (px) => +bevelThatFits(blocks.title.traced, px).toFixed(3),
+  bevelCut: () => allBlocks().some((b) => b.group.userData.bevelCut),
+  calls: () => (gl.render(scene, camera), { calls: gl.info.render.calls, triangles: gl.info.render.triangles, textures: gl.info.memory.textures, geometries: gl.info.memory.geometries }),
+  // the shape the remix prompt asks every page for (teach/transfer-test probe): one entry per traced element
+  blocks() {
+    return allBlocks().map((b) => {
+      const u = b.group.userData, which = b === blocks.title ? "title" : "names";
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      frame.updateMatrixWorld();
+      for (const l of b.traced.loops) for (const [x, y] of l.pts) {
+        const [sx, sy] = toScreen(new THREE2.Vector3(x, -y, 0).applyMatrix4(frame.matrixWorld));
+        x0 = Math.min(x0, sx);
+        x1 = Math.max(x1, sx);
+        y0 = Math.min(y0, sy);
+        y1 = Math.max(y1, sy);
+      }
+      return {
+        text: b.traced.text,
+        fontPx: b.traced.fontPx,
+        outsides: b.traced.outers.length,
+        holes: b.traced.holes.length,
+        depthPx: u.depth,
+        bevelPx: u.bevel,
+        footBox: { x0, y0, x1, y1 },
+        shadow: { blurEm: u.finish.shadow.blur, opacity: u.finish.shadow.opacity },
+        which
+      };
+    });
+  },
+  lines: () => allBlocks().reduce((s, b) => s + (b.lines.visible ? b.lines.children.length : 0), 0),
+  materials: () => allBlocks().map((b) => [].concat(b.group.userData.mesh.material).map((m) => m.map ? "map" : m.vertexColors ? "vertex" : "#" + m.color.getHexString()))
+};
+</script>
+</body>
+</html>

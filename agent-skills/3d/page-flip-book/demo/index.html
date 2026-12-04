@@ -1,0 +1,2563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page-Flip Book · Three.js · a guestbook whose pages turn with the scroll</title>
+<meta name="description" content="A 3D guestbook on an oak table. The scroll turns each leaf as a bent sheet that lifts at the spine, curls and lands, and the camera reads one spread at a time. From Ferrow, cabins for wild places.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f4f1e9'/%3E%3Cpath d='M8 44 L32 48 L56 44 L56 18 L32 22 L8 18 Z' fill='none' stroke='%23171615' stroke-width='3'/%3E%3Cpath d='M32 22 L32 48' stroke='%23c8372d' stroke-width='3'/%3E%3Cpath d='M32 22 C38 12 48 10 54 12' fill='none' stroke='%23171615' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@300;400;500&family=Edu+SA+Beginner:wght@400;500&display=swap">
+<style>
+/* ---------- Staging: the Ferrow page (the drafting sheet: cream paper, ink, one red). Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --desk: #1b1a19;
+  --rule: rgba(23, 22, 21, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pad: clamp(18px, 2.6vw, 44px);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html { background: var(--desk) }
+body { margin: 0; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block }
+/* a soft lens falloff toward the corners, the room in the evening */
+.vignette { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(rgba(27, 26, 25, .42), rgba(27, 26, 25, 0) 190px), radial-gradient(120% 95% at 55% 55%, rgba(27, 26, 25, 0) 55%, rgba(27, 26, 25, .38) 100%) }
+/* The scroll the book runs on. Its height is set from the reader's length (main.js). */
+#track { height: 800vh; pointer-events: none }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+
+/* The section's heading, top left over the scene. Paper on the dark of the room, the key line in the lighter red Ferrow
+   uses on dark ground (on the page it sat in ink on a pale runner, css/table-book.css .tb-head) */
+.head { position: fixed; z-index: 3; left: var(--pad); top: calc(var(--pad) + 6px); max-width: 34rem; pointer-events: none; color: var(--paper); text-shadow: 0 1px 18px rgba(27, 26, 25, .55); transition: opacity .6s var(--ease) }
+.kick { font-family: var(--caps); text-transform: uppercase; letter-spacing: .2em; font-size: 13px; color: rgba(244, 241, 233, .8); display: flex; align-items: center; gap: 12px; margin: 0 }
+.kick::before { content: ""; width: 7px; height: 7px; background: var(--red) }
+.kick i { width: 34px; height: 1px; background: var(--red); display: block }
+h1 { font-weight: 300; font-size: clamp(34px, 3.4vw, 58px); line-height: 1.0; letter-spacing: -.022em; margin: 18px 0 0; max-width: 9em }
+h1 em { display: block; font-style: normal; font-family: var(--caps); font-weight: 600; text-transform: uppercase; letter-spacing: .012em; color: var(--red-lt); font-size: 1.1em; margin-top: .04em }
+.is-pulled .head { opacity: .0 }
+
+/* Where we are in the book, bottom left: the spread, who wrote it, and a red rule for the whole track */
+.where { position: fixed; z-index: 3; left: var(--pad); bottom: var(--pad); margin: 0; padding: 10px 14px 11px; font-family: var(--caps); text-transform: uppercase; letter-spacing: .18em; font-size: 12px; color: var(--ink);
+  display: flex; flex-direction: column; gap: 7px; background: rgba(244, 241, 233, .92); border: 1px solid var(--rule); pointer-events: none }
+.where b { font-weight: 600; font-variant-numeric: tabular-nums }
+.where .who { color: var(--ink2); letter-spacing: .14em }
+.where .rule { position: relative; width: 200px; height: 1px; background: var(--rule) }
+.where .rule i { position: absolute; inset: 0; background: var(--red); transform-origin: 0 50%; transform: scaleX(0) }
+
+/* The first action, said once: shown after the first leaf has turned by itself, gone once the visitor scrolls */
+.hint { position: fixed; z-index: 3; left: 50%; bottom: var(--pad); transform: translateX(-50%); margin: 0; padding: 9px 14px; display: flex; align-items: center; gap: 10px; font-family: var(--caps); text-transform: uppercase;
+  letter-spacing: .2em; font-size: 12px; color: var(--ink); background: rgba(244, 241, 233, .92); border: 1px solid var(--rule); opacity: 0; transition: opacity .7s var(--ease); pointer-events: none }
+.hint svg { color: var(--red) }
+.hint svg { width: 12px; height: 16px; animation: nudge 1.6s var(--ease) infinite }
+.show-hint .hint { opacity: 1 }
+@keyframes nudge { 0%, 100% { transform: translateY(-2px) } 50% { transform: translateY(3px) } }
+
+/* The panel names the technique and its stack, and holds the controls: a drafting-sheet card */
+.panel { position: fixed; z-index: 4; right: var(--pad); bottom: var(--pad); width: min(352px, calc(100vw - 2 * var(--pad))); padding: 14px 16px 12px;
+  background: rgba(244, 241, 233, .94); border: 1px solid var(--rule); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .55) }
+.panel .kicker { margin: 0; font-family: var(--caps); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; color: var(--red) }
+.panel h2 { font-weight: 300; font-size: 26px; line-height: 1.05; letter-spacing: -.015em; margin: 7px 0 5px }
+.about { font-size: 13.5px; line-height: 1.5; color: var(--ink2); margin: 0 0 11px }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.controls fieldset { border: 0; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 6px; font-family: var(--caps); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; color: var(--ink2); padding: 0 }
+.chip, .seg span { font: 500 12px/1 var(--caps); text-transform: uppercase; letter-spacing: .14em; color: var(--ink); background: transparent; border: 1px solid rgba(23, 22, 21, .35); padding: 8px 11px 7px; cursor: pointer }
+.chip:hover, .seg:hover span { border-color: var(--ink) }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg input:checked + span { background: var(--red); border-color: var(--red); color: var(--paper) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 3px }
+.note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink2); min-height: 3.6em }
+.stats { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-family: var(--caps); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; color: var(--ink2);
+  display: flex; flex-wrap: wrap; gap: 3px 12px; font-variant-numeric: tabular-nums }
+.stats b { color: var(--ink); font-weight: 600 }
+.stats .hot b { color: var(--red) }
+
+/* Opening: the pages are written on canvases once the hand's webfont is in (at most 2.5 s) */
+.loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity .3s ease, visibility 0s .3s }
+.loading p { margin: 0; padding-bottom: 12px; font-family: var(--caps); text-transform: uppercase; letter-spacing: .3em; font-size: 11px; color: rgba(244, 241, 233, .7);
+  background: linear-gradient(90deg, var(--red-lt), var(--red-lt)) left bottom / 40% 1px no-repeat; animation: load 1.4s ease-in-out infinite alternate }
+@keyframes load { to { background-position: right bottom } }
+.is-ready .loading { opacity: 0; visibility: hidden }
+
+/* No WebGL: the heading and the notes still read */
+.fallback { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; background: var(--paper); text-align: center }
+.fallback[hidden] { display: none }
+.fallback p { max-width: 30em; margin: 10px auto 0; color: var(--ink2) }
+
+@media (max-width: 760px) {
+  .head { top: 16px; left: 16px; max-width: calc(100vw - 32px) }
+  .kick { font-size: 11px; gap: 9px }
+  .kick i { width: 22px }
+  h1 { font-size: 27px; margin-top: 10px; max-width: none }
+  h1 em { display: inline; font-size: 1.05em }
+  .where { top: 98px; bottom: auto; left: 16px; font-size: 10.5px; gap: 5px; padding: 7px 10px 8px }
+  .where .rule { width: 120px }
+  .hint { bottom: 240px; white-space: nowrap; font-size: 11px; padding: 7px 11px }
+  .panel { left: 10px; right: 10px; bottom: 10px; width: auto; padding: 10px 12px 9px }
+  .panel h2 { font-size: 20px; margin: 4px 0 6px }
+  .about { display: none }
+  .note { min-height: 0; margin-top: 7px; font-size: 12px }
+  .stats { display: none }
+}
+@media (prefers-reduced-motion: reduce) { .head, .hint, .loading { transition: none } .hint svg { animation: none } }
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.180.0/build/three.module.min.js","three/addons/":"https://unpkg.com/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="loading" aria-hidden="true"><p>Opening the book</p></div>
+<div class="fallback" id="fallback" hidden><p class="kick">Guests <i></i> The cabin books</p><p>This book needs WebGL to turn its pages. The notes are below, as text.</p></div>
+
+<header class="head">
+  <p class="kick"><span>Guests</span><i></i><span>The cabin books</span></p>
+  <h1>From the books <em>in our cabins.</em></h1>
+</header>
+
+<div id="track" aria-hidden="true"></div>
+
+<p class="where" aria-hidden="true"><span>Spread <b id="spread-n">01</b> / <b id="spread-of">05</b></span><span class="who" id="spread-who"></span><span class="rule"><i id="spread-rule"></i></span></p>
+<p class="hint" aria-hidden="true"><svg viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 1v13M1.5 9.5 6 14l4.5-4.5"/></svg>Scroll to turn the page</p>
+
+<main>
+  <section aria-labelledby="notes-h">
+    <h2 class="sr" id="notes-h">The notes in the book</h2>
+    <ul class="sr" id="notes"></ul>
+  </section>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="kicker">Three.js r180 · canvas pages · bent sheet</p>
+    <h2>Page-Flip Book</h2>
+    <p class="about">Each leaf turns as a bent sheet: its angle is walked across its width, so it keeps its length while the free edge trails the spine. Scroll to turn the next one.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend>Leaf</legend>
+        <label class="seg"><input type="radio" name="mode" value="bent" checked><span>Bent sheet</span></label>
+        <label class="seg"><input type="radio" name="mode" value="rigid"><span>Rigid board</span></label>
+        <label class="seg"><input type="radio" name="mode" value="bulge"><span>Hinge and bulge</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <p class="stats" id="stats" aria-hidden="true"></p>
+  </aside>
+</main>
+<script type="module">
+// demo/src/main.js
+import * as THREE4 from "three";
+
+// ../../../node_modules/lenis/dist/lenis.mjs
+var version = "1.3.27";
+function clamp(min, input, max) {
+  return Math.max(min, Math.min(input, max));
+}
+function lerp(x, y, t) {
+  return (1 - t) * x + t * y;
+}
+function damp(x, y, lambda, deltaTime) {
+  return lerp(x, y, 1 - Math.exp(-lambda * deltaTime));
+}
+function modulo(n, d) {
+  return (n % d + d) % d;
+}
+var Animate = class {
+  isRunning = false;
+  value = 0;
+  from = 0;
+  to = 0;
+  currentTime = 0;
+  lerp;
+  duration;
+  easing;
+  onUpdate;
+  /**
+  * Advance the animation by the given delta time
+  *
+  * @param deltaTime - The time in seconds to advance the animation
+  */
+  advance(deltaTime) {
+    if (!this.isRunning) return;
+    let completed = false;
+    if (this.duration && this.easing) {
+      this.currentTime += deltaTime;
+      const linearProgress = clamp(0, this.currentTime / this.duration, 1);
+      completed = linearProgress >= 1;
+      const easedProgress = completed ? 1 : this.easing(linearProgress);
+      this.value = this.from + (this.to - this.from) * easedProgress;
+    } else if (this.lerp) {
+      this.value = damp(this.value, this.to, this.lerp * 60, deltaTime);
+      if (Math.round(this.value) === Math.round(this.to)) {
+        this.value = this.to;
+        completed = true;
+      }
+    } else {
+      this.value = this.to;
+      completed = true;
+    }
+    if (completed) this.stop();
+    this.onUpdate?.(this.value, completed);
+  }
+  /** Stop the animation */
+  stop() {
+    this.isRunning = false;
+  }
+  /**
+  * Set up the animation from a starting value to an ending value
+  * with optional parameters for lerping, duration, easing, and onUpdate callback
+  *
+  * @param from - The starting value
+  * @param to - The ending value
+  * @param options - Options for the animation
+  */
+  fromTo(from, to, { lerp: lerp3, duration, easing, onStart, onUpdate }) {
+    this.from = this.value = from;
+    this.to = to;
+    this.lerp = lerp3;
+    this.duration = duration;
+    this.easing = easing;
+    this.currentTime = 0;
+    this.isRunning = true;
+    onStart?.();
+    this.onUpdate = onUpdate;
+  }
+};
+function debounce(callback, delay) {
+  let timer;
+  return function(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = void 0;
+      callback.apply(this, args);
+    }, delay);
+  };
+}
+var Dimensions = class {
+  width = 0;
+  height = 0;
+  scrollHeight = 0;
+  scrollWidth = 0;
+  debouncedResize;
+  wrapperResizeObserver;
+  contentResizeObserver;
+  constructor(wrapper, content, { autoResize = true, debounce: debounceValue = 250 } = {}) {
+    this.wrapper = wrapper;
+    this.content = content;
+    if (autoResize) {
+      this.debouncedResize = debounce(this.resize, debounceValue);
+      if (this.wrapper instanceof Window) window.addEventListener("resize", this.debouncedResize);
+      else {
+        this.wrapperResizeObserver = new ResizeObserver(this.debouncedResize);
+        this.wrapperResizeObserver.observe(this.wrapper);
+      }
+      this.contentResizeObserver = new ResizeObserver(this.debouncedResize);
+      this.contentResizeObserver.observe(this.content);
+    }
+    this.resize();
+  }
+  destroy() {
+    this.wrapperResizeObserver?.disconnect();
+    this.contentResizeObserver?.disconnect();
+    if (this.wrapper === window && this.debouncedResize) window.removeEventListener("resize", this.debouncedResize);
+  }
+  resize = () => {
+    this.onWrapperResize();
+    this.onContentResize();
+  };
+  onWrapperResize = () => {
+    if (this.wrapper instanceof Window) {
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
+    } else {
+      this.width = this.wrapper.clientWidth;
+      this.height = this.wrapper.clientHeight;
+    }
+  };
+  onContentResize = () => {
+    if (this.wrapper instanceof Window) {
+      this.scrollHeight = this.content.scrollHeight;
+      this.scrollWidth = this.content.scrollWidth;
+    } else {
+      this.scrollHeight = this.wrapper.scrollHeight;
+      this.scrollWidth = this.wrapper.scrollWidth;
+    }
+  };
+  get limit() {
+    return {
+      x: this.scrollWidth - this.width,
+      y: this.scrollHeight - this.height
+    };
+  }
+};
+var Emitter = class {
+  events = {};
+  /**
+  * Emit an event with the given data
+  * @param event Event name
+  * @param args Data to pass to the event handlers
+  */
+  emit(event, ...args) {
+    const callbacks = this.events[event] || [];
+    for (let i = 0, length = callbacks.length; i < length; i++) callbacks[i]?.(...args);
+  }
+  /**
+  * Add a callback to the event
+  * @param event Event name
+  * @param cb Callback function
+  * @returns Unsubscribe function
+  */
+  on(event, cb) {
+    if (this.events[event]) this.events[event].push(cb);
+    else this.events[event] = [cb];
+    return () => {
+      this.events[event] = this.events[event]?.filter((i) => cb !== i);
+    };
+  }
+  /**
+  * Remove a callback from the event
+  * @param event Event name
+  * @param callback Callback function
+  */
+  off(event, callback) {
+    this.events[event] = this.events[event]?.filter((i) => callback !== i);
+  }
+  /**
+  * Remove all event listeners and clean up
+  */
+  destroy() {
+    this.events = {};
+  }
+};
+var LINE_HEIGHT = 100 / 6;
+var listenerOptions = { passive: false };
+function getDeltaMultiplier(deltaMode, size) {
+  if (deltaMode === 1) return LINE_HEIGHT;
+  if (deltaMode === 2) return size;
+  return 1;
+}
+var VirtualScroll = class {
+  touchStart = {
+    x: 0,
+    y: 0
+  };
+  lastDelta = {
+    x: 0,
+    y: 0
+  };
+  window = {
+    width: 0,
+    height: 0
+  };
+  emitter = new Emitter();
+  constructor(element, options = {
+    wheelMultiplier: 1,
+    touchMultiplier: 1
+  }) {
+    this.element = element;
+    this.options = options;
+    window.addEventListener("resize", this.onWindowResize);
+    this.onWindowResize();
+    this.element.addEventListener("wheel", this.onWheel, listenerOptions);
+    this.element.addEventListener("touchstart", this.onTouchStart, listenerOptions);
+    this.element.addEventListener("touchmove", this.onTouchMove, listenerOptions);
+    this.element.addEventListener("touchend", this.onTouchEnd, listenerOptions);
+  }
+  /**
+  * Add an event listener for the given event and callback
+  *
+  * @param event Event name
+  * @param callback Callback function
+  */
+  on(event, callback) {
+    return this.emitter.on(event, callback);
+  }
+  /** Remove all event listeners and clean up */
+  destroy() {
+    this.emitter.destroy();
+    window.removeEventListener("resize", this.onWindowResize);
+    this.element.removeEventListener("wheel", this.onWheel, listenerOptions);
+    this.element.removeEventListener("touchstart", this.onTouchStart, listenerOptions);
+    this.element.removeEventListener("touchmove", this.onTouchMove, listenerOptions);
+    this.element.removeEventListener("touchend", this.onTouchEnd, listenerOptions);
+  }
+  /**
+  * Event handler for 'touchstart' event
+  *
+  * @param event Touch event
+  */
+  onTouchStart = (event) => {
+    const { clientX, clientY } = event.targetTouches ? event.targetTouches[0] : event;
+    this.touchStart.x = clientX;
+    this.touchStart.y = clientY;
+    this.lastDelta = {
+      x: 0,
+      y: 0
+    };
+    this.emitter.emit("scroll", {
+      deltaX: 0,
+      deltaY: 0,
+      event
+    });
+  };
+  /** Event handler for 'touchmove' event */
+  onTouchMove = (event) => {
+    const { clientX, clientY } = event.targetTouches ? event.targetTouches[0] : event;
+    const deltaX = -(clientX - this.touchStart.x) * this.options.touchMultiplier;
+    const deltaY = -(clientY - this.touchStart.y) * this.options.touchMultiplier;
+    this.touchStart.x = clientX;
+    this.touchStart.y = clientY;
+    this.lastDelta = {
+      x: deltaX,
+      y: deltaY
+    };
+    this.emitter.emit("scroll", {
+      deltaX,
+      deltaY,
+      event
+    });
+  };
+  onTouchEnd = (event) => {
+    this.emitter.emit("scroll", {
+      deltaX: this.lastDelta.x,
+      deltaY: this.lastDelta.y,
+      event
+    });
+  };
+  /** Event handler for 'wheel' event */
+  onWheel = (event) => {
+    let { deltaX, deltaY, deltaMode } = event;
+    const multiplierX = getDeltaMultiplier(deltaMode, this.window.width);
+    const multiplierY = getDeltaMultiplier(deltaMode, this.window.height);
+    deltaX *= multiplierX;
+    deltaY *= multiplierY;
+    deltaX *= this.options.wheelMultiplier;
+    deltaY *= this.options.wheelMultiplier;
+    this.emitter.emit("scroll", {
+      deltaX,
+      deltaY,
+      event
+    });
+  };
+  onWindowResize = () => {
+    this.window = {
+      width: window.innerWidth,
+      height: window.innerHeight
+    };
+  };
+};
+var defaultEasing = (t) => Math.min(1, 1.001 - 2 ** (-10 * t));
+var Lenis = class {
+  _isScrolling = false;
+  _isStopped = false;
+  _isLocked = false;
+  _preventNextNativeScrollEvent = false;
+  _resetVelocityTimeout = null;
+  _rafId = null;
+  _isDraggingSelection = false;
+  reducedMotionMediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /**
+  * Whether or not the user is touching the screen
+  */
+  isTouching;
+  /**
+  * Whether or not the device is running iOS
+  */
+  isIos;
+  /**
+  * The time in ms since the lenis instance was created
+  */
+  time = 0;
+  /**
+  * User data that will be forwarded through the scroll event
+  *
+  * @example
+  * lenis.scrollTo(100, {
+  *   userData: {
+  *     foo: 'bar'
+  *   }
+  * })
+  */
+  userData = {};
+  /**
+  * The last velocity of the scroll
+  */
+  lastVelocity = 0;
+  /**
+  * The current velocity of the scroll
+  */
+  velocity = 0;
+  /**
+  * The direction of the scroll
+  */
+  direction = 0;
+  /**
+  * The options passed to the lenis instance
+  */
+  options;
+  /**
+  * The target scroll value
+  */
+  targetScroll;
+  /**
+  * The animated scroll value
+  */
+  animatedScroll;
+  animate = new Animate();
+  emitter = new Emitter();
+  dimensions;
+  virtualScroll;
+  constructor({ wrapper = window, content = document.documentElement, eventsTarget = wrapper, smoothWheel = true, syncTouch = false, syncTouchLerp = 0.075, touchInertiaExponent = 1.7, duration, easing, lerp: lerp3 = 0.1, infinite = false, orientation = "vertical", gestureOrientation = orientation === "horizontal" ? "both" : "vertical", touchMultiplier = 1, wheelMultiplier = 1, autoResize = true, prevent, virtualScroll, overscroll = true, autoRaf = false, anchors = false, autoToggle = false, allowNestedScroll = false, __experimental__naiveDimensions = false, naiveDimensions = __experimental__naiveDimensions, stopInertiaOnNavigate = false, respectReducedMotion = true } = {}) {
+    window.lenisVersion = version;
+    if (!window.lenis) window.lenis = {};
+    window.lenis.version = version;
+    if (orientation === "horizontal") window.lenis.horizontal = true;
+    if (syncTouch === true) window.lenis.touch = true;
+    this.isIos = /(iPad|iPhone|iPod)/g.test(navigator.userAgent);
+    if (!wrapper || wrapper === document.documentElement) wrapper = window;
+    if (typeof duration === "number" && typeof easing !== "function") easing = defaultEasing;
+    else if (typeof easing === "function" && typeof duration !== "number") duration = 1;
+    this.options = {
+      wrapper,
+      content,
+      eventsTarget,
+      smoothWheel,
+      syncTouch,
+      syncTouchLerp,
+      touchInertiaExponent,
+      duration,
+      easing,
+      lerp: lerp3,
+      infinite,
+      gestureOrientation,
+      orientation,
+      touchMultiplier,
+      wheelMultiplier,
+      autoResize,
+      prevent,
+      virtualScroll,
+      overscroll,
+      autoRaf,
+      anchors,
+      autoToggle,
+      allowNestedScroll,
+      naiveDimensions,
+      stopInertiaOnNavigate,
+      respectReducedMotion
+    };
+    this.dimensions = new Dimensions(wrapper, content, { autoResize });
+    this.updateClassName();
+    this.targetScroll = this.animatedScroll = this.actualScroll;
+    this.options.wrapper.addEventListener("scroll", this.onNativeScroll);
+    this.options.wrapper.addEventListener("scrollend", this.onScrollEnd, { capture: true });
+    if (this.options.anchors || this.options.stopInertiaOnNavigate) this.options.wrapper.addEventListener("click", this.onClick);
+    this.options.wrapper.addEventListener("pointerdown", this.onPointerDown);
+    this.virtualScroll = new VirtualScroll(eventsTarget, {
+      touchMultiplier,
+      wheelMultiplier
+    });
+    this.virtualScroll.on("scroll", this.onVirtualScroll);
+    if (this.options.autoToggle) {
+      this.checkOverflow();
+      this.rootElement.addEventListener("transitionend", this.onTransitionEnd);
+    }
+    if (this.options.autoRaf) this._rafId = requestAnimationFrame(this.raf);
+  }
+  /**
+  * Destroy the lenis instance, remove all event listeners and clean up the class name
+  */
+  destroy() {
+    this.emitter.destroy();
+    if (this._resetVelocityTimeout !== null) {
+      clearTimeout(this._resetVelocityTimeout);
+      this._resetVelocityTimeout = null;
+    }
+    this.options.wrapper.removeEventListener("scroll", this.onNativeScroll);
+    this.options.wrapper.removeEventListener("scrollend", this.onScrollEnd, { capture: true });
+    this.options.wrapper.removeEventListener("pointerdown", this.onPointerDown);
+    if (this.options.anchors || this.options.stopInertiaOnNavigate) this.options.wrapper.removeEventListener("click", this.onClick);
+    this.virtualScroll.destroy();
+    this.dimensions.destroy();
+    this.cleanUpClassName();
+    if (this._rafId) cancelAnimationFrame(this._rafId);
+  }
+  on(event, callback) {
+    return this.emitter.on(event, callback);
+  }
+  off(event, callback) {
+    return this.emitter.off(event, callback);
+  }
+  onScrollEnd = (e) => {
+    if (!(e instanceof CustomEvent)) {
+      if (this.isScrolling === "smooth" || this.isScrolling === false) e.stopPropagation();
+    }
+  };
+  dispatchScrollendEvent = () => {
+    this.options.wrapper.dispatchEvent(new CustomEvent("scrollend", {
+      bubbles: this.options.wrapper === window,
+      detail: { lenisScrollEnd: true }
+    }));
+  };
+  get overflow() {
+    const property = this.isHorizontal ? "overflow-x" : "overflow-y";
+    return getComputedStyle(this.rootElement)[property];
+  }
+  checkOverflow() {
+    if (["hidden", "clip"].includes(this.overflow)) this.internalStop();
+    else this.internalStart();
+  }
+  onTransitionEnd = (event) => {
+    if (event.propertyName?.includes("overflow") && event.target === this.rootElement) this.checkOverflow();
+  };
+  setScroll(scroll) {
+    if (this.isHorizontal) this.options.wrapper.scrollTo({
+      left: scroll,
+      behavior: "instant"
+    });
+    else this.options.wrapper.scrollTo({
+      top: scroll,
+      behavior: "instant"
+    });
+  }
+  onClick = (event) => {
+    const linkElementsUrls = event.composedPath().filter((node) => node instanceof HTMLAnchorElement && node.href).map((element) => new URL(element.href));
+    const currentUrl = new URL(window.location.href);
+    if (this.options.anchors) {
+      const anchorElementUrl = linkElementsUrls.find((targetUrl) => currentUrl.host === targetUrl.host && currentUrl.pathname === targetUrl.pathname && targetUrl.hash);
+      if (anchorElementUrl) {
+        const options = typeof this.options.anchors === "object" && this.options.anchors ? this.options.anchors : void 0;
+        const target = decodeURIComponent(anchorElementUrl.hash);
+        this.scrollTo(target, options);
+        return;
+      }
+    }
+    if (this.options.stopInertiaOnNavigate) {
+      if (linkElementsUrls.some((targetUrl) => currentUrl.host === targetUrl.host && currentUrl.pathname !== targetUrl.pathname)) {
+        this.reset();
+        return;
+      }
+    }
+  };
+  onPointerDown = (event) => {
+    if (event.button === 1) this.reset();
+  };
+  isTouchOnSelectionHandle(event) {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
+    const touch = event.targetTouches[0] ?? event.changedTouches[0];
+    if (!touch) return false;
+    const rects = selection.getRangeAt(0).getClientRects();
+    if (rects.length === 0) return false;
+    const first = rects[0];
+    const last2 = rects[rects.length - 1];
+    const HANDLE_RADIUS = 40;
+    const nearStart = Math.hypot(touch.clientX - first.left, touch.clientY - first.top) <= HANDLE_RADIUS;
+    const nearEnd = Math.hypot(touch.clientX - last2.right, touch.clientY - last2.bottom) <= HANDLE_RADIUS;
+    return nearStart || nearEnd;
+  }
+  onVirtualScroll = (data) => {
+    if (typeof this.options.virtualScroll === "function" && this.options.virtualScroll(data) === false) return;
+    const { deltaX, deltaY, event } = data;
+    this.emitter.emit("virtual-scroll", {
+      deltaX,
+      deltaY,
+      event
+    });
+    if (event.ctrlKey) return;
+    if (event.lenisStopPropagation) return;
+    const isTouch = event.type.includes("touch");
+    const isWheel = event.type.includes("wheel");
+    if (isTouch && this.isIos) {
+      if (event.type === "touchstart") this._isDraggingSelection = this.isTouchOnSelectionHandle(event);
+      if (this._isDraggingSelection) {
+        if (event.type === "touchend") this._isDraggingSelection = false;
+        return;
+      }
+    }
+    this.isTouching = event.type === "touchstart" || event.type === "touchmove";
+    const isClickOrTap = deltaX === 0 && deltaY === 0;
+    if (this.options.syncTouch && isTouch && event.type === "touchstart" && isClickOrTap && !this.isStopped && !this.isLocked) {
+      this.reset();
+      return;
+    }
+    const isUnknownGesture = this.options.gestureOrientation === "vertical" && deltaY === 0 || this.options.gestureOrientation === "horizontal" && deltaX === 0;
+    if (isClickOrTap || isUnknownGesture) return;
+    let composedPath = event.composedPath();
+    composedPath = composedPath.slice(0, composedPath.indexOf(this.rootElement));
+    const prevent = this.options.prevent;
+    const gestureOrientation = Math.abs(deltaX) >= Math.abs(deltaY) ? "horizontal" : "vertical";
+    if (composedPath.find((node) => node instanceof HTMLElement && (typeof prevent === "function" && prevent?.(node) || node.hasAttribute?.("data-lenis-prevent") || gestureOrientation === "vertical" && node.hasAttribute?.("data-lenis-prevent-vertical") || gestureOrientation === "horizontal" && node.hasAttribute?.("data-lenis-prevent-horizontal") || isTouch && node.hasAttribute?.("data-lenis-prevent-touch") || isWheel && node.hasAttribute?.("data-lenis-prevent-wheel") || this.options.allowNestedScroll && this.hasNestedScroll(node, {
+      deltaX,
+      deltaY
+    })))) return;
+    if (this.isStopped || this.isLocked) {
+      if (event.cancelable) event.preventDefault();
+      return;
+    }
+    if (!(this.options.syncTouch && isTouch || this.options.smoothWheel && isWheel)) {
+      this.isScrolling = "native";
+      this.animate.stop();
+      event.lenisStopPropagation = true;
+      return;
+    }
+    let delta = deltaY;
+    if (this.options.gestureOrientation === "both") delta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX;
+    else if (this.options.gestureOrientation === "horizontal") delta = deltaX;
+    if (!this.options.overscroll || this.options.infinite || this.options.wrapper !== window && this.limit > 0 && (this.animatedScroll > 0 && this.animatedScroll < this.limit || this.animatedScroll === 0 && deltaY > 0 || this.animatedScroll === this.limit && deltaY < 0)) event.lenisStopPropagation = true;
+    if (event.cancelable) event.preventDefault();
+    const isSyncTouch = isTouch && this.options.syncTouch;
+    const hasTouchInertia = isTouch && event.type === "touchend";
+    if (hasTouchInertia) delta = Math.sign(delta) * Math.abs(this.velocity) ** this.options.touchInertiaExponent;
+    this.scrollTo(this.targetScroll + delta, {
+      programmatic: false,
+      ...isSyncTouch ? { lerp: hasTouchInertia ? this.options.syncTouchLerp : 1 } : {
+        lerp: this.options.lerp,
+        duration: this.options.duration,
+        easing: this.options.easing
+      }
+    });
+  };
+  /**
+  * Force lenis to recalculate the dimensions
+  */
+  resize() {
+    this.dimensions.resize();
+    this.animatedScroll = this.targetScroll = this.actualScroll;
+    this.emit();
+  }
+  emit() {
+    this.emitter.emit("scroll", this);
+  }
+  onNativeScroll = () => {
+    if (this._resetVelocityTimeout !== null) {
+      clearTimeout(this._resetVelocityTimeout);
+      this._resetVelocityTimeout = null;
+    }
+    if (this._preventNextNativeScrollEvent) {
+      this._preventNextNativeScrollEvent = false;
+      return;
+    }
+    if (this.isScrolling === false || this.isScrolling === "native") {
+      const lastScroll = this.animatedScroll;
+      this.animatedScroll = this.targetScroll = this.actualScroll;
+      this.lastVelocity = this.velocity;
+      this.velocity = this.animatedScroll - lastScroll;
+      this.direction = Math.sign(this.animatedScroll - lastScroll);
+      if (!this.isStopped) this.isScrolling = "native";
+      this.emit();
+      if (this.velocity !== 0) this._resetVelocityTimeout = setTimeout(() => {
+        this.lastVelocity = this.velocity;
+        this.velocity = 0;
+        this.isScrolling = false;
+        this.emit();
+      }, 400);
+    }
+  };
+  reset() {
+    this.isLocked = false;
+    this.isScrolling = false;
+    this.animatedScroll = this.targetScroll = this.actualScroll;
+    this.lastVelocity = this.velocity = 0;
+    this.animate.stop();
+  }
+  /**
+  * Start lenis scroll after it has been stopped
+  */
+  start() {
+    if (!this.isStopped) return;
+    if (this.options.autoToggle) {
+      this.rootElement.style.removeProperty("overflow");
+      return;
+    }
+    this.internalStart();
+  }
+  internalStart() {
+    if (!this.isStopped) return;
+    this.reset();
+    this.isStopped = false;
+    this.emit();
+  }
+  /**
+  * Stop lenis scroll
+  */
+  stop() {
+    if (this.isStopped) return;
+    if (this.options.autoToggle) {
+      this.rootElement.style.setProperty("overflow", "clip");
+      return;
+    }
+    this.internalStop();
+  }
+  internalStop() {
+    if (this.isStopped) return;
+    this.reset();
+    this.isStopped = true;
+    this.emit();
+  }
+  /**
+  * RequestAnimationFrame for lenis
+  *
+  * @param time The time in ms from an external clock like `requestAnimationFrame` or Tempus
+  */
+  raf = (time) => {
+    const deltaTime = time - (this.time || time);
+    this.time = time;
+    this.animate.advance(deltaTime * 1e-3);
+    if (this.options.autoRaf) this._rafId = requestAnimationFrame(this.raf);
+  };
+  /**
+  * Scroll to a target value
+  *
+  * @param target The target value to scroll to
+  * @param options The options for the scroll
+  *
+  * @example
+  * lenis.scrollTo(100, {
+  *   offset: 100,
+  *   duration: 1,
+  *   easing: (t) => 1 - Math.cos((t * Math.PI) / 2),
+  *   lerp: 0.1,
+  *   onStart: () => {
+  *     console.log('onStart')
+  *   },
+  *   onComplete: () => {
+  *     console.log('onComplete')
+  *   },
+  * })
+  */
+  scrollTo(_target, { offset = 0, immediate = false, lock = false, programmatic = true, lerp: lerp3 = programmatic ? this.options.lerp : void 0, duration = programmatic ? this.options.duration : void 0, easing = programmatic ? this.options.easing : void 0, onStart, onComplete, force = false, userData } = {}) {
+    if (this.prefersReducedMotion) if (programmatic) immediate = true;
+    else {
+      lerp3 = 1;
+      duration = void 0;
+      easing = void 0;
+    }
+    if ((this.isStopped || this.isLocked) && !force) return;
+    let target = _target;
+    let adjustedOffset = offset;
+    if (typeof target === "string" && [
+      "top",
+      "left",
+      "start",
+      "#"
+    ].includes(target)) target = 0;
+    else if (typeof target === "string" && [
+      "bottom",
+      "right",
+      "end"
+    ].includes(target)) target = this.limit;
+    else {
+      let node = null;
+      if (typeof target === "string") {
+        node = target.startsWith("#") ? document.getElementById(target.slice(1)) : document.querySelector(target);
+        if (!node) if (target === "#top") target = 0;
+        else console.warn("Lenis: Target not found", target);
+      } else if (target instanceof Element) node = target;
+      if (node) {
+        if (this.options.wrapper !== window) {
+          const wrapperRect = this.rootElement.getBoundingClientRect();
+          adjustedOffset -= this.isHorizontal ? wrapperRect.left : wrapperRect.top;
+        }
+        const rect = node.getBoundingClientRect();
+        const targetStyle = getComputedStyle(node);
+        const scrollMargin = this.isHorizontal ? Number.parseFloat(targetStyle.scrollMarginLeft) : Number.parseFloat(targetStyle.scrollMarginTop);
+        const containerStyle = getComputedStyle(this.rootElement);
+        const scrollPadding = this.isHorizontal ? Number.parseFloat(containerStyle.scrollPaddingLeft) : Number.parseFloat(containerStyle.scrollPaddingTop);
+        target = (this.isHorizontal ? rect.left : rect.top) + this.animatedScroll - (Number.isNaN(scrollMargin) ? 0 : scrollMargin) - (Number.isNaN(scrollPadding) ? 0 : scrollPadding);
+      }
+    }
+    if (typeof target !== "number") return;
+    target += adjustedOffset;
+    if (this.options.infinite) {
+      if (programmatic) {
+        this.targetScroll = this.animatedScroll = this.scroll;
+        const distance = target - this.animatedScroll;
+        if (distance > this.limit / 2) target -= this.limit;
+        else if (distance < -this.limit / 2) target += this.limit;
+      }
+    } else target = clamp(0, target, this.limit);
+    if (target === this.targetScroll) {
+      onStart?.(this);
+      onComplete?.(this);
+      return;
+    }
+    this.userData = userData ?? {};
+    if (immediate) {
+      this.animatedScroll = this.targetScroll = target;
+      this.setScroll(this.scroll);
+      this.reset();
+      this.preventNextNativeScrollEvent();
+      this.emit();
+      onComplete?.(this);
+      this.userData = {};
+      requestAnimationFrame(() => {
+        this.dispatchScrollendEvent();
+      });
+      return;
+    }
+    if (!programmatic) this.targetScroll = target;
+    if (typeof duration === "number" && typeof easing !== "function") easing = defaultEasing;
+    else if (typeof easing === "function" && typeof duration !== "number") duration = 1;
+    this.animate.fromTo(this.animatedScroll, target, {
+      duration,
+      easing,
+      lerp: lerp3,
+      onStart: () => {
+        if (lock) this.isLocked = true;
+        this.isScrolling = "smooth";
+        onStart?.(this);
+      },
+      onUpdate: (value, completed) => {
+        this.isScrolling = "smooth";
+        this.lastVelocity = this.velocity;
+        this.velocity = value - this.animatedScroll;
+        this.direction = Math.sign(this.velocity);
+        this.animatedScroll = value;
+        this.setScroll(this.scroll);
+        if (programmatic) this.targetScroll = value;
+        if (!completed) this.emit();
+        if (completed) {
+          this.reset();
+          this.emit();
+          onComplete?.(this);
+          this.userData = {};
+          requestAnimationFrame(() => {
+            this.dispatchScrollendEvent();
+          });
+          this.preventNextNativeScrollEvent();
+        }
+      }
+    });
+  }
+  preventNextNativeScrollEvent() {
+    this._preventNextNativeScrollEvent = true;
+    requestAnimationFrame(() => {
+      this._preventNextNativeScrollEvent = false;
+    });
+  }
+  hasNestedScroll(node, { deltaX, deltaY }) {
+    const time = Date.now();
+    if (!node._lenis) node._lenis = {};
+    const cache = node._lenis;
+    let hasOverflowX;
+    let hasOverflowY;
+    let isScrollableX;
+    let isScrollableY;
+    let hasOverscrollBehaviorX;
+    let hasOverscrollBehaviorY;
+    let scrollWidth;
+    let scrollHeight;
+    let clientWidth;
+    let clientHeight;
+    if (time - (cache.time ?? 0) > 2e3) {
+      cache.time = Date.now();
+      const computedStyle = window.getComputedStyle(node);
+      cache.computedStyle = computedStyle;
+      hasOverflowX = [
+        "auto",
+        "overlay",
+        "scroll"
+      ].includes(computedStyle.overflowX);
+      hasOverflowY = [
+        "auto",
+        "overlay",
+        "scroll"
+      ].includes(computedStyle.overflowY);
+      hasOverscrollBehaviorX = ["auto"].includes(computedStyle.overscrollBehaviorX);
+      hasOverscrollBehaviorY = ["auto"].includes(computedStyle.overscrollBehaviorY);
+      cache.hasOverflowX = hasOverflowX;
+      cache.hasOverflowY = hasOverflowY;
+      if (!(hasOverflowX || hasOverflowY)) return false;
+      scrollWidth = node.scrollWidth;
+      scrollHeight = node.scrollHeight;
+      clientWidth = node.clientWidth;
+      clientHeight = node.clientHeight;
+      isScrollableX = scrollWidth > clientWidth;
+      isScrollableY = scrollHeight > clientHeight;
+      cache.isScrollableX = isScrollableX;
+      cache.isScrollableY = isScrollableY;
+      cache.scrollWidth = scrollWidth;
+      cache.scrollHeight = scrollHeight;
+      cache.clientWidth = clientWidth;
+      cache.clientHeight = clientHeight;
+      cache.hasOverscrollBehaviorX = hasOverscrollBehaviorX;
+      cache.hasOverscrollBehaviorY = hasOverscrollBehaviorY;
+    } else {
+      isScrollableX = cache.isScrollableX;
+      isScrollableY = cache.isScrollableY;
+      hasOverflowX = cache.hasOverflowX;
+      hasOverflowY = cache.hasOverflowY;
+      scrollWidth = cache.scrollWidth;
+      scrollHeight = cache.scrollHeight;
+      clientWidth = cache.clientWidth;
+      clientHeight = cache.clientHeight;
+      hasOverscrollBehaviorX = cache.hasOverscrollBehaviorX;
+      hasOverscrollBehaviorY = cache.hasOverscrollBehaviorY;
+    }
+    if (!(hasOverflowX && isScrollableX || hasOverflowY && isScrollableY)) return false;
+    const orientation = Math.abs(deltaX) >= Math.abs(deltaY) ? "horizontal" : "vertical";
+    let scroll;
+    let maxScroll;
+    let delta;
+    let hasOverflow;
+    let isScrollable;
+    let hasOverscrollBehavior;
+    if (orientation === "horizontal") {
+      scroll = Math.round(node.scrollLeft);
+      maxScroll = scrollWidth - clientWidth;
+      delta = deltaX;
+      hasOverflow = hasOverflowX;
+      isScrollable = isScrollableX;
+      hasOverscrollBehavior = hasOverscrollBehaviorX;
+    } else if (orientation === "vertical") {
+      scroll = Math.round(node.scrollTop);
+      maxScroll = scrollHeight - clientHeight;
+      delta = deltaY;
+      hasOverflow = hasOverflowY;
+      isScrollable = isScrollableY;
+      hasOverscrollBehavior = hasOverscrollBehaviorY;
+    } else return false;
+    if (!hasOverscrollBehavior && (scroll >= maxScroll || scroll <= 0)) return true;
+    return (delta > 0 ? scroll < maxScroll : scroll > 0) && hasOverflow && isScrollable;
+  }
+  /**
+  * The root element on which lenis is instanced
+  */
+  get rootElement() {
+    return this.options.wrapper === window ? document.documentElement : this.options.wrapper;
+  }
+  /**
+  * The limit which is the maximum scroll value
+  */
+  get limit() {
+    if (this.options.naiveDimensions) {
+      if (this.isHorizontal) return this.rootElement.scrollWidth - this.rootElement.clientWidth;
+      return this.rootElement.scrollHeight - this.rootElement.clientHeight;
+    }
+    return this.dimensions.limit[this.isHorizontal ? "x" : "y"];
+  }
+  /**
+  * Whether or not the scroll is horizontal
+  */
+  get isHorizontal() {
+    return this.options.orientation === "horizontal";
+  }
+  /**
+  * The actual scroll value
+  */
+  get actualScroll() {
+    const wrapper = this.options.wrapper;
+    return this.isHorizontal ? wrapper.scrollX ?? wrapper.scrollLeft : wrapper.scrollY ?? wrapper.scrollTop;
+  }
+  /**
+  * The current scroll value
+  */
+  get scroll() {
+    return this.options.infinite ? modulo(this.animatedScroll, this.limit) : this.animatedScroll;
+  }
+  /**
+  * The progress of the scroll relative to the limit
+  */
+  get progress() {
+    return this.limit === 0 ? 1 : this.scroll / this.limit;
+  }
+  /**
+  * Current scroll state
+  */
+  get isScrolling() {
+    return this._isScrolling;
+  }
+  set isScrolling(value) {
+    if (this._isScrolling !== value) {
+      this._isScrolling = value;
+      this.updateClassName();
+    }
+  }
+  /**
+  * Check if lenis is stopped
+  */
+  get isStopped() {
+    return this._isStopped;
+  }
+  set isStopped(value) {
+    if (this._isStopped !== value) {
+      this._isStopped = value;
+      this.updateClassName();
+    }
+  }
+  /**
+  * Check if lenis is locked
+  */
+  get isLocked() {
+    return this._isLocked;
+  }
+  set isLocked(value) {
+    if (this._isLocked !== value) {
+      this._isLocked = value;
+      this.updateClassName();
+    }
+  }
+  /**
+  * Check if lenis is smooth scrolling
+  */
+  get isSmooth() {
+    return this.isScrolling === "smooth";
+  }
+  /**
+  * Whether the user prefers reduced motion and lenis is honoring it (see `respectReducedMotion` option)
+  */
+  get prefersReducedMotion() {
+    return this.options.respectReducedMotion && this.reducedMotionMediaQuery.matches;
+  }
+  /**
+  * The class name applied to the wrapper element
+  */
+  get className() {
+    let className = "lenis";
+    if (this.options.autoToggle) className += " lenis-autoToggle";
+    if (this.isStopped) className += " lenis-stopped";
+    if (this.isLocked) className += " lenis-locked";
+    if (this.isScrolling) className += " lenis-scrolling";
+    if (this.isScrolling === "smooth") className += " lenis-smooth";
+    return className;
+  }
+  updateClassName() {
+    this.cleanUpClassName();
+    this.className.split(" ").forEach((className) => {
+      this.rootElement.classList.add(className);
+    });
+  }
+  cleanUpClassName() {
+    for (const className of Array.from(this.rootElement.classList)) if (className === "lenis" || className.startsWith("lenis-")) this.rootElement.classList.remove(className);
+  }
+};
+
+// assets/book/book.js
+import * as THREE2 from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+// assets/book/bend.js
+import * as THREE from "three";
+var NS = 32;
+var CURL = { lag: 0.95, power: 1.5 };
+var LIFT = 7e-4;
+var BULGE = 0.035;
+function leafProfile(theta, width, out = new Float32Array((NS + 1) * 2), { mode = "bent", lag = CURL.lag, power = CURL.power, bulge = BULGE } = {}) {
+  const ds = width / NS;
+  if (mode === "bulge") {
+    const c = Math.cos(theta), s = Math.sin(theta), b = bulge * s;
+    for (let i = 0; i <= NS; i++) {
+      const u = i / NS, w = b * Math.sin(Math.PI * u);
+      out[2 * i] = c * u * width - s * w;
+      out[2 * i + 1] = s * u * width + c * w;
+    }
+    return out;
+  }
+  let z = 0, y = 0;
+  for (let i = 0; i <= NS; i++) {
+    out[2 * i] = z;
+    out[2 * i + 1] = y;
+    if (i === NS) break;
+    const s = (i + 0.5) / NS;
+    const phi = mode === "rigid" ? theta : theta - lag * Math.sin(theta) * Math.pow(s, power);
+    z += Math.cos(phi) * ds;
+    y += Math.sin(phi) * ds;
+  }
+  return out;
+}
+function arcLength(p) {
+  let L = 0;
+  for (let i = 0; i < NS; i++) L += Math.hypot(p[2 * i + 2] - p[2 * i], p[2 * i + 3] - p[2 * i + 1]);
+  return L;
+}
+function leafGeometry(height, back = false) {
+  const pos = new Float32Array((NS + 1) * 2 * 3), uv = [], idx = [];
+  for (let j = 0; j < 2; j++) for (let i = 0; i <= NS; i++) uv.push(back ? 1 - i / NS : i / NS, j);
+  for (let i = 0; i < NS; i++) {
+    const a = i, b = i + 1, c = i + NS + 1, d = c + 1;
+    if (back) idx.push(a, c, b, b, c, d);
+    else idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.userData.height = height;
+  return g;
+}
+var _p = new Float32Array((NS + 1) * 2);
+function bendLeaf(geos, theta, width, base, opts) {
+  const p = leafProfile(theta, width, _p, opts), lift = base + LIFT * Math.sin(theta);
+  for (const g of geos) {
+    const a = g.attributes.position.array, h = g.userData.height;
+    for (let j = 0; j < 2; j++) for (let i = 0; i <= NS; i++) {
+      const k = (j * (NS + 1) + i) * 3;
+      a[k] = -h / 2 + h * j;
+      a[k + 1] = lift + p[2 * i + 1];
+      a[k + 2] = p[2 * i];
+    }
+    g.attributes.position.needsUpdate = true;
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+  }
+  return p;
+}
+
+// assets/book/pages.js
+var FERROW = {
+  paper: "#f0e9d6",
+  // the sheet before anything is drawn on it
+  fibreDark: [120, 100, 70],
+  fibreLight: [255, 255, 248],
+  formationDark: [150, 130, 95],
+  formationLight: [255, 252, 240],
+  gutter: [70, 52, 30],
+  toast: [150, 110, 60],
+  thumb: [141, 106, 64],
+  coffee: [137, 102, 59],
+  rules: { color: "rgba(116,119,103,.13)", top: 330, step: 109, rows: 8 },
+  // Ferrow's Edu SA Beginner hand (HANDS[2]): size 76, leading 107, margins 111 and 96, a 2 px drift down each line
+  hand: {
+    family: "Edu SA Beginner",
+    weight: 500,
+    fallback: '"Marker Felt", "Segoe Print", "Bradley Hand", cursive',
+    size: 76,
+    leading: 107,
+    margin: 111,
+    right: 96,
+    firstY: 343,
+    dateY: 190,
+    minSize: 60,
+    foot: 310,
+    ink: "#29333f"
+  },
+  print: { family: "Barlow Condensed", fallback: '"Arial Narrow", sans-serif' },
+  // the bookplate and the stamps
+  plate: { ink: "#171615", ink2: "#4a4744", accent: "#c8372d" },
+  stamp: { color: "#c8372d", alpha: 0.82, scale: 1 }
+};
+var RED = FERROW.stamp.color;
+var T = FERROW;
+var merge = (base, over = {}) => Object.fromEntries(Object.keys({ ...base, ...over }).map((k) => {
+  const b = base[k], o = over[k];
+  return [k, o && b && typeof b === "object" && !Array.isArray(b) ? { ...b, ...o } : o ?? b];
+}));
+function setTheme(over) {
+  T = merge(FERROW, over);
+  return T;
+}
+var getTheme = () => T;
+var rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${a})`;
+var rng = (s) => () => {
+  s = s + 1831565813 | 0;
+  let t = Math.imul(s ^ s >>> 15, 1 | s);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+var face = (px, weight = T.hand.weight) => `${weight} ${px}px "${T.hand.family}", ${T.hand.fallback}`;
+var caps = (px, weight = 600) => `${weight} ${px}px "${T.print.family}", ${T.print.fallback}`;
+var make = (w, h) => {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+};
+var toothTile = null;
+function tooth() {
+  if (toothTile) return toothTile;
+  toothTile = make(256, 256);
+  const c = toothTile.getContext("2d"), im = c.createImageData(256, 256), d = im.data, R = rng(5);
+  for (let i = 0; i < d.length; i += 4) {
+    const n = R() - 0.5, v = n > 0 ? 255 : 0;
+    d[i] = d[i + 1] = d[i + 2] = v;
+    d[i + 3] = Math.abs(n) * 2 * 22;
+  }
+  c.putImageData(im, 0, 0);
+  return toothTile;
+}
+function paperCanvas(gutterLeft, seed, W2, ratio, { coffee = false } = {}) {
+  const H = Math.round(W2 * ratio), cv = make(W2, H), c = cv.getContext("2d"), R = rng(seed), k = W2 / 1024;
+  c.fillStyle = T.paper;
+  c.fillRect(0, 0, W2, H);
+  for (let i = 0; i < 70; i++) {
+    const x = R() * W2, y = R() * H, r = (40 + R() * 160) * k, g = c.createRadialGradient(x, y, 0, x, y, r), d = R() < 0.5;
+    g.addColorStop(0, d ? rgba(T.formationDark, 0.05) : rgba(T.formationLight, 0.07));
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 2600; i++) {
+    const x = R() * W2, y = R() * H, a = R() * Math.PI, l = (4 + R() * (i % 7 === 0 ? 26 : 10)) * k;
+    c.strokeStyle = R() < 0.6 ? rgba(T.fibreDark, 0.04 + R() * 0.06) : rgba(T.fibreLight, 0.08 + R() * 0.1);
+    c.lineWidth = (0.6 + R() * 0.7) * k;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(x + Math.cos(a + 0.6) * l * 0.5, y + Math.sin(a + 0.6) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l);
+    c.stroke();
+  }
+  c.save();
+  c.fillStyle = c.createPattern(tooth(), "repeat");
+  c.translate(R() * 256, R() * 256);
+  c.fillRect(-256, -256, W2 + 512, H + 512);
+  c.restore();
+  const gx = gutterLeft ? 0 : W2, gg = c.createLinearGradient(gx, 0, gutterLeft ? 150 * k : W2 - 150 * k, 0);
+  gg.addColorStop(0, rgba(T.gutter, 0.34));
+  gg.addColorStop(0.35, rgba(T.gutter, 0.1));
+  gg.addColorStop(1, rgba(T.gutter, 0));
+  c.fillStyle = gg;
+  c.fillRect(0, 0, W2, H);
+  const e = 26 * k, outer = gutterLeft ? W2 : 0;
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, 0, e, 0, 0, W2, e], [0, H, 0, H - e, 0, H - e, W2, e], [outer, 0, gutterLeft ? W2 - e : e, 0, gutterLeft ? W2 - e : 0, 0, e, H]]) {
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, rgba(T.toast, 0.2));
+    g.addColorStop(1, rgba(T.toast, 0));
+    c.fillStyle = g;
+    c.fillRect(rx, ry, rw, rh);
+  }
+  const L = T.rules;
+  c.strokeStyle = L.color;
+  c.lineWidth = 1.3 * k;
+  for (let row = 0; row < L.rows; row++) {
+    const y = (L.top + row * L.step) * k;
+    c.beginPath();
+    c.moveTo(80 * k, y);
+    c.lineTo(W2 - 77 * k, y + 0.7 * k);
+    c.stroke();
+  }
+  const thumb = c.createRadialGradient(outer, H - 12 * k, 1, outer, H - 12 * k, 132 * k);
+  thumb.addColorStop(0, rgba(T.thumb, 0.25));
+  thumb.addColorStop(0.47, rgba(T.thumb, 0.09));
+  thumb.addColorStop(1, rgba(T.thumb, 0));
+  c.fillStyle = thumb;
+  c.fillRect(0, H - 150 * k, W2, 150 * k);
+  if (coffee) {
+    c.lineWidth = 3.2 * k;
+    c.strokeStyle = rgba(T.coffee, 0.12);
+    c.beginPath();
+    c.ellipse(W2 * (gutterLeft ? 0.86 : 0.14), H * 0.86, 65 * k, 58 * k, -0.18, 0.22, 5.55);
+    c.stroke();
+  }
+  return cv;
+}
+function pen(c, R, ink, kind, phase, x0, width, drift) {
+  return function write(word, x, y, px, fast = 0) {
+    c.font = face(px);
+    let at = x;
+    const chars = Array.from(word);
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i], advance = c.measureText(ch).width, unit = (at - x0) / width;
+      const wander = 1.8 * Math.sin(unit * 7 + phase) + 0.8 * Math.sin(unit * 19 + phase);
+      c.save();
+      c.translate(at, y + drift * unit + wander + (R() - 0.5) * 1.4);
+      c.rotate((R() - 0.5) * (0.036 + fast * 0.022));
+      c.transform(1 + (R() - 0.5) * 0.038, 0, -fast * 0.025, 1 + (R() - 0.5) * 0.047, 0, 0);
+      c.fillStyle = ink;
+      c.globalAlpha = kind === "pencil" ? 0.86 + R() * 0.07 : kind === "fountain" ? i === 0 || i === chars.length - 1 ? 0.98 : 0.88 + R() * 0.09 : 0.88 + R() * 0.1;
+      c.fillText(ch, 0, 0);
+      if (kind === "fountain" || kind === "ballpoint") {
+        c.globalAlpha = kind === "fountain" ? 0.15 : 0.07;
+        c.fillText(ch, kind === "fountain" ? 0.72 : 0.42, 0.32);
+      }
+      c.restore();
+      at += advance;
+    }
+    return at;
+  };
+}
+var advances = (c, word) => Array.from(word).reduce((sum, ch) => sum + c.measureText(ch).width, 0);
+function writeEntry(cv, entry, seed) {
+  const c = cv.getContext("2d"), W2 = cv.width, H = cv.height, k = W2 / 1024, R = rng(seed + 771), L = T.hand;
+  const margin = (entry.margin ?? L.margin) * k, right = L.right * k, width = W2 - margin - right;
+  let size = (entry.size ?? L.size) * k, leading = (entry.leading ?? L.leading) * k;
+  const firstY = (entry.firstY ?? L.firstY) * k, words = entry.text.split(" ");
+  const isCross = (w) => entry.cross && w === entry.cross.word, isInsert = (w) => entry.insert && w === entry.insert;
+  function arrange() {
+    c.font = face(size);
+    const gap2 = advances(c, " "), lines2 = [];
+    let line = [], used = 0;
+    for (const word of words) {
+      const extra = isCross(word) ? advances(c, entry.cross.was + " ") * 0.73 : 0;
+      const wide = isInsert(word) ? size * 0.52 : advances(c, word) + extra;
+      if (line.length && used + wide > width - 10 * k) {
+        lines2.push(line);
+        line = [];
+        used = 0;
+      }
+      line.push({ word, wide, extra });
+      used += wide + gap2;
+    }
+    if (line.length) lines2.push(line);
+    return { lines: lines2, gap: gap2 };
+  }
+  let { lines, gap } = arrange();
+  while (firstY + (lines.length - 1) * leading > H - L.foot * k && size > L.minSize * k) {
+    size -= 2 * k;
+    leading -= 2 * k;
+    ({ lines, gap } = arrange());
+  }
+  const ink = entry.ink || L.ink, write = pen(c, R, ink, entry.pen, R() * 6.2832, margin, width, 2 * k);
+  let maxRight = 0;
+  if (entry.when) write(entry.when, margin, L.dateY * k, Math.round(size * 0.66));
+  for (let row = 0; row < lines.length; row++) {
+    let x = margin + (R() - 0.5) * 10 * k;
+    const y = firstY + row * leading + (R() - 0.5) * 3 * k;
+    for (const { word, wide, extra } of lines[row]) {
+      if (isCross(word)) {
+        write(entry.cross.was, x, y - 2 * k, size * 0.72);
+        c.save();
+        c.strokeStyle = ink;
+        c.lineWidth = 4.4 * k;
+        c.beginPath();
+        c.moveTo(x - 1, y - size * 0.18);
+        c.quadraticCurveTo(x + extra * 0.4, y - size * 0.22, x + extra * 0.9, y - size * 0.37);
+        c.stroke();
+        c.restore();
+        maxRight = Math.max(maxRight, write(word, x + extra, y, size));
+      } else if (isInsert(word)) {
+        write(word, x - 0.2 * size, y - 0.8 * size, size * 0.66);
+        c.save();
+        c.strokeStyle = ink;
+        c.lineWidth = 3.4 * k;
+        c.beginPath();
+        c.moveTo(x, y - 4 * k);
+        c.lineTo(x + wide * 0.42, y - 0.18 * size);
+        c.lineTo(x + wide * 0.74, y - 5 * k);
+        c.stroke();
+        c.restore();
+        maxRight = Math.max(maxRight, x + wide);
+      } else maxRight = Math.max(maxRight, write(word, x, y, size));
+      x += wide + gap;
+    }
+  }
+  let foot = firstY + (lines.length - 1) * leading;
+  if (entry.sign) {
+    let sig = Math.round(size * 1.15);
+    c.font = face(sig);
+    while (advances(c, entry.sign) > width && sig > size * 0.75) {
+      sig -= 2;
+      c.font = face(sig);
+    }
+    const sx = W2 - right - advances(c, entry.sign), sy = Math.min(H - 126 * k, firstY + lines.length * leading + 70 * k);
+    maxRight = Math.max(maxRight, write(entry.sign, sx, sy, sig, 1));
+    foot = sy;
+  }
+  return { size: size / k, lines: lines.length, maxRight, limit: W2 - right, foot, footLimit: H - 110 * k, W: W2, H };
+}
+function writeLine(cv, text, x, y, px, { ink = T.hand.ink, pen: kind = "pencil", seed = 1, fast = 0 } = {}) {
+  const c = cv.getContext("2d"), k = cv.width / 1024, R = rng(seed + 97);
+  const write = pen(c, R, ink, kind, R() * 6.2832, x * k, Math.max(1, cv.width - x * k - T.hand.right * k), 2 * k);
+  return write(text, x * k, y * k, px * k, fast);
+}
+function stroke(c, pts, R, ink, lw) {
+  for (let pass = 0; pass < 2; pass++) {
+    c.beginPath();
+    c.strokeStyle = ink;
+    c.lineWidth = lw * (pass ? 0.6 : 1);
+    c.globalAlpha = pass ? 0.45 : 0.85;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    pts.forEach(([x, y], i) => {
+      const jx = (R() - 0.5) * lw * 0.9, jy = (R() - 0.5) * lw * 0.9;
+      i ? c.lineTo(x + jx, y + jy) : c.moveTo(x + jx, y + jy);
+    });
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+}
+var seg = (a, b, n = 6) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+function fir(c, x, y, h, R, ink, lw) {
+  stroke(c, seg([x, y], [x, y - h]), R, ink, lw);
+  for (let t = 0; t < 5; t++) {
+    const yy = y - h * (0.18 + t * 0.17), w = h * (0.34 - t * 0.06);
+    stroke(c, [[x - w, yy + h * 0.05], [x, yy - h * 0.12], [x + w, yy + h * 0.05]], R, ink, lw);
+  }
+}
+function sketch(cv, kind, cx, cy, s, ink = T.hand.ink, seed = 1) {
+  const c = cv.getContext("2d"), R = rng(seed + 31), k = cv.width / 1024, lw = 3.1 * k;
+  s *= k;
+  cx *= k;
+  cy *= k;
+  c.save();
+  if (kind === "cabin") {
+    const w = 1.5 * s, h = 0.8 * s;
+    stroke(c, seg([cx - 2.4 * s, cy], [cx + 2.4 * s, cy], 14), R, ink, lw);
+    stroke(c, [[cx - w / 2, cy], [cx - w / 2, cy - h], [cx, cy - h - 0.75 * s], [cx + w / 2, cy - h], [cx + w / 2, cy]], R, ink, lw);
+    stroke(c, [[cx - w / 2 - 0.12 * s, cy - h + 0.08 * s], [cx, cy - h - 0.86 * s], [cx + w / 2 + 0.12 * s, cy - h + 0.08 * s]], R, ink, lw);
+    stroke(c, [[cx - 0.5 * s, cy], [cx - 0.5 * s, cy - 0.5 * s], [cx - 0.2 * s, cy - 0.5 * s], [cx - 0.2 * s, cy]], R, ink, lw);
+    stroke(c, [[cx, cy - 0.15 * s], [cx, cy - 0.62 * s], [cx + 0.6 * s, cy - 0.62 * s], [cx + 0.6 * s, cy - 0.15 * s], [cx, cy - 0.15 * s]], R, ink, lw);
+    stroke(c, seg([cx + 0.3 * s, cy - 0.15 * s], [cx + 0.3 * s, cy - 0.62 * s], 3), R, ink, lw * 0.7);
+    stroke(c, [[cx + 0.42 * s, cy - h - 0.38 * s], [cx + 0.42 * s, cy - h - 0.62 * s], [cx + 0.56 * s, cy - h - 0.62 * s], [cx + 0.56 * s, cy - h - 0.3 * s]], R, ink, lw);
+    for (let i = 0; i < 3; i++) stroke(c, Array.from({ length: 8 }, (_, j) => [cx + 0.5 * s + Math.sin(j * 0.9 + i) * 0.08 * s + j * 0.04 * s, cy - h - 0.72 * s - j * 0.07 * s - i * 0.02 * s]), R, ink, lw * 0.6);
+    fir(c, cx - 1.65 * s, cy, 1.5 * s, R, ink, lw);
+    fir(c, cx + 1.7 * s, cy, 1.2 * s, R, ink, lw);
+    fir(c, cx + 2.1 * s, cy, 0.8 * s, R, ink, lw);
+  } else if (kind === "jetty") {
+    for (let i = 0; i < 4; i++) stroke(c, seg([cx - 2.2 * s + i * 0.3 * s, cy + i * 0.22 * s], [cx + 2.2 * s - i * 0.4 * s, cy + i * 0.22 * s], 10), R, ink, lw * 0.75);
+    stroke(c, [[cx - 2.3 * s, cy - 0.1 * s], [cx + 0.4 * s, cy - 0.1 * s]], R, ink, lw);
+    for (let i = 0; i < 4; i++) stroke(c, seg([cx - 2 * s + i * 0.75 * s, cy - 0.1 * s], [cx - 2 * s + i * 0.75 * s, cy + 0.32 * s], 3), R, ink, lw);
+    const sx = cx + 1.4 * s, sy = cy - 0.95 * s, r = 0.38 * s;
+    stroke(c, Array.from({ length: 19 }, (_, i) => [sx + Math.cos(i / 18 * 6.283) * r, sy + Math.sin(i / 18 * 6.283) * r]), R, ink, lw);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * 6.283;
+      stroke(c, [[sx + Math.cos(a) * r * 1.35, sy + Math.sin(a) * r * 1.35], [sx + Math.cos(a) * r * 1.75, sy + Math.sin(a) * r * 1.75]], R, ink, lw * 0.8);
+    }
+  } else if (kind === "firs") {
+    stroke(c, seg([cx - 1.6 * s, cy], [cx + 1.6 * s, cy], 10), R, ink, lw);
+    fir(c, cx - 0.8 * s, cy, 1.4 * s, R, ink, lw);
+    fir(c, cx, cy, 1.9 * s, R, ink, lw);
+    fir(c, cx + 0.85 * s, cy, 1.2 * s, R, ink, lw);
+  } else if (kind === "table") {
+    stroke(c, [[cx - 1.8 * s, cy - 0.4 * s], [cx + 1.8 * s, cy - 0.4 * s], [cx + 1.8 * s, cy + 0.4 * s], [cx - 1.8 * s, cy + 0.4 * s], [cx - 1.8 * s, cy - 0.4 * s]], R, ink, lw);
+    for (let i = 0; i < 8; i++) {
+      const x = cx + (-1.35 + i % 4 * 0.9) * s, y = cy + (i < 4 ? -0.62 : 0.62) * s, r = 0.17 * s;
+      stroke(c, Array.from({ length: 13 }, (_, j) => [x + Math.cos(j / 12 * 6.283) * r, y + Math.sin(j / 12 * 6.283) * r]), R, ink, lw * 0.8);
+    }
+  }
+  c.restore();
+}
+function stamp(cv, cx, cy, r, { ring = "FERROW \xB7 CABINS FOR WILD PLACES \xB7 ", mid = "THE 50", date = "", seed = 1, angle = -0.2, color = T.stamp.color } = {}) {
+  const k = cv.width / 1024;
+  r *= k * T.stamp.scale;
+  cx *= k;
+  cy *= k;
+  const S = Math.ceil(r * 2.4), off = make(S, S), c = off.getContext("2d"), R = rng(seed + 401);
+  c.translate(S / 2, S / 2);
+  c.strokeStyle = c.fillStyle = color;
+  c.lineWidth = 0.055 * r;
+  c.beginPath();
+  c.arc(0, 0, r, 0, 6.283);
+  c.stroke();
+  c.lineWidth = 0.03 * r;
+  c.beginPath();
+  c.arc(0, 0, r * 0.68, 0, 6.283);
+  c.stroke();
+  c.font = caps(r * 0.2, 600);
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const letters = Array.from(ring);
+  letters.forEach((ch, i) => {
+    c.save();
+    c.rotate(i / letters.length * 6.283);
+    c.translate(0, -r * 0.84);
+    c.fillText(ch, 0, 0);
+    c.restore();
+  });
+  c.font = caps(r * 0.34, 600);
+  c.fillText(mid, 0, date ? -r * 0.12 : 0);
+  if (date) {
+    c.font = caps(r * 0.15, 500);
+    c.fillText(date, 0, r * 0.26);
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 900; i++) {
+    c.globalAlpha = 0.3 + R() * 0.7;
+    c.fillRect(R() * S, R() * S, 1 + R() * 2.4 * k, 1 + R() * 2.4 * k);
+  }
+  const g = c.createLinearGradient(0, 0, S, S * 0.3);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(0.75, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,.55)");
+  c.globalAlpha = 1;
+  c.fillStyle = g;
+  c.fillRect(0, 0, S, S);
+  const p = cv.getContext("2d");
+  p.save();
+  p.translate(cx, cy);
+  p.rotate(angle);
+  p.globalAlpha = T.stamp.alpha;
+  p.drawImage(off, -S / 2, -S / 2);
+  p.restore();
+}
+function bookplate(cv, lines) {
+  const c = cv.getContext("2d"), W2 = cv.width, k = W2 / 1024, x = 212 * k, y = 300 * k, w = W2 - 424 * k, h = 470 * k;
+  const { ink, ink2, accent } = T.plate;
+  c.save();
+  c.strokeStyle = accent;
+  c.lineWidth = 2.2 * k;
+  c.strokeRect(x, y, w, h);
+  c.lineWidth = 1 * k;
+  c.strokeRect(x + 12 * k, y + 12 * k, w - 24 * k, h - 24 * k);
+  c.fillStyle = ink;
+  c.textAlign = "center";
+  const spaced = (t, px, weight, yy, color, track2 = 0.2) => {
+    c.font = caps(px, weight);
+    c.fillStyle = color;
+    const ch = Array.from(t), adv = ch.map((a) => c.measureText(a).width + px * track2), tot = adv.reduce((s, a) => s + a, 0) - px * track2;
+    let xx = W2 / 2 - tot / 2;
+    c.textAlign = "left";
+    ch.forEach((a, i) => {
+      c.fillText(a, xx, yy);
+      xx += adv[i];
+    });
+  };
+  spaced(lines[0], 70 * k, 600, y + 130 * k, ink, 0.24);
+  spaced(lines[1], 25 * k, 500, y + 180 * k, ink2, 0.2);
+  c.strokeStyle = accent;
+  c.lineWidth = 1.5 * k;
+  c.beginPath();
+  c.moveTo(W2 / 2 - 60 * k, y + 228 * k);
+  c.lineTo(W2 / 2 + 60 * k, y + 228 * k);
+  c.stroke();
+  spaced(lines[2], 34 * k, 600, y + 300 * k, ink, 0.18);
+  spaced(lines[3], 22 * k, 500, y + 352 * k, accent, 0.22);
+  spaced(lines[4], 22 * k, 500, y + 400 * k, ink2, 0.22);
+  c.restore();
+}
+function drawPages(items, W2, ratio, reverse2, theme) {
+  if (theme) setTheme(theme);
+  const inks = items.map((it, p) => {
+    const cv = make(W2, Math.round(W2 * ratio));
+    let layout = null;
+    if (it.entry) layout = writeEntry(cv, it.entry, it.seed);
+    if (it.draw) it.draw(cv);
+    return { cv, layout };
+  });
+  const canvases = items.map((it, p) => {
+    const cv = paperCanvas(it.side === "right", it.seed, W2, ratio, it), c = cv.getContext("2d"), q = reverse2(p);
+    c.save();
+    c.globalCompositeOperation = "multiply";
+    if (q !== null) {
+      c.globalAlpha = 0.07;
+      c.translate(W2, 0);
+      c.scale(-1, 1);
+      c.drawImage(inks[q].cv, 0, 0);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    c.globalAlpha = 1;
+    c.drawImage(inks[p].cv, 0, 0);
+    c.restore();
+    return cv;
+  });
+  return { canvases, layouts: inks.map((i) => i.layout) };
+}
+function fontsReady(ms = 2500) {
+  if (!document.fonts) return Promise.resolve(false);
+  const want = [face(T.hand.size), face(50, 400), caps(40, 600), caps(30, 500)].map((f) => document.fonts.load(f, "Aa Ferrow"));
+  return Promise.race([Promise.all(want).then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
+}
+
+// assets/book/book.js
+var DIMS = { PW: 0.185, PH: 0.25, ST: 0.011, CT: 3e-3, OV: 6e-3 };
+var STACK = { rest: 7e-4, gap: 22e-5 };
+var clamp2 = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
+var tex = (cv, srgb = true, aniso = 8) => {
+  const t = new THREE2.CanvasTexture(cv);
+  if (srgb) t.colorSpace = THREE2.SRGBColorSpace;
+  t.anisotropy = aniso;
+  return t;
+};
+function weaveCanvas() {
+  const N = 256, cv = document.createElement("canvas");
+  cv.width = cv.height = N;
+  const c = cv.getContext("2d"), R = rng(9);
+  c.fillStyle = "#808080";
+  c.fillRect(0, 0, N, N);
+  const p = 8;
+  for (let j = 0; j < N / p; j++) for (let i = 0; i < N / p; i++) {
+    const over = i + j & 1, v = 110 + R() * 40 + (over ? 40 : -10);
+    c.fillStyle = `rgb(${v},${v},${v})`;
+    if (over) c.fillRect(i * p + 1, j * p, p - 2, p);
+    else c.fillRect(i * p, j * p + 1, p, p - 2);
+  }
+  return cv;
+}
+function pageGeo(z0, z1, PH2, top) {
+  const NX = 9, NZ = 20, pos = [], uv = [], idx = [];
+  for (let j = 0; j <= NX; j++) for (let i = 0; i <= NZ; i++) {
+    const u = i / NZ, x = -PH2 / 2 + PH2 * j / NX, z = z0 + (z1 - z0) * u;
+    const cockle = 26e-5 * (0.5 + 0.5 * Math.sin(47 * x + 2.2 * Math.sin(21 * z))) * Math.sin(Math.PI * u) ** 2;
+    pos.push(x, top + 32e-5 + cockle, z);
+    uv.push(u, j / NX);
+  }
+  for (let j = 0; j < NX; j++) for (let i = 0; i < NZ; i++) {
+    const a = j * (NZ + 1) + i, b = a + 1, c = a + NZ + 1, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE2.BufferGeometry();
+  g.setAttribute("position", new THREE2.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE2.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+function buildBook({ leaves, pages, dims = DIMS, paperTint = 14208438, cover = 3296055, ribbon = 5771029, headbands = [14666402, 3494458] }) {
+  const { PW: PW2, PH: PH2, ST, CT, OV } = dims, TOP2 = CT + ST;
+  const group = new THREE2.Group();
+  group.name = "page-flip-book";
+  const inner = new THREE2.Group();
+  inner.rotation.y = Math.PI / 2;
+  group.add(inner);
+  const bump = tex(weaveCanvas(), false);
+  bump.wrapS = bump.wrapT = THREE2.RepeatWrapping;
+  bump.repeat.set(8, 6);
+  const green = new THREE2.Color(cover), boardGrey = new THREE2.Color(9666662);
+  const cloth = new THREE2.MeshPhysicalMaterial({ color: green, roughness: 0.86, sheen: 0.48, sheenColor: new THREE2.Color(6452572), sheenRoughness: 0.73, bumpMap: bump, bumpScale: 21e-5 });
+  const coverMat = cloth.clone();
+  coverMat.color.set(16777215);
+  coverMat.vertexColors = true;
+  const halfX = PH2 / 2 + OV, halfZ = (PW2 + OV) / 2, rad = 5e-3;
+  const outline = new THREE2.Shape();
+  outline.moveTo(-halfX + rad, -halfZ);
+  outline.lineTo(halfX - rad, -halfZ);
+  outline.quadraticCurveTo(halfX, -halfZ, halfX, -halfZ + rad);
+  outline.lineTo(halfX, halfZ - rad);
+  outline.quadraticCurveTo(halfX, halfZ, halfX - rad, halfZ);
+  outline.lineTo(-halfX + rad, halfZ);
+  outline.quadraticCurveTo(-halfX, halfZ, -halfX, halfZ - rad);
+  outline.lineTo(-halfX, -halfZ + rad);
+  outline.quadraticCurveTo(-halfX, -halfZ, -halfX + rad, -halfZ);
+  const pig = new THREE2.Color(), boards = [];
+  for (const side of [-1, 1]) {
+    const bevel = 55e-5;
+    const g = new THREE2.ExtrudeGeometry(outline, { depth: CT - 2 * bevel, steps: 1, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 5 });
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, bevel, side * halfZ);
+    const pos = g.attributes.position, col = [], uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), dx = halfX - Math.abs(x), dz = 2 * halfZ - Math.abs(z);
+      const nick = clamp2(1 - Math.hypot(dx * 0.88, dz) / (x * side < 0 ? 8e-3 : 55e-4)) * (0.44 + 0.55 * Math.sin(x * 3341 + z * 1934) ** 2);
+      const hinge = Math.exp(-Math.pow((Math.abs(z) - 9e-3) / 25e-4, 2));
+      pig.copy(green).lerp(boardGrey, nick).multiplyScalar(1 - 0.24 * hinge);
+      col.push(pig.r, pig.g, pig.b);
+      uv.setXY(i, x / PH2, z / PW2 + y / PW2);
+    }
+    g.setAttribute("color", new THREE2.Float32BufferAttribute(col, 3));
+    boards.push(g);
+  }
+  const boardMesh = new THREE2.Mesh(mergeGeometries(boards), coverMat);
+  inner.add(boardMesh);
+  const spine = new THREE2.Mesh(new THREE2.CylinderGeometry(8e-3, 8e-3, PH2 + 2 * OV, 16, 1, false, Math.PI, Math.PI), cloth);
+  spine.rotation.z = Math.PI / 2;
+  spine.position.y = CT + 5e-3;
+  inner.add(spine);
+  const bands = [];
+  for (const end of [-1, 1]) {
+    const g = new THREE2.CylinderGeometry(15e-4, 15e-4, 0.014, 8, 14), p = g.attributes.position, col = [], cream = new THREE2.Color(headbands[0]), pine = new THREE2.Color(headbands[1]);
+    for (let i = 0; i < p.count; i++) {
+      const c = Math.floor((p.getY(i) + 71e-4) / 1e-3) % 3 === 0 ? pine : cream;
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute("color", new THREE2.Float32BufferAttribute(col, 3));
+    g.rotateX(Math.PI / 2);
+    g.translate(end * (PH2 / 2 + 1e-3), TOP2 - 14e-4, 0);
+    bands.push(g);
+  }
+  inner.add(new THREE2.Mesh(mergeGeometries(bands), new THREE2.MeshStandardMaterial({ roughness: 0.9, vertexColors: true })));
+  const edge = document.createElement("canvas");
+  edge.width = 256;
+  edge.height = 128;
+  const ec = edge.getContext("2d"), rand = rng(716);
+  ec.fillStyle = "#e8ddc6";
+  ec.fillRect(0, 0, 256, 128);
+  for (let y = 0; y < 128; y += 1.6 + rand() * 1.2) {
+    const lift = rand() * 1.2 - 0.6;
+    ec.strokeStyle = `rgba(99,79,54,${0.13 + 0.18 * rand()})`;
+    ec.lineWidth = 0.52 + rand() * 0.48;
+    ec.beginPath();
+    ec.moveTo(0, y);
+    ec.quadraticCurveTo(130, y + lift, 256, y + lift * 0.5);
+    ec.stroke();
+  }
+  const edgeMat = new THREE2.MeshStandardMaterial({ map: tex(edge), color: paperTint, roughness: 0.95 }), creamMat = new THREE2.MeshStandardMaterial({ color: paperTint, roughness: 0.95 });
+  const blocks = [], sides = [], faces = [];
+  for (const sign of [-1, 1]) {
+    const block = new THREE2.BoxGeometry(PH2, ST, PW2 - 4e-3);
+    block.translate(0, CT + ST / 2, sign * (PW2 / 2 + 2e-3));
+    const off = blocks.length * block.attributes.position.count;
+    for (const grp of block.groups) {
+      const list = grp.materialIndex === 2 || grp.materialIndex === 3 ? faces : sides;
+      for (let i = grp.start; i < grp.start + grp.count; i++) list.push(block.index.getX(i) + off);
+    }
+    blocks.push(block);
+  }
+  const leavesGeo = mergeGeometries(blocks);
+  leavesGeo.setIndex([...sides, ...faces]);
+  leavesGeo.addGroup(0, sides.length, 0);
+  leavesGeo.addGroup(sides.length, faces.length, 1);
+  inner.add(new THREE2.Mesh(leavesGeo, [edgeMat, creamMat]));
+  const maps = pages.map((cv) => tex(cv));
+  const mats = maps.map((map) => new THREE2.MeshStandardMaterial({ map, color: paperTint, roughness: 0.92, metalness: 0 }));
+  const baseL = new THREE2.Mesh(pageGeo(-PW2, 0, PH2, TOP2), mats[0]), baseR = new THREE2.Mesh(pageGeo(0, PW2, PH2, TOP2), mats[2 * leaves + 1]);
+  inner.add(baseL, baseR);
+  const leafs = [];
+  for (let k = 0; k < leaves; k++) {
+    const fg = leafGeometry(PH2, false), bg = leafGeometry(PH2, true);
+    const front = new THREE2.Mesh(fg, mats[2 * k + 1]), back = new THREE2.Mesh(bg, mats[2 * k + 2]);
+    front.name = `leaf ${k} front`;
+    back.name = `leaf ${k} back`;
+    inner.add(front, back);
+    leafs.push({ k, geos: [fg, bg], front, back, theta: -1, base: 0, profile: null });
+  }
+  const tailY = 34e-5;
+  const points = [[0.097, TOP2 - 3e-3, -1e-3], [0.12, TOP2 - 2e-3, 0], [0.128, TOP2 - 25e-4, 2e-3], [0.134, 6e-3, 46e-4], [0.142, tailY + 14e-4, 9e-3], [0.154, tailY, 0.012], [0.167, tailY + 5e-4, 8e-3], [0.18, tailY, 3e-3]].map((p) => new THREE2.Vector3(...p));
+  const path = new THREE2.CatmullRomCurve3(points), rpos = [], ruv = [], ridx = [], SEG = 28;
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG, p = path.getPoint(t), tangent = path.getTangent(t), side = new THREE2.Vector3(-tangent.z, 0, tangent.x).normalize();
+    side.applyAxisAngle(tangent, 0.62 * Math.sin(Math.PI * t) ** 2 * Math.sin(2 * Math.PI * t + 0.5));
+    for (const across of [-1, 0, 1]) {
+      const q = p.clone().addScaledVector(side, across * 31e-4);
+      if (i === SEG && across === 0) q.addScaledVector(tangent, -25e-4);
+      const dome = 24e-5 * (1 - Math.abs(across));
+      rpos.push(q.x, q.y + dome, q.z, q.x, q.y - 27e-5, q.z);
+      ruv.push(t, (across + 1) / 2, t, (across + 1) / 2);
+    }
+    if (!i) continue;
+    const a = (i - 1) * 6, b = i * 6;
+    for (const j of [0, 2]) ridx.push(a + j, a + j + 2, b + j, a + j + 2, b + j + 2, b + j, a + j + 1, b + j + 1, a + j + 3, a + j + 3, b + j + 1, b + j + 3);
+    ridx.push(a, b, a + 1, b, b + 1, a + 1, a + 4, a + 5, b + 4, b + 4, a + 5, b + 5);
+  }
+  const ribbonGeo = new THREE2.BufferGeometry();
+  ribbonGeo.setIndex(ridx);
+  ribbonGeo.setAttribute("position", new THREE2.Float32BufferAttribute(rpos, 3));
+  ribbonGeo.setAttribute("uv", new THREE2.Float32BufferAttribute(ruv, 2));
+  ribbonGeo.computeVertexNormals();
+  inner.add(new THREE2.Mesh(ribbonGeo, new THREE2.MeshPhysicalMaterial({ color: ribbon, roughness: 0.47, sheen: 0.66, sheenRoughness: 0.34, sheenColor: new THREE2.Color(ribbon).lerp(new THREE2.Color(16777215), 0.12), side: THREE2.DoubleSide })));
+  {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 128;
+    const c = cv.getContext("2d"), g = c.createRadialGradient(64, 64, 10, 64, 64, 64);
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop(0.55, "rgba(0,0,0,.7)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+    const m = new THREE2.Mesh(new THREE2.PlaneGeometry(PH2 + 0.07, PW2 * 2 + 0.08), new THREE2.MeshBasicMaterial({ color: 0, alphaMap: tex(cv, false, 1), transparent: true, opacity: 0.55, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 6e-4;
+    m.renderOrder = -1;
+    inner.add(m);
+  }
+  inner.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false;
+      o.receiveShadow = !o.material.transparent;
+    }
+  });
+  const restY = (k, left) => TOP2 + STACK.rest + (left ? k : leaves - 1 - k) * STACK.gap;
+  function setAngles(thetas, opts) {
+    const mode = opts?.mode || "bent";
+    for (const L of leafs) {
+      const th = clamp2(thetas[L.k], 0, Math.PI);
+      if (Math.abs(th - L.theta) < 1e-5 && L.mode === mode) continue;
+      const base = restY(L.k, false) + (restY(L.k, true) - restY(L.k, false)) * (th / Math.PI);
+      L.profile = Float32Array.from(bendLeaf(L.geos, th, PW2, base, { mode }));
+      L.theta = th;
+      L.base = base;
+      L.mode = mode;
+      const turning = th > 1e-4 && th < Math.PI - 1e-4;
+      L.front.castShadow = L.back.castShadow = turning;
+    }
+  }
+  const _v = new THREE2.Vector3();
+  function section(k) {
+    const g = leafs[k].geos[0], a = g.attributes.position.array, out = [];
+    group.updateMatrixWorld(true);
+    for (let i = 0; i <= NS; i++) {
+      _v.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]).applyMatrix4(inner.matrixWorld);
+      out.push([_v.x, _v.y, _v.z]);
+    }
+    return out;
+  }
+  function spreadBox() {
+    group.updateMatrixWorld(true);
+    const box = new THREE2.Box3();
+    for (const x of [-PH2 / 2, PH2 / 2]) for (const y of [TOP2, TOP2 + 3e-3]) for (const z of [-PW2, PW2]) box.expandByPoint(_v.set(x, y, z).applyMatrix4(inner.matrixWorld));
+    return box;
+  }
+  function repaint(p, cv) {
+    maps[p].image = cv;
+    maps[p].needsUpdate = true;
+  }
+  return { group, inner, leaves: leafs, materials: mats, maps, dims: { ...dims, TOP: TOP2 }, restY, setAngles, section, spreadBox, repaint, profile: leafProfile };
+}
+
+// assets/book/reader.js
+var clamp3 = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
+var io = (t) => {
+  t = clamp3(t);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+var ss = (t) => {
+  t = clamp3(t);
+  return t * t * (3 - 2 * t);
+};
+var lerp2 = (a, b, t) => a + (b - a) * t;
+var PACE = { rest: 0.8, turn: 1, pull: 1, end: 0.4 };
+var CAMERA = {
+  elevation: 35,
+  fov: 30,
+  fitW: 0.9,
+  fitH: 0.44,
+  phoneFitW: 0.235,
+  phoneFitH: 0.36,
+  pan: 0.022,
+  lean: 0.035,
+  endElevation: 58,
+  endFitW: 1.3,
+  phoneEndFitW: 0.62,
+  offset: [-0.05, 0.075],
+  phoneOffset: [0, -0.045]
+};
+function createReader({ leaves, intro = true, pace = PACE } = {}) {
+  const segs = [];
+  let at = 0;
+  if (intro) segs.push({ type: "turn", leaf: 0, from: -pace.turn, to: 0, intro: true });
+  for (let s = intro ? 1 : 0; s <= leaves; s++) {
+    segs.push({ type: "rest", spread: s, from: at, to: at += pace.rest });
+    if (s < leaves) segs.push({ type: "turn", leaf: s, from: at, to: at += pace.turn });
+  }
+  segs.push({ type: "pull", from: at, to: at += pace.pull });
+  segs.push({ type: "end", from: at, to: at += pace.end });
+  const total = at, start = intro ? -pace.turn : 0;
+  const turns = segs.filter((s) => s.type === "turn");
+  function stateAt(P, snap = false) {
+    P = clamp3(P, start, total);
+    const thetas = new Array(leaves).fill(0);
+    for (const s of turns) {
+      const t2 = (P - s.from) / (s.to - s.from);
+      thetas[s.leaf] = snap ? t2 >= 0.5 ? Math.PI : 0 : Math.PI * io(t2);
+    }
+    let seg2 = segs[segs.length - 1];
+    for (const s of segs) if (P < s.to) {
+      seg2 = s;
+      break;
+    }
+    const t = clamp3((P - seg2.from) / (seg2.to - seg2.from));
+    let read = 0, lean = 0, pull = 0;
+    if (seg2.type === "rest") {
+      read = -1 + 2 * ss(t);
+      lean = -Math.sin(Math.PI * t);
+    } else if (seg2.type === "turn") {
+      read = 1 - 2 * io(t);
+      lean = Math.sin(Math.PI * t);
+    } else if (seg2.type === "pull") {
+      read = 1 - ss(t);
+      pull = ss(t);
+    } else pull = 1;
+    if (snap) {
+      read = 0;
+      lean = 0;
+      pull = seg2.type === "end" || seg2.type === "pull" && t >= 0.5 ? 1 : 0;
+    }
+    const spread = thetas.filter((th) => th > Math.PI / 2).length;
+    return { P, thetas, seg: seg2, t, read, lean, pull, spread };
+  }
+  function scrollFor(k, t) {
+    const s = turns.find((x) => x.leaf === k);
+    return !s || s.intro ? null : s.from + (s.to - s.from) * clamp3(t);
+  }
+  return { segs, total, start, stateAt, scrollFor, leaves };
+}
+function cameraAt(st2, { aspect, top, cam: cam2 = CAMERA, zoom = 1, shift = [0, 0] }) {
+  const pf = clamp3((1.25 - aspect) / 0.65);
+  const vt = Math.tan(cam2.fov * Math.PI / 360), ht = vt * aspect;
+  const fitW = lerp2(cam2.fitW, cam2.phoneFitW, pf), fitH = lerp2(cam2.fitH, cam2.phoneFitH, pf);
+  const read = Math.max(fitW / 2 / ht, fitH / 2 / vt);
+  const endW = lerp2(cam2.endFitW, cam2.phoneEndFitW, pf), end = Math.max(endW / 2 / ht, 0.36 / 2 / vt) * 1.05;
+  const p = st2.pull, d = lerp2(read * zoom * (1 + cam2.lean * st2.lean), end, p);
+  const el = lerp2(cam2.elevation, cam2.endElevation, p) * Math.PI / 180;
+  const pan = lerp2(cam2.pan, 0.0925, pf);
+  const target = [st2.read * pan * (1 - p), top, 4e-3 * (1 - p)];
+  const eye = [target[0], target[1] + d * Math.sin(el), target[2] + d * Math.cos(el)];
+  const [ox, oy] = [lerp2(cam2.offset[0], cam2.phoneOffset[0], pf), lerp2(cam2.offset[1], cam2.phoneOffset[1], pf)];
+  return { eye, target, fov: cam2.fov, offset: [(ox + shift[0]) * (1 - 0.6 * p), oy + shift[1] * (1 - p)], distance: d, phone: pf };
+}
+function follow(P, goal, dt, tau = 0.12) {
+  const next = P + (goal - P) * (1 - Math.exp(-dt / tau));
+  return Math.abs(goal - next) < 1e-4 ? goal : next;
+}
+function fitClear({ project, poses, rects, width, gap = 16, steps = 24 }) {
+  const fit2 = { zoom: 1, shift: [0, 0] };
+  for (let i = 0; i < steps; i++) {
+    let push = 0, hit = false;
+    for (const st2 of poses) {
+      const q = project(st2, fit2), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+      const bb = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+      for (const r of rects) {
+        const ox = Math.min(bb.r, r.right + gap) - Math.max(bb.l, r.left - gap), oy = Math.min(bb.b, r.bottom + gap) - Math.max(bb.t, r.top - gap);
+        if (ox <= 0 || oy <= 0) continue;
+        hit = true;
+        push += ((r.left + r.right) / 2 > (bb.l + bb.r) / 2 ? -1 : 1) * (ox / width);
+      }
+    }
+    if (!hit) break;
+    fit2.shift[0] += clamp3(push * 0.6, -0.03, 0.03);
+    fit2.zoom *= 1.03;
+  }
+  return fit2;
+}
+
+// demo/src/content.js
+var LEAVES = 4;
+var G = {
+  ines: {
+    when: "Tallmoss, October",
+    sign: "Ines",
+    ink: "#292b2d",
+    pen: "liner",
+    cross: { word: "three.", was: "two" },
+    text: "We booked one night and stayed three. The bed faces the trees, and every morning I sat there with my coffee until it went cold."
+  },
+  noor: {
+    when: "Still Water, August",
+    sign: "Noor, Yusuf and the kids",
+    ink: "#263e73",
+    pen: "ballpoint",
+    insert: "even",
+    text: "The kids claimed the loft on the first night and we didn\u2019t see them again until breakfast. I swam off the jetty every morning, even in the rain."
+  },
+  lea: {
+    when: "High Larch, January",
+    sign: "Lea and Tomas",
+    ink: "#29333f",
+    pen: "pencil",
+    text: "We came for the snow and spent most of it in the sauna. It faces west, so every evening we went in just before the sun went down."
+  },
+  marc: {
+    when: "Saltwind, July",
+    sign: "Marc, and all eight of us",
+    ink: "#403027",
+    pen: "fountain",
+    text: "Eight of us around one long table, no signal and the sea right outside. My dad still talks about it."
+  },
+  hanna: {
+    when: "Tallmoss, February",
+    sign: "Hanna",
+    ink: "#24304c",
+    pen: "ballpoint",
+    text: "I came on my own to finish a book. I finished it, and I can light a wood stove now."
+  },
+  elin: {
+    when: "Tallmoss, December",
+    sign: "Elin and Per",
+    ink: "#2c4579",
+    pen: "ballpoint",
+    text: "The power went out on our second night. We cooked on the stove and played cards by candlelight. Best night of the trip."
+  }
+};
+var HOST = { ink: "#29333f", pen: "pencil" };
+var PAGES = [
+  { side: "left", seed: 11, label: "The bookplate", draw(cv) {
+    bookplate(cv, ["FERROW", "CABINS FOR WILD PLACES", "CABIN BOOK \xB7 THE 50", "TALLMOSS \xB7 NO. 03", "DRAWN, BUILT AND RUN BY US"]);
+    writeLine(cv, "Write in it.", 240, 930, 64, { ...HOST, seed: 3 });
+    writeLine(cv, "The next guests will read it.", 240, 1030, 64, { ...HOST, seed: 4 });
+  } },
+  { side: "right", seed: 12, label: "Cabin book", draw(cv) {
+    writeLine(cv, "Cabin book", 150, 300, 132, { ...HOST, seed: 5 });
+    writeLine(cv, "Ferrow 50, Tallmoss", 160, 420, 66, { ...HOST, seed: 6 });
+    sketch(cv, "cabin", 500, 860, 128, HOST.ink, 7);
+    writeLine(cv, "opened in March", 160, 1020, 56, { ...HOST, seed: 8 });
+    stamp(cv, 790, 1150, 96, { mid: "THE 50", date: "4 MAR 2026", seed: 2, angle: -0.22 });
+  } },
+  { side: "left", seed: 13, coffee: true, label: "Ines", entry: G.ines },
+  { side: "right", seed: 14, label: "Noor, Yusuf and the kids", entry: G.noor },
+  { side: "left", seed: 15, label: "Lea and Tomas", entry: G.lea, draw(cv) {
+    stamp(cv, 220, 1215, 82, { mid: "THE 50", date: "18 JAN 2026", seed: 5, angle: 0.18 });
+  } },
+  { side: "right", seed: 16, label: "Marc, and all eight of us", entry: G.marc, draw(cv) {
+    sketch(cv, "table", 470, 1030, 92, G.marc.ink, 9);
+  } },
+  { side: "left", seed: 17, label: "Hanna", entry: G.hanna, draw(cv) {
+    sketch(cv, "firs", 330, 1020, 92, G.hanna.ink, 10);
+    stamp(cv, 770, 1205, 80, { mid: "THE 50", date: "9 FEB 2026", seed: 7, angle: -0.12 });
+  } },
+  { side: "right", seed: 18, label: "Mira\u2019s drawing", draw(cv) {
+    writeLine(cv, "Our cabin", 170, 290, 104, { ink: "#2f5a3f", pen: "pencil", seed: 11 });
+    sketch(cv, "cabin", 520, 820, 150, "#2f5a3f", 12);
+    sketch(cv, "jetty", 520, 1040, 70, "#263e73", 13);
+    writeLine(cv, "by Mira, 6", 600, 1230, 64, { ink: "#2f5a3f", pen: "pencil", seed: 14 });
+  } },
+  { side: "left", seed: 19, label: "Elin and Per", entry: G.elin },
+  { side: "right", seed: 20, label: "Your turn", draw(cv) {
+    writeLine(cv, "Your turn.", 150, 300, 104, { ...HOST, seed: 15 });
+    sketch(cv, "firs", 760, 1130, 70, HOST.ink, 16);
+    stamp(cv, 300, 1170, 84, { mid: "THE 50", date: "", seed: 9, angle: 0.25 });
+  } }
+];
+var reverse = (p) => p === 0 || p === 2 * LEAVES + 1 ? null : p % 2 === 1 ? p + 1 : p - 1;
+var SPREADS = Array.from({ length: LEAVES + 1 }, (_, s) => [PAGES[2 * s].label, PAGES[2 * s + 1].label]);
+var NOTES = PAGES.filter((p) => p.entry).map((p) => p.entry);
+
+// demo/src/oak.js
+import * as THREE3 from "three";
+function oakCanvas(N = 2048) {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = N;
+  const c = cv.getContext("2d"), R = rng(23), planks = 8, ph = N / planks;
+  for (let p = 0; p < planks; p++) {
+    const y0 = p * ph, hue = 32 + R() * 5, sat = 30 + R() * 9, lit = 55 + R() * 7;
+    c.fillStyle = `hsl(${hue} ${sat}% ${lit}%)`;
+    c.fillRect(0, y0, N, ph);
+    c.save();
+    c.beginPath();
+    c.rect(0, y0, N, ph);
+    c.clip();
+    for (let i = 0; i < 9; i++) {
+      const y = y0 + R() * ph, h = 10 + R() * 50;
+      c.fillStyle = R() < 0.5 ? `hsla(${hue - 3} ${sat + 8}% ${lit - 12}% / .14)` : `hsla(${hue + 2} ${sat}% ${lit + 8}% / .16)`;
+      c.fillRect(0, y, N, h);
+    }
+    const arch = R() < 0.55, ax = R() * N, ay = y0 + ph * (0.35 + R() * 0.3);
+    for (let i = 0; i < 150; i++) {
+      const base = y0 + R() * ph, f1 = 2e-3 + R() * 3e-3, f2 = 0.011 + R() * 0.01, p1 = R() * 6.28, p2 = R() * 6.28, a1 = 2 + R() * 6, a2 = 0.6 + R() * 1.4;
+      c.strokeStyle = `hsla(${hue - 6} ${sat + 12}% ${lit - 26 - R() * 12}% / ${0.05 + R() * 0.12})`;
+      c.lineWidth = 0.6 + R() * 1.8;
+      c.beginPath();
+      for (let x = -20; x <= N + 20; x += 16) {
+        let y = base + a1 * Math.sin(x * f1 + p1) + a2 * Math.sin(x * f2 + p2);
+        if (arch) {
+          const dx = (x - ax) / N, k = (base - ay) / ph;
+          y += -Math.exp(-dx * dx * 18) * (60 + 140 * Math.abs(k)) * Math.sign(k || 1) * 0.4;
+        }
+        x < 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+    for (let i = 0; i < 220; i++) {
+      const x = R() * N, y = y0 + R() * ph, l = 3 + R() * 10;
+      c.fillStyle = `rgba(255,240,215,${0.06 + R() * 0.1})`;
+      c.fillRect(x, y, l, 1 + R() * 1.4);
+    }
+    for (let i = 0; i < 2600; i++) {
+      const x = R() * N, y = y0 + R() * ph;
+      c.fillStyle = `rgba(70,45,25,${0.06 + R() * 0.12})`;
+      c.fillRect(x, y, 2 + R() * 5, 0.8 + R() * 0.6);
+    }
+    if (R() < 0.7) {
+      const x = R() * N;
+      c.fillStyle = "rgba(60,40,22,.45)";
+      c.fillRect(x, y0, 2, ph);
+      c.fillStyle = "rgba(255,245,225,.18)";
+      c.fillRect(x + 2, y0, 1, ph);
+    }
+    c.restore();
+    c.fillStyle = "rgba(55,36,20,.55)";
+    c.fillRect(0, y0, N, 2.5);
+    c.fillStyle = "rgba(255,245,225,.16)";
+    c.fillRect(0, y0 + 2.5, N, 1.2);
+  }
+  return cv;
+}
+function buildTable({ size = [3.6, 2.4], tile = 1.2, anisotropy = 8 } = {}) {
+  const map = new THREE3.CanvasTexture(oakCanvas());
+  map.colorSpace = THREE3.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE3.RepeatWrapping;
+  map.repeat.set(size[0] / tile, size[1] / tile);
+  map.anisotropy = anisotropy;
+  const mat = new THREE3.MeshPhysicalMaterial({ map, roughness: 0.6, clearcoat: 0.18, clearcoatRoughness: 0.42, bumpMap: map, bumpScale: 35e-5 });
+  const top = new THREE3.Mesh(new THREE3.PlaneGeometry(size[0], size[1]), mat);
+  top.rotation.x = -Math.PI / 2;
+  top.receiveShadow = true;
+  top.name = "oak table";
+  return top;
+}
+function buildPencil() {
+  const g = new THREE3.Group();
+  g.name = "pencil";
+  const L = 0.165, r = 36e-4;
+  const body = new THREE3.Mesh(new THREE3.CylinderGeometry(r, r, L, 6), new THREE3.MeshPhysicalMaterial({ color: 2372138, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2, flatShading: true }));
+  const wood = new THREE3.Mesh(new THREE3.CylinderGeometry(r * 0.98, 9e-4, 0.019, 6), new THREE3.MeshStandardMaterial({ color: 14267530, roughness: 0.8, flatShading: true }));
+  const lead = new THREE3.Mesh(new THREE3.CylinderGeometry(9e-4, 1e-4, 4e-3, 8), new THREE3.MeshStandardMaterial({ color: 2763308, roughness: 0.4, metalness: 0.3 }));
+  const ferrule = new THREE3.Mesh(new THREE3.CylinderGeometry(r * 1.04, r * 1.04, 0.012, 16), new THREE3.MeshStandardMaterial({ color: 11901802, roughness: 0.35, metalness: 1 }));
+  const eraser = new THREE3.Mesh(new THREE3.CylinderGeometry(r * 0.96, r * 0.96, 8e-3, 16), new THREE3.MeshStandardMaterial({ color: 13121325, roughness: 0.9 }));
+  wood.position.y = L / 2 + 95e-4;
+  lead.position.y = L / 2 + 0.019 + 2e-3;
+  ferrule.position.y = -L / 2 - 6e-3;
+  eraser.position.y = -L / 2 - 0.016;
+  g.add(body, wood, lead, ferrule, eraser);
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  g.rotation.z = Math.PI / 2;
+  g.rotation.y = 0;
+  const holder = new THREE3.Group();
+  holder.add(g);
+  g.position.y = r;
+  return holder;
+}
+
+// demo/src/main.js
+var params = new URLSearchParams(location.search);
+var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+var $ = (s) => document.querySelector(s);
+var note = $("#note");
+var say = (t) => {
+  note.textContent = t;
+};
+var pad2 = (n) => String(n).padStart(2, "0");
+$("#notes").innerHTML = NOTES.map((n) => `<li><blockquote>${n.text}</blockquote><p>${n.sign}, ${n.when}</p></li>`).join("");
+var renderer = null;
+try {
+  renderer = new THREE4.WebGLRenderer({ canvas: $("#gl"), antialias: true, powerPreference: "high-performance" });
+} catch {
+  renderer = null;
+}
+if (!renderer) {
+  $("#fallback").hidden = false;
+  $(".panel").hidden = true;
+  document.documentElement.classList.add("is-ready");
+  throw new Error("no WebGL");
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.outputColorSpace = THREE4.SRGBColorSpace;
+renderer.toneMapping = THREE4.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE4.PCFShadowMap;
+var scene = new THREE4.Scene();
+var ROOM = new THREE4.Color(2300950);
+scene.background = ROOM;
+scene.fog = new THREE4.Fog(ROOM, 2.4, 6.5);
+var camera = new THREE4.PerspectiveCamera(30, innerWidth / innerHeight, 0.02, 12);
+var key = new THREE4.SpotLight(16765601, 9, 0, 0.5, 0.9, 2);
+key.position.set(-0.66, 1.22, -0.5);
+key.target.position.set(0.04, 0, 0.03);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.near = 0.6;
+key.shadow.camera.far = 3.2;
+key.shadow.focus = 0.9;
+key.shadow.bias = -25e-5;
+key.shadow.normalBias = 18e-4;
+key.shadow.radius = 3;
+key.shadow.intensity = 0.72;
+scene.add(key, key.target);
+scene.add(new THREE4.HemisphereLight(16773340, 3877405, 0.5));
+var rim = new THREE4.DirectionalLight(13031167, 0.28);
+rim.position.set(1.4, 1.1, -1.6);
+scene.add(rim);
+var table = buildTable();
+scene.add(table);
+var pencil = buildPencil();
+pencil.position.set(0.26, 0, 0.19);
+pencil.rotation.y = -0.52;
+scene.add(pencil);
+await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+var W = innerWidth < 760 ? 768 : 1024;
+var RATIO = 0.25 / 0.185;
+var tf = performance.now();
+var fontsOk = await fontsReady(2500);
+var fontsMs = performance.now() - tf;
+var paint = () => drawPages(PAGES, W, RATIO, reverse);
+var tp = performance.now();
+var drawn = paint();
+var pagesMs = performance.now() - tp;
+var tb = performance.now();
+var book = buildBook({ leaves: LEAVES, pages: drawn.canvases, paperTint: 15986144 });
+var bookMs = performance.now() - tb;
+book.group.rotation.y = -0.035;
+scene.add(book.group);
+var { PW, PH, TOP } = book.dims;
+if (!fontsOk && document.fonts) document.fonts.ready.then(() => {
+  drawn = paint();
+  drawn.canvases.forEach((cv, p) => book.repaint(p, cv));
+});
+var reader = createReader({ leaves: LEAVES });
+var INTRO = { delay: 0.5, dur: 1.8 };
+var st = { P: reduced ? 0 : reader.start, introT: 0, intro: !reduced, k: 1, mode: "bent", xray: false, scrolled: false };
+var modeParam = params.get("mode");
+if (["rigid", "bulge"].includes(modeParam)) st.mode = modeParam;
+var track = $("#track");
+var sizeTrack = () => {
+  track.style.height = `${Math.round((reader.total + 1) * innerHeight)}px`;
+};
+sizeTrack();
+var lenis = reduced ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true, autoRaf: false });
+var scrollToPx = (px) => {
+  if (lenis) lenis.scrollTo(px, { immediate: true, force: true });
+  else scrollTo(0, px);
+};
+var scrollP = () => (lenis ? lenis.scroll : scrollY) / innerHeight;
+var xr = new THREE4.Group();
+xr.visible = false;
+book.inner.add(xr);
+var RED2 = 13121325;
+var lineMat = (opacity, color = RED2) => new THREE4.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity });
+var geo = (n) => {
+  const g = new THREE4.BufferGeometry();
+  g.setAttribute("position", new THREE4.BufferAttribute(new Float32Array(n * 3), 3));
+  return g;
+};
+var spineLine = new THREE4.Line(geo(2), lineMat(1));
+var edges = [new THREE4.Line(geo(NS + 1), lineMat(0.95)), new THREE4.Line(geo(NS + 1), lineMat(0.95))];
+var cross = new THREE4.LineSegments(geo((NS + 1) * 2), lineMat(0.24));
+var nodes = new THREE4.Points(geo(NS + 1), new THREE4.PointsMaterial({ color: RED2, size: 5, sizeAttenuation: false, depthTest: false, transparent: true }));
+var ghost = new THREE4.Line(geo(2), new THREE4.LineDashedMaterial({ color: 1512981, dashSize: 8e-3, gapSize: 4e-3, depthTest: false, transparent: true, opacity: 0.85 }));
+var ghostEnd = new THREE4.Points(geo(1), new THREE4.PointsMaterial({ color: 1512981, size: 7, sizeAttenuation: false, depthTest: false, transparent: true }));
+for (const o of [spineLine, ...edges, cross, nodes, ghost, ghostEnd]) {
+  o.renderOrder = 10;
+  o.frustumCulled = false;
+  xr.add(o);
+}
+var activeLeaf = 0;
+function updateXray() {
+  const L = book.leaves[activeLeaf], a = L.geos[0].attributes.position.array, y0 = a[1];
+  const sp = spineLine.geometry.attributes.position;
+  sp.setXYZ(0, -PH / 2 - 0.025, y0, 0);
+  sp.setXYZ(1, PH / 2 + 0.025, y0, 0);
+  sp.needsUpdate = true;
+  for (let j = 0; j < 2; j++) {
+    const e = edges[j].geometry.attributes.position;
+    for (let i = 0; i <= NS; i++) {
+      const k = (j * (NS + 1) + i) * 3;
+      e.setXYZ(i, a[k], a[k + 1], a[k + 2]);
+    }
+    e.needsUpdate = true;
+  }
+  const c = cross.geometry.attributes.position, n = nodes.geometry.attributes.position;
+  for (let i = 0; i <= NS; i++) {
+    const k0 = i * 3, k1 = (NS + 1 + i) * 3;
+    c.setXYZ(2 * i, a[k0], a[k0 + 1], a[k0 + 2]);
+    c.setXYZ(2 * i + 1, a[k1], a[k1 + 1], a[k1 + 2]);
+    n.setXYZ(i, a[k0], a[k0 + 1], a[k0 + 2]);
+  }
+  c.needsUpdate = n.needsUpdate = true;
+  const g = ghost.geometry.attributes.position, th = L.theta;
+  g.setXYZ(0, -PH / 2, y0, 0);
+  g.setXYZ(1, -PH / 2, y0 + PW * Math.sin(th), PW * Math.cos(th));
+  g.needsUpdate = true;
+  ghost.computeLineDistances();
+  ghostEnd.geometry.attributes.position.setXYZ(0, -PH / 2, y0 + PW * Math.sin(th), PW * Math.cos(th));
+  ghostEnd.geometry.attributes.position.needsUpdate = true;
+}
+var where = { n: $("#spread-n"), of: $("#spread-of"), who: $("#spread-who"), rule: $("#spread-rule") };
+where.of.textContent = pad2(LEAVES + 1);
+var stats = $("#stats");
+var cam = null;
+var state = null;
+var lastSpread = -1;
+var lastStats = 0;
+var DEG = 180 / Math.PI;
+function measure(L) {
+  const p = L.profile, n = NS, ang = (dz, dy) => Math.atan2(dy, dz);
+  const spine = ang(p[2] - p[0], p[3] - p[1]), edge = ang(p[2 * n] - p[2 * n - 2], p[2 * n + 1] - p[2 * n - 1]), chord = ang(p[2 * n] - p[0], p[2 * n + 1] - p[1]);
+  return { theta: L.theta, spine, edge, chord, lag: L.theta - chord, arc: arcLength(p) };
+}
+var fit = { zoom: 1, shift: [0, 0] };
+function place(s, f = fit) {
+  const c = cameraAt(s, { aspect: innerWidth / innerHeight, top: TOP, ...f });
+  const yaw = book.group.rotation.y, rot = (v) => new THREE4.Vector3(...v).applyAxisAngle(THREE4.Object3D.DEFAULT_UP, yaw);
+  camera.position.copy(rot(c.eye));
+  camera.lookAt(rot(c.target));
+  camera.fov = c.fov;
+  camera.setViewOffset(innerWidth, innerHeight, -c.offset[0] * innerWidth, -c.offset[1] * innerHeight, innerWidth, innerHeight);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  return c;
+}
+var KEEP_CLEAR = [".panel", ".head", ".where"];
+function refit() {
+  const rects = KEEP_CLEAR.map((sel) => $(sel).getBoundingClientRect()).filter((r) => r.width > 0 && r.width < innerWidth * 0.6);
+  const b = book.spreadBox(), corners = [];
+  for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) corners.push(new THREE4.Vector3(x, b.min.y, z));
+  const rest = reader.segs.find((g) => g.type === "rest"), turn = reader.segs.find((g) => g.type === "turn" && !g.intro);
+  const poses = [0.02, 0.5, 0.98].map((t) => rest.from + (rest.to - rest.from) * t).concat([(turn.from + turn.to) / 2]).map((P) => reader.stateAt(P));
+  const project = (s, f) => {
+    place(s, f);
+    return corners.map((v) => {
+      const q = v.clone().project(camera);
+      return [(q.x * 0.5 + 0.5) * innerWidth, (-q.y * 0.5 + 0.5) * innerHeight];
+    });
+  };
+  fit = fitClear({ project, poses, rects, width: innerWidth });
+}
+function render(now = performance.now()) {
+  state = reader.stateAt(st.P, reduced);
+  book.setAngles(state.thetas, { mode: st.mode });
+  const turning = state.thetas.findIndex((t) => t > 1e-4 && t < Math.PI - 1e-4);
+  activeLeaf = turning >= 0 ? turning : Math.min(LEAVES - 1, state.spread);
+  cam = place(state);
+  if (st.xray) updateXray();
+  renderer.render(scene, camera);
+  if (state.spread !== lastSpread) {
+    lastSpread = state.spread;
+    where.n.textContent = pad2(state.spread + 1);
+    where.who.textContent = SPREADS[state.spread].join(" \xB7 ");
+  }
+  where.rule.style.transform = `scaleX(${((st.P - reader.start) / (reader.total - reader.start)).toFixed(4)})`;
+  document.documentElement.classList.toggle("is-pulled", state.pull > 0.5);
+  document.documentElement.classList.toggle("show-hint", !st.intro && !st.scrolled && st.P < 0.3);
+  if (now - lastStats > 150) {
+    lastStats = now;
+    const m = measure(book.leaves[activeLeaf]);
+    stats.innerHTML = `<span>Leaf <b>${activeLeaf + 1}</b></span><span>Spine <b>${(m.spine * DEG).toFixed(0)}\xB0</b></span><span class="${st.mode === "bent" ? "hot" : ""}">Edge trails <b>${(m.lag * DEG).toFixed(0)}\xB0</b></span><span class="${st.mode === "bulge" ? "hot" : ""}">Width <b>${(m.arc * 1e3).toFixed(1)} mm</b></span>`;
+  }
+}
+var last = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (last === null) last = now;
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1e3));
+  last = now;
+  lenis?.raf(now);
+  let goal;
+  if (st.intro) {
+    st.introT += dt * st.k;
+    const u = clamp3((st.introT - INTRO.delay) / INTRO.dur);
+    goal = reader.start * (1 - u);
+    if (u >= 1) st.intro = false;
+  } else goal = scrollP();
+  st.P = follow(st.P, goal, dt * st.k, 0.08);
+  render(now);
+}
+addEventListener("scroll", () => {
+  if (scrollY > 30) st.scrolled = true;
+  if (reduced) {
+    st.P = scrollP();
+    render();
+  }
+}, { passive: true });
+var NOTES_UI = {
+  start: "The first leaf turns by itself. Scroll to turn the next ones, and back up to turn them back.",
+  still: "Reduced motion: no turning. The scroll cuts from spread to spread at the middle of each turn.",
+  replay: "From the title page again: the first leaf lifts at the spine, curls over and lands.",
+  slow: (on) => on ? "A quarter speed: the first leaf, the weight on the scroll and the hand-over all run four times slower." : "Full speed.",
+  xray: (on) => on ? "Red: the spine line and the 33 nodes across the turning leaf, one segment between each pair. Dashed: where a rigid board would be at the same spine angle. The gap is the free edge trailing." : "X-ray off.",
+  bent: "Bent sheet: each segment gets its own angle, falling off toward the free edge. The leaf keeps its 185 mm and the edge trails the spine.",
+  rigid: "Rigid board: one angle for the whole leaf. It keeps its width, but it swings like a lid, with no curl and no trailing edge.",
+  bulge: "Hinge and bulge: the board plus a bow pushed along its normal. It looks bent, but the edge never trails and the page stretches up to 8 percent (watch the width)."
+};
+function setSlow(on) {
+  st.k = on ? 0.25 : 1;
+  if (lenis) lenis.options.lerp = 0.085 * st.k;
+  $("#slow").setAttribute("aria-pressed", String(on));
+}
+function setXray(on) {
+  st.xray = on;
+  xr.visible = on;
+  $("#xray").setAttribute("aria-pressed", String(on));
+  if (on) updateXray();
+}
+function setMode(m) {
+  st.mode = m;
+  const r = document.querySelector(`input[name="mode"][value="${m}"]`);
+  if (r) r.checked = true;
+}
+function replay() {
+  scrollToPx(0);
+  st.scrolled = false;
+  if (reduced) {
+    st.P = 0;
+    render();
+    return;
+  }
+  st.P = reader.start;
+  st.introT = 0;
+  st.intro = true;
+}
+$("#replay").addEventListener("click", () => {
+  replay();
+  say(reduced ? NOTES_UI.still : NOTES_UI.replay);
+});
+$("#slow").addEventListener("click", () => {
+  setSlow(st.k === 1);
+  say(NOTES_UI.slow(st.k < 1));
+});
+$("#xray").addEventListener("click", () => {
+  setXray(!st.xray);
+  say(NOTES_UI.xray(st.xray));
+  if (reduced) render();
+});
+document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => {
+  setMode(r.value);
+  say(NOTES_UI[r.value]);
+  if (reduced) render();
+}));
+addEventListener("resize", () => {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  sizeTrack();
+  lenis?.resize();
+  refit();
+  render();
+});
+if (params.get("slow")) setSlow(true);
+if (params.get("xray")) setXray(true);
+setMode(st.mode);
+refit();
+render();
+await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+document.documentElement.classList.add("is-ready");
+say(reduced ? NOTES_UI.still : st.mode === "bent" ? NOTES_UI.start : NOTES_UI[st.mode]);
+if (reduced) render();
+else requestAnimationFrame(frame);
+var v3 = (v) => v.toArray();
+window.__demo = {
+  ready: performance.now(),
+  reduced,
+  leaves: LEAVES,
+  pageWidth: PW,
+  pageHeight: PH,
+  top: TOP,
+  fontsOk,
+  get state() {
+    return { P: st.P, intro: st.intro, k: st.k, mode: st.mode, xray: st.xray, spread: state.spread, seg: state.seg.type, t: state.t, pull: state.pull, total: reader.total, start: reader.start };
+  },
+  angle: (i) => book.leaves[i].theta,
+  angles: () => book.leaves.map((L) => L.theta),
+  /** Leaf i's tail edge from the spine to the free edge, world metres, as drawn now. */
+  section: (i) => book.section(i),
+  /** Leaf i's numbers from its own vertices: spine, free edge and chord angles, how far the edge trails, arc length. */
+  measure: (i) => measure(book.leaves[i]),
+  /** The bend rig on its own, no scene: a profile [z, y, z, y, ...] for a spine angle and mode. */
+  profile: (theta, mode = "bent") => Array.from(leafProfile(theta, PW, void 0, { mode })),
+  /** Leaf i's rest height in the left or right stack (m over the table). */
+  restY: (i, left) => book.restY(i, left),
+  scrollFor: (i, t) => {
+    const p = reader.scrollFor(i, t);
+    return p === null ? null : p * innerHeight;
+  },
+  scrollTo: (px) => {
+    st.intro = false;
+    scrollToPx(px);
+  },
+  /** Put the book at position P (screens) at once, no weight, and draw it. */
+  at(P) {
+    st.intro = false;
+    st.P = P;
+    scrollToPx(Math.max(0, P) * innerHeight);
+    render();
+    return this.state;
+  },
+  target: () => v3(new THREE4.Vector3(...cam.target).applyAxisAngle(THREE4.Object3D.DEFAULT_UP, book.group.rotation.y)),
+  /** The same point in the book's own frame (spine along z, right page on +x). */
+  targetLocal: () => [...cam.target],
+  eye: () => camera.position.toArray(),
+  spreadBox: () => {
+    const b = book.spreadBox();
+    return { min: v3(b.min), max: v3(b.max) };
+  },
+  /** World points to screen pixels with the camera as drawn. */
+  project: (pts) => pts.map((p) => {
+    const q = new THREE4.Vector3(...p).project(camera);
+    return [(q.x * 0.5 + 0.5) * innerWidth, (-q.y * 0.5 + 0.5) * innerHeight, q.z];
+  }),
+  layouts: () => drawn.layouts.map((l, p) => l && { page: p, ...l }).filter(Boolean),
+  xrayInfo: () => ({ visible: xr.visible, nodes: nodes.geometry.attributes.position.count, leaf: activeLeaf, spineY: spineLine.geometry.attributes.position.getY(0), ghostEnd: [ghost.geometry.attributes.position.getY(1), ghost.geometry.attributes.position.getZ(1)] }),
+  /** What it costs: load timings and what the renderer drew in the last frame. */
+  fit: () => ({ ...fit }),
+  /** The page writer, for checking that a theme carries through. */
+  pages: { setTheme, getTheme, paperCanvas, writeEntry },
+  info: () => ({ fontsMs, pagesMs, bookMs, pageTexture: [W, Math.round(W * RATIO)], calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, programs: renderer.info.programs.length, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
+  setMode,
+  setXray,
+  setSlow,
+  replay,
+  reader,
+  book,
+  renderer,
+  camera
+};
+</script>
+</body>
+</html>

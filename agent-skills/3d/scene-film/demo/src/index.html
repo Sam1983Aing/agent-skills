@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene Film · the page's own 3D, filmed frame by frame</title>
+<meta name="description" content="A small Ferrow 50 at dusk drawn live by requestAnimationFrame beside a film that the same view hook drew offline, one frame at a time. Slow the machine down and only the live side drops frames.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@300;400;500&family=EB+Garamond:ital@1&display=swap">
+<style>
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --night: #1b1a19; --wild: #2f5a3f;
+  --dim: rgba(244, 241, 233, .62); --rule: rgba(23, 22, 21, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif; --serif: "EB Garamond", Georgia, serif;
+  --pad: clamp(16px, 3vw, 44px);
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.kick { margin: 0; font: 500 12px var(--caps); letter-spacing: .24em; text-transform: uppercase; color: var(--ink2); display: flex; align-items: center; gap: 12px; }
+.kick i { width: 28px; height: 1px; background: var(--red); flex: none; }
+
+main { padding: clamp(20px, 3.2vh, 34px) var(--pad) 40px; max-width: 1440px; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 48px; }
+.head h1 { margin: 10px 0 0; font: 600 clamp(36px, 4vw, 56px)/.95 var(--caps); text-transform: uppercase; letter-spacing: .005em; }
+.head h1 em { font: italic 400 1.08em/1 var(--serif); text-transform: none; letter-spacing: 0; color: var(--wild); }
+.narrow { display: none; }
+.head p.sub { margin: 0 0 4px; max-width: 54ch; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: clamp(16px, 2.6vh, 26px); max-width: 1180px; }
+.pane { margin: 0; min-width: 0; }
+.cap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 0 7px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+.cap b { font: 600 13px var(--caps); letter-spacing: .2em; text-transform: uppercase; }
+.cap span { font: 500 11px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; }
+.cap .rd { color: var(--ink); font-variant-numeric: tabular-nums; }
+.live .cap b { color: var(--red); }
+.frame { position: relative; aspect-ratio: 16 / 9; background: var(--night); overflow: hidden; }
+.frame canvas, .frame video, .frame img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.frame .none[hidden] { display: none; }
+.frame .none { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 500 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+
+.lanes { position: relative; margin-top: 16px; max-width: 1180px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 12px; }
+.lanes .lab { font: 500 11px var(--caps); letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); line-height: 20px; }
+.lanes .lab.l2 { color: var(--red); }
+.lanes canvas { grid-column: 2; grid-row: 1 / span 2; width: 100%; height: 40px; display: block; }
+.marks { grid-column: 2; position: relative; height: 18px; margin-top: 4px; }
+.marks span { position: absolute; top: 0; transform: translateX(-1px); padding-left: 6px; border-left: 1px solid var(--red); font: 500 10px var(--caps); letter-spacing: .16em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; }
+.foot { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 14px 0 0; max-width: 1180px; font: 500 11px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2); }
+.foot b { color: var(--red); font-weight: 500; }
+
+/* X-ray: the five numbers each side was drawn from, and the difference between them */
+.xr { display: none; position: absolute; left: 10px; top: 9px; margin: 0; font: 500 10.5px/1.45 var(--caps); letter-spacing: .1em; text-transform: uppercase; color: rgba(244, 241, 233, .92); white-space: pre; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.diff { display: none; position: absolute; right: 8px; bottom: 8px; width: 28%; }
+.diff canvas { position: static; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid rgba(227, 89, 75, .7); }
+.diff p { margin: 3px 0 0; font: 500 10px var(--caps); letter-spacing: .12em; text-transform: uppercase; color: rgba(244, 241, 233, .9); text-align: right; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.xray .xr, .xray .diff { display: block; }
+.xray .frame { outline: 1px dashed var(--red); outline-offset: 3px; }
+
+/* the demo's panel */
+.panel { position: fixed; z-index: 40; right: 16px; bottom: 16px; width: min(400px, calc(100% - 32px)); padding: 14px 16px 12px; background: rgba(27, 26, 25, .95); color: var(--paper); border: 1px solid rgba(244, 241, 233, .16); }
+.panel .kick { color: var(--dim); font-size: 11px; }
+.panel h2 { margin: 6px 0 2px; font: 600 22px/1.1 var(--caps); letter-spacing: .06em; text-transform: uppercase; }
+.panel .stack { margin: 0 0 9px; font-size: 12px; color: var(--dim); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.row .lab { font: 500 11px var(--caps); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); min-width: 62px; }
+.panel button { font: 500 12px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--paper); background: transparent; border: 1px solid rgba(244, 241, 233, .3); padding: 7px 10px 6px; cursor: pointer; }
+.panel button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.panel button:hover { border-color: var(--paper); }
+.panel .notes { margin: 9px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
+
+@media (min-width: 761px) {
+  .lanes, .foot { max-width: min(1180px, calc(100vw - var(--pad) - 440px)); }   /* clear of the panel */
+}
+@media (min-width: 761px) and (max-height: 780px) { .panel .notes { display: none; } }
+@media (max-width: 760px) {
+  .head { display: block; }
+  .head p.sub { margin-top: 10px; font-size: 14px; }
+  .pair { grid-template-columns: 1fr; gap: 12px; }
+  .lanes { grid-template-columns: 72px minmax(0, 1fr); margin-bottom: 190px; }
+  .panel { left: 12px; right: 12px; width: auto; bottom: 12px; padding: 11px 12px 9px; }
+  .panel .notes, .panel .stack, .panel .kick, .row .lab { display: none; }
+  .panel h2 { font-size: 17px; margin: 0 0 2px; }
+  .rows { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .wide, .marks span:nth-child(n+3) { display: none; }
+  .narrow { display: inline; }
+  .head h1 { font-size: 34px; }
+  .head p.sub { font-size: 13.5px; line-height: 1.45; }
+  .pane .cap { margin-bottom: 6px; padding-bottom: 5px; }
+  .panel button { font-size: 11px; padding: 7px 8px 6px; }
+  .xr { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+<!-- importmap -->
+</head>
+<body>
+<main>
+  <header class="head">
+    <div>
+      <p class="kick"><span>Ferrow 50</span><i></i><span>Blue hour to night</span></p>
+      <h1>One evening, <em>drawn twice.</em></h1>
+    </div>
+    <p class="sub"><span class="wide">Left</span><span class="narrow">First</span>, the cabin drawn live in your browser. <span class="wide">Right</span><span class="narrow">Then</span>, a film the same view hook drew offline, one frame at a time. Slow the machine down and only the live one stutters.</p>
+  </header>
+
+  <section class="pair" aria-label="The live scene and the film">
+    <figure class="pane live">
+      <figcaption class="cap"><b>Live</b><span class="rd" id="rd-live">drawn every frame</span></figcaption>
+      <div class="frame">
+        <canvas id="live" role="img" aria-label="The Ferrow 50 at dusk, drawn live"></canvas>
+        <p class="xr" id="xr-live"></p>
+        <div class="diff" aria-hidden="true"><canvas id="diff" width="160" height="90"></canvas><p id="diff-rd">live minus film, x8</p></div>
+      </div>
+    </figure>
+    <figure class="pane film">
+      <figcaption class="cap"><b>Film</b><span class="rd" id="rd-film">rendered offline</span></figcaption>
+      <div class="frame">
+        <img id="poster" alt="">
+        <video id="film" muted playsinline preload="auto" aria-label="The same evening as a film rendered from the page's own 3D"></video>
+        <p class="none" id="nofilm" hidden>No film yet: run demo/make-film.mjs</p>
+        <p class="xr" id="xr-film"></p>
+      </div>
+    </figure>
+  </section>
+
+  <div class="lanes" aria-hidden="true">
+    <span class="lab">Film frames</span>
+    <span class="lab l2">Live frames</span>
+    <canvas id="lanes"></canvas>
+    <div class="marks" id="marks"></div>
+  </div>
+
+  <p class="foot"><span id="plate">Ferrow 50 · 6 s at 24 fps</span><span id="rule"></span><b>Drawn, built and run by us</b></p>
+</main>
+
+<aside class="panel" aria-label="Demo controls">
+  <p class="kick"><span>3D</span><i></i><span>From Ferrow</span></p>
+  <h2>Scene Film</h2>
+  <p class="stack">three.js r180 · a view hook · Chrome DevTools Protocol and ffmpeg</p>
+  <div class="row">
+    <button type="button" id="replay">Replay</button>
+    <button type="button" id="slow" aria-pressed="false">Slow motion</button>
+    <button type="button" id="xray" aria-pressed="false">X-ray</button>
+  </div>
+  <div class="rows">
+    <div class="row" role="group" aria-label="Machine">
+      <span class="lab">Machine</span>
+      <button type="button" data-machine="fast" aria-pressed="true">Fast</button>
+      <button type="button" data-machine="slow" aria-pressed="false">Slow</button>
+    </div>
+    <div class="row" role="group" aria-label="Film finish">
+      <span class="lab">Film</span>
+      <button type="button" data-finish="plain" aria-pressed="true">Plain</button>
+      <button type="button" data-finish="lens" aria-pressed="false">Lens</button>
+    </div>
+  </div>
+  <p class="notes" id="notes"></p>
+</aside>
+<!-- bundle -->
+</body>
+</html>

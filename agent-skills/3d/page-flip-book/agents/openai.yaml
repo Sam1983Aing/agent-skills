@@ -1,0 +1,4 @@
+interface:
+  display_name: "Page-Flip Book"
+  short_description: "A 3D book whose pages curl over as you scroll"
+  default_prompt: "Use $page-flip-book to lay a 3D book open on a table and turn its pages with the scroll, one spread at a time."

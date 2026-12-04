@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quarter-Turn Maquette"
+  short_description: "A maquette that turns to each model, each built by a scan"
+  default_prompt: "Use $quarter-turn-maquette to turn this maquette between its models as the page scrolls, each built by its own scan as it comes round."

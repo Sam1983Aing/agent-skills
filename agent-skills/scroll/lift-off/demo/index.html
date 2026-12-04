@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lift-Off · Vanilla JavaScript · CSS sticky</title>
+<meta name="description" content="About lifts off the cabins, which wait pinned under it. The next section's pinned run starts a screen early, pulled up under the current one, and its progress, its title and the nav link all wait for the reveal.">
+<script>document.documentElement.classList.add('lift')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Barlow+Condensed:wght@400;500;600&display=swap">
+<style>
+/* ---------- Staging: Ferrow's drafting sheet (paper, ink, thin red rules). Not the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --desk: #1b1a19;
+  --dim: rgba(244, 241, 233, .62); --rule: rgba(23, 22, 21, .16); --hair: rgba(244, 241, 233, .2);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pad: clamp(16px, 2.6vw, 44px); --head: 56px;
+  --lead: 0px;      /* set by the script: one screen, in px, so the CSS and the script agree on it */
+  --run: 120vh;     /* the cabins run itself (Ferrow: 120vh for the 30, the 50 and the 80) */
+}
+* { box-sizing: border-box }
+html { background: var(--desk) }
+body { margin: 0; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+.caps { font-family: var(--caps); text-transform: uppercase; letter-spacing: .18em }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+
+.top { position: fixed; z-index: 8; inset: 0 0 auto 0; height: var(--head); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 var(--pad); background: rgba(244, 241, 233, .96); color: var(--ink); border-bottom: 1px solid var(--rule); font-size: 12px }
+.brand { margin: 0; display: flex; align-items: center; gap: 10px }
+.brand svg { width: 20px; height: 20px }
+.brand b { font-weight: 600; font-size: 16px; letter-spacing: .22em }
+.brand span { color: var(--ink2); font-size: 10px; letter-spacing: .16em }
+.nav { display: flex; align-items: center; gap: 4px }
+.nav a { position: relative; color: var(--ink2); text-decoration: none; padding: 8px 10px; letter-spacing: .16em }
+.nav a + a::before { content: "·"; position: absolute; left: -4px; color: rgba(23, 22, 21, .35) }
+.nav a.on { color: var(--ink) }
+.nav a.on::after { content: ""; position: absolute; left: 50%; top: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--red); transform: translateX(-50%) }
+.nav a:focus-visible { outline: 1px solid var(--red); outline-offset: 2px }
+.sheet { justify-self: end; margin: 0; color: var(--ink2); display: flex; align-items: center; gap: 10px; font-size: 11px }
+.sheet::before { content: ""; width: 6px; height: 6px; background: var(--red) }
+
+/* About: cream paper, a sheet drawing, four figures */
+#about { position: relative; z-index: 0; max-width: 1240px; margin: 0 auto; min-height: 100vh;   /* at least a screen: the lead is one screen */
+  padding: calc(var(--head) + clamp(40px, 8vh, 90px)) var(--pad) clamp(56px, 10vh, 110px) }
+#about::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(rgba(23, 22, 21, .025) 1px, transparent 1.2px) 0 0 / 3px 3px, var(--paper) }
+.about-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 96px); align-items: center }
+.kick { margin: 0; font: 500 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2); display: flex; align-items: center; gap: 12px }
+.kick i { width: 34px; height: 1px; background: var(--red); display: block }
+h1 { font-weight: 300; font-size: clamp(38px, 4.3vw, 66px); line-height: 1.03; letter-spacing: -.02em; margin: 22px 0 24px }
+h1 b { font-family: var(--caps); font-weight: 600; color: var(--red); text-transform: uppercase; letter-spacing: .01em }
+.lede { margin: 0; font-size: clamp(16px, 1.15vw, 18px); line-height: 1.55; color: var(--ink2); max-width: 30em }
+.sheetfig { margin: 0; position: relative; background: var(--paper2); border: 1px solid var(--rule); box-shadow: 0 30px 60px -40px rgba(30, 26, 20, .55) }
+.sheetfig svg { display: block; width: 100%; height: auto; max-height: 76vh }
+.sheetfig figcaption { position: absolute; left: 14px; bottom: 10px; font-size: 10px; color: var(--ink2) }
+.figs { list-style: none; margin: clamp(28px, 5vh, 48px) 0 0; padding: 0; max-width: 30em }
+.figs li { padding: 12px 0 12px; display: grid; grid-template-columns: 40px 1fr; column-gap: 14px; align-items: baseline; border-top: 1px solid var(--rule) }
+.figs svg { width: 36px; height: 20px; align-self: center; fill: none; stroke: var(--ink); stroke-width: 1.2 }
+.figs svg .r { stroke: var(--red) }
+.figs b { font-weight: 300; font-size: clamp(24px, 2vw, 30px); line-height: 1 }
+.figs span { grid-column: 2; font-size: 13px; color: var(--ink2); margin-top: 4px }
+
+/* The cabins: one pinned stage on the desk, the words over a drawing */
+#cabins { position: relative; color: var(--paper) }
+.track { position: relative; height: calc(var(--lead) + var(--run) + 100vh) }
+.stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100dvh; overflow: hidden;   /* z-index 0: its own stacking context, so the shade inside stays under About */
+  background: radial-gradient(130% 100% at 62% 30%, #514b43 0%, #3a3530 44%, #26231f 86%) }   /* mid tones, like Ferrow's photo, so the shadow and the shade can be seen */
+.stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background: linear-gradient(rgba(244, 241, 233, .045) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, rgba(244, 241, 233, .045) 1px, transparent 1px) 0 0 / 32px 32px }
+.stage-in { position: absolute; inset: var(--head) 0 0 0; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); gap: clamp(24px, 4vw, 72px); align-items: center; padding: 0 var(--pad) 8vh }
+.col { max-width: 440px }
+.col .kick { color: var(--dim) }
+.title { position: relative; margin: 16px 0 0; font-weight: 300; font-size: clamp(30px, 2.8vw, 44px); line-height: 1.08 }
+.title .w { display: inline-block; transform-origin: 50% 80% }
+.title .kl { position: relative; display: inline-block; padding-bottom: .12em }
+.title .key { font-family: var(--caps); font-weight: 600; text-transform: uppercase; letter-spacing: .015em; color: var(--red-lt); font-size: 1.1em }
+.title .rule { position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--red-lt); transform-origin: 0 50% }
+.index { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 26px; border-top: 1px solid var(--hair) }
+.index button { position: relative; text-align: left; padding: 12px 0 0; margin: 0; border: 0; background: none; color: var(--paper); cursor: pointer; font: inherit }
+.index button::before { content: ""; position: absolute; left: 0; top: -1px; height: 2px; width: calc(var(--f, 0) * 100%); background: var(--red-lt) }
+.index b { display: block; font-weight: 300; font-size: 28px; line-height: 1 }
+.index span { display: block; margin-top: 6px; font-size: 10px; color: var(--dim) }
+.index button:focus-visible { outline: 1px solid var(--red-lt); outline-offset: 5px }
+.cards { position: relative; margin-top: 22px; min-height: 7em }
+.card { position: absolute; inset: 0 0 auto 0; opacity: 0 }
+.card .fig { margin: 0; font-size: 11px; color: var(--dim) }
+.card p.d { margin: 8px 0 0; font-weight: 300; font-size: 15px; line-height: 1.55; color: rgba(244, 241, 233, .9) }
+.draw { position: relative; height: min(62vh, 560px); border: 1px solid var(--hair) }
+.draw svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none }
+.draw .el { opacity: 0 }
+.draw .ln { stroke: rgba(244, 241, 233, .88); stroke-width: 1.3; vector-effect: non-scaling-stroke; stroke-linejoin: round }
+.draw .fn { stroke: rgba(244, 241, 233, .3); stroke-width: 1; vector-effect: non-scaling-stroke }
+.draw .dm { stroke: var(--red-lt); stroke-width: 1; vector-effect: non-scaling-stroke }
+.draw text { fill: var(--dim); stroke: none; font: 500 11px var(--caps); letter-spacing: .16em }
+.draw text.dt { fill: var(--red-lt) }
+.draw .tl, .draw .nm { position: absolute; margin: 0; font-size: 10px; color: var(--dim) }
+.draw .tl { left: 14px; top: 12px }
+.draw .nm { right: 14px; top: 12px; text-align: right }
+.draw .nm b { color: var(--paper); font-weight: 500; margin-right: 10px }
+.rail { position: absolute; z-index: 5; left: var(--pad); bottom: 24px; width: min(30vw, 420px); font-size: 10px; color: var(--dim) }
+.rail p { margin: 0 0 10px }
+.rail .stops { display: flex; justify-content: space-between; padding-top: 9px; border-top: 1px solid var(--hair); position: relative }
+.rail .stops::before { content: ""; position: absolute; left: 0; top: -1px; height: 1px; width: calc(var(--p, 0) * 100%); background: var(--red-lt) }
+
+/* Stays: paper again, after the run */
+#stays { position: relative; z-index: 1; background: radial-gradient(rgba(23, 22, 21, .025) 1px, transparent 1.2px) 0 0 / 3px 3px, var(--paper);
+  padding: calc(var(--head) + 14vh) var(--pad) 34vh; text-align: center; border-top: 1px solid var(--rule) }
+#stays .kick { justify-content: center }
+#stays h2 { margin: 18px auto 14px; font-weight: 300; font-size: clamp(30px, 3.4vw, 52px); line-height: 1.06; letter-spacing: -.015em }
+#stays h2 b { font-family: var(--caps); font-weight: 600; text-transform: uppercase; color: var(--red); letter-spacing: .01em }
+#stays p { margin: 0 auto; max-width: 34em; font-size: 15px; line-height: 1.55; color: var(--ink2) }
+#stays p + p { margin-top: 10px; font-size: 13px }
+
+/* ---------- The technique: Lift-Off ---------- */
+/* About sits above the run, opaque edge to edge on its own paper, with a shadow on its lower edge only.
+   The cabins run is pulled up under it by one screen (the lead), so it is already pinned and in place while About leaves. */
+.lift #about { z-index: 2 }
+.lift #about::before { box-shadow: 0 40px 80px rgba(0, 0, 0, .35); clip-path: inset(0 0 -240px 0) }
+.lift #cabins { margin-top: calc(-1 * var(--lead)) }
+.shade { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #0d0c0b; opacity: 0 }
+
+/* X-ray: About's paper turns see-through, the parts get labels */
+.xt { display: none; position: absolute; z-index: 7; margin: 0; padding: 4px 7px; font: 600 10px var(--caps); letter-spacing: .14em; text-transform: uppercase;
+  background: var(--red); color: #fff; white-space: nowrap; pointer-events: none }
+.xray .xt { display: block }
+.xray.lift #about::before { opacity: .42 }
+.xray #about::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-bottom: 1px dashed var(--red); pointer-events: none }
+.xt.edge { left: var(--pad); bottom: 8px }
+.plain .xt.edge { display: none }
+.xray .stage::after { content: ""; position: absolute; inset: calc(var(--head) + 4px) 4px 4px; z-index: 7; border: 1px dashed rgba(227, 89, 75, .9); pointer-events: none }
+.xt.pin { left: 12px; top: calc(var(--head) + 12px) }
+.xt.shd { right: 12px; top: calc(var(--head) + 12px) }
+.xray .title::after { content: ""; position: absolute; left: -14px; right: -14px; top: 45%; border-top: 1px dashed var(--red-lt); pointer-events: none }
+.xt.tline { left: calc(100% + 18px); top: calc(45% - 10px); background: var(--red-lt) }
+
+/* the panel names the technique, holds the controls; paper, like a note pinned to the sheet */
+.panel { position: fixed; z-index: 9; right: var(--pad); bottom: var(--pad); width: min(calc(100% - 2 * var(--pad)), 392px);
+  padding: 16px 18px 14px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 18px 50px rgba(0, 0, 0, .35) }
+.panel .kicker, .panel legend { font-size: 10px; color: var(--ink2) }
+.panel .kicker { margin: 0 }
+.panel h2 { margin: 6px 0 6px; font-family: var(--caps); font-weight: 600; font-size: 22px; letter-spacing: .06em; text-transform: uppercase }
+.panel p.about { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--ink2) }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px }
+.chip, .seg span { font: 500 11px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: transparent;
+  border: 1px solid rgba(23, 22, 21, .4); padding: 7px 11px; cursor: pointer; display: inline-block }
+.chip:hover, .seg:hover span { border-color: var(--ink) }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg input:checked + span { border-color: var(--red); color: var(--red); box-shadow: inset 0 -2px 0 var(--red) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--red); outline-offset: 3px }
+.note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink2); min-height: 3em }
+.xr { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule) }
+.map { position: relative; display: grid; grid-template-columns: 44px 1fr; row-gap: 5px; align-items: center; font-size: 10px; color: var(--ink2) }
+.map .bar { position: relative; height: 6px; background: var(--paper2) }
+.map .bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--ink2) }
+.map .bar i.red { background: repeating-linear-gradient(135deg, var(--red) 0 3px, rgba(200, 55, 45, .35) 3px 6px) }
+.map .view { position: absolute; top: -3px; bottom: -3px; left: 44px; border: 1px solid var(--red); background: rgba(200, 55, 45, .06); pointer-events: none }
+.xr-read { margin: 8px 0 0; font-size: 10px; color: var(--ink); letter-spacing: .1em }
+
+@media (max-width: 900px) {
+  .stage-in { grid-template-columns: 1fr; align-content: start; gap: 18px; padding: 18px var(--pad) 0 }
+  .draw { height: 30vh; order: 2 }
+  .col { max-width: none }
+  .cards { min-height: 6.4em }
+  .rail { display: none }
+  .xt.tline { left: auto; right: 0; top: -22px }
+}
+@media (max-width: 760px) {
+  :root { --head: 48px }
+  .top { grid-template-columns: auto 1fr }
+  .brand span, .sheet { display: none }
+  .nav { justify-self: end }
+  .nav a { padding: 8px 6px; font-size: 11px }
+  .about-grid { grid-template-columns: 1fr }
+  .sheetfig svg { max-height: 40vh }
+  .title { font-size: 28px }
+  .index b { font-size: 22px }
+  .card p.d { font-size: 14px }
+  .panel { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 11px 12px 10px }
+  .panel p.about { display: none }
+  .panel h2 { font-size: 18px; margin: 3px 0 8px }
+  .note { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }   /* still read out, not shown */
+}
+@media (max-height: 760px) and (min-width: 761px) { .panel p.about { display: none } .note { min-height: 0 } }
+@media (prefers-reduced-motion: reduce) { .card, .draw .el { transition: none } }
+</style>
+</head>
+<body>
+<header class="top caps" aria-label="Ferrow">
+  <p class="brand"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 18L10 3l8 15M6 18l4-7.5 4 7.5M1 18h18"/></svg><b>Ferrow</b><span>Cabins for wild places</span></p>
+  <nav class="nav" aria-label="Sections">
+    <a href="#about">About</a>
+    <a href="#cabins">Cabins</a>
+    <a href="#stays">Stays</a>
+  </nav>
+  <p class="sheet">Sheet <span>02 · About</span></p>
+</header>
+
+<main>
+  <section id="about" aria-labelledby="about-h">
+    <div class="about-grid">
+      <div>
+        <p class="kick">About Ferrow<i></i>Since 2019</p>
+        <h1 id="about-h">Every cabin, drawn, built and <b>run</b> by us.</h1>
+        <p class="lede">It started with one cabin in a pine forest. Now we draw every Ferrow ourselves, build it with our own crew and look after the guests. On our land, or on yours.</p>
+        <ul class="figs">
+          <li><svg viewBox="0 0 36 20" aria-hidden="true"><path d="M1 18l8-10 5 6 6-9 7 13"/><circle class="r" cx="20" cy="5" r="1.6"/></svg><b>4</b><span>Sites. A pine forest, a lake shore, a ridge and the coast.</span></li>
+          <li><svg viewBox="0 0 36 20" aria-hidden="true"><path d="M1 18l5-7 5 7M12 18l6-9 6 9M25 18l5-7 5 7M0 18h36"/></svg><b>38</b><span>Cabins built, in the pines, on the lake, on the ridge and by the sea.</span></li>
+          <li><svg viewBox="0 0 36 20" aria-hidden="true"><path d="M4 18a14 14 0 0 1 28 0"/><circle class="r" cx="24" cy="8" r="1.6"/></svg><b>11,200</b><span>Nights hosted since 2019.</span></li>
+          <li><svg viewBox="0 0 36 20" aria-hidden="true"><path d="M2 12h32M2 12v6M8 12v4M14 12v6M20 12v4M26 12v6M32 12v4" class="r"/></svg><b>10</b><span>Weeks from drawings to keys.</span></li>
+        </ul>
+      </div>
+      <figure class="sheetfig">
+        <svg viewBox="0 0 400 470" aria-hidden="true">
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(23,22,21,.07)"/></pattern>
+            <pattern id="wall" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v5" stroke="rgba(23,22,21,.55)"/></pattern>
+          </defs>
+          <rect width="400" height="470" fill="url(#grid)"/>
+          <g fill="none" stroke="#171615" stroke-width="1.2">
+            <rect x="116" y="62" width="168" height="300" fill="url(#wall)"/>
+            <rect x="123" y="69" width="154" height="286" fill="#ece8dd"/>
+            <path d="M123 152h104M259 152h18M123 290h64M219 290h58M200 290v65" stroke-width="3"/>
+            <path d="M259 152v-32M259 120a32 32 0 0 0-32 32M219 290v26M219 316a26 26 0 0 0-26-26" stroke-width=".9"/>
+            <rect x="146" y="82" width="62" height="50"/><path d="M146 94h62M158 82v12M196 82v12" stroke-width=".8"/>
+            <rect x="128" y="176" width="18" height="86"/><circle cx="246" cy="262" r="9"/><path d="M246 253v-12" stroke-width=".8"/>
+            <rect x="182" y="196" width="40" height="52"/>
+            <path d="M230 362v26M230 388a26 26 0 0 0 26-26" stroke-width=".9"/>
+            <rect x="116" y="362" width="168" height="40" stroke-width=".9"/>
+            <path d="M128 362v40M140 362v40M152 362v40M164 362v40M176 362v40M188 362v40M200 362v40M212 362v40M224 362v40M236 362v40M248 362v40M260 362v40M272 362v40" stroke-width=".4"/>
+          </g>
+          <g fill="none" stroke="#c8372d" stroke-width="1">
+            <path d="M116 42h168M116 36v12M284 36v12M318 62v300M312 62h12M312 362h12"/>
+          </g>
+          <g font-family="Barlow Condensed, sans-serif" font-size="11" letter-spacing="1.6" fill="#4a4744">
+            <text x="200" y="34" text-anchor="middle" fill="#c8372d">5.6 M</text>
+            <text x="332" y="216" fill="#c8372d">10.8 M</text>
+            <text x="134" y="114">BED</text><text x="186" y="226">TABLE</text><text x="138" y="330">WET ROOM</text>
+          </g>
+          <g fill="none" stroke="#171615" stroke-width="1"><circle cx="56" cy="74" r="14"/><path d="M56 58v32M50 66l6-8 6 8"/></g>
+          <text x="56" y="106" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-size="10" letter-spacing="1.6" fill="#4a4744">N</text>
+        </svg>
+        <figcaption class="caps">Plan · 1:50 · Ferrow 50</figcaption>
+      </figure>
+    </div>
+    <p class="xt edge" aria-hidden="true">About's lower edge · the shadow falls below it only</p>
+  </section>
+
+  <section id="cabins" aria-labelledby="cab-title">
+    <div class="track">
+      <div class="stage">
+        <div class="stage-in">
+          <div class="col">
+            <p class="kick caps">The cabins<i></i>Three sizes</p>
+            <h2 class="title" id="cab-title"><span class="kl"><span class="w key">Three</span> <span class="w key">sizes.</span><i class="rule" aria-hidden="true"></i></span><br><span class="w">One</span> <span class="w">way</span> <span class="w">of</span> <span class="w">building.</span><span class="xt tline" aria-hidden="true">Plays when About's edge passes this line</span></h2>
+            <div class="index" aria-label="Show a cabin">
+              <button type="button" aria-label="Ferrow 30, for one or two"><b>30</b><span class="caps">For one or two</span></button>
+              <button type="button" aria-label="Ferrow 50, for a family"><b>50</b><span class="caps">For a family</span></button>
+              <button type="button" aria-label="Ferrow 80, for a group"><b>80</b><span class="caps">For a group</span></button>
+            </div>
+            <div class="cards">
+              <div class="card"><p class="fig caps">31 m² · sleeps 2 · from $240 a night</p><p class="d">An A-frame in silvered larch. One room under the roof, the bed facing the glass, a wood stove and a deck.</p></div>
+              <div class="card"><p class="fig caps">50 m² · sleeps 4 · from $290 a night</p><p class="d">A gable in charred larch. The vaulted room, a bedroom, a loft for two, the sauna and the outdoor shower.</p></div>
+              <div class="card"><p class="fig caps">82 m² · sleeps 8 · from $420 a night</p><p class="d">A long, low gable in natural larch. Two bedrooms, a loft for four, a table for eight and a covered terrace.</p></div>
+            </div>
+          </div>
+          <div class="draw" aria-hidden="true">
+            <svg viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet">
+              <defs><pattern id="earth" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v9" stroke="rgba(244,241,233,.16)"/></pattern></defs>
+              <rect x="20" y="291" width="560" height="14" fill="url(#earth)"/>
+              <path class="fn" d="M20 291h560M64 291V168M64 168l-20 46h40zM64 192l-24 54h48zM64 220l-28 60h56zM544 291V188M544 188l-17 42h34zM544 210l-21 48h42zM544 234l-24 50h48z"/>
+              <g class="el">
+                <path class="ln" d="M148 291L300 52L452 291M164 291L300 70L436 291"/>
+                <path class="ln" d="M196 291L300 118L404 291"/>
+                <path class="fn" d="M300 118V291M232 230h136M269 170h62M240 210l-6 81M360 210l6 81"/>
+                <path class="ln" d="M284 291v-58h32v58M336 108.4V78h10v46M331 78h20"/>
+                <path class="ln" d="M112 291h376M112 299h376M488 291h22v8h22v8"/>
+                <path class="fn" d="M124 299v-8M178 299v-8M232 299v-8M368 299v-8M422 299v-8M476 299v-8"/>
+                <path class="dm" d="M148 330h304M148 324v12M452 324v12"/><text class="dt" x="300" y="322" text-anchor="middle">4.6 M</text>
+              </g>
+              <g class="el">
+                <path class="ln" d="M180 192L300 92L420 192M188 192L300 100L412 192M194 192V272M406 192V272M188 272h224"/>
+                <path class="fn" d="M206 272V196M218 272V196M230 272V196M242 272V196M254 272V196M266 272V196M334 272V196M346 272V196M358 272V196M370 272V196M382 272V196M394 272V196M206 272v19M300 272v19M394 272v19"/>
+                <path class="ln" d="M276 272v-66h28v66M284 128h32v40h-32zM300 128v40M214 204h40v46h-40zM222 157.3V112h12v35.3M217 112h22"/>
+                <path class="ln" d="M120 272h68M120 280h68M120 280v-8"/><path class="fn" d="M128 280v11M180 280v11M120 280h-12v6h-12v5"/>
+                <path class="dm" d="M194 330h212M194 324v12M406 324v12"/><text class="dt" x="300" y="322" text-anchor="middle">5.6 M</text>
+              </g>
+              <g class="el">
+                <path class="ln" d="M63 170h474v36H63zM75 206V272M435 206V272M70 272h462M478 272V206M522 272V206"/>
+                <path class="fn" d="M81 170v36M99 170v36M117 170v36M135 170v36M153 170v36M171 170v36M189 170v36M207 170v36M225 170v36M243 170v36M261 170v36M279 170v36M297 170v36M315 170v36M333 170v36M351 170v36M369 170v36M387 170v36M405 170v36M423 170v36M441 170v36M459 170v36M477 170v36M495 170v36M513 170v36M531 170v36"/>
+                <path class="ln" d="M150 222h210v40H150zM390 272v-56h26v56"/>
+                <path class="fn" d="M180 222v40M210 222v40M240 222v40M270 222v40M300 222v40M330 222v40M90 272v19M180 272v19M270 272v19M360 272v19M450 272v19M520 272v19M95 214h40M95 230h40M95 246h40M95 262h40"/>
+                <path class="dm" d="M75 330h450M75 324v12M525 324v12"/><text class="dt" x="300" y="322" text-anchor="middle">15.0 M</text>
+              </g>
+            </svg>
+            <p class="tl caps">Elevation · 1:100</p>
+            <p class="nm caps"><b>Ferrow 30</b><span>31 m² · sleeps 2</span></p>
+          </div>
+        </div>
+        <div class="rail caps" aria-hidden="true">
+          <p>The run · it starts once About has gone</p>
+          <div class="stops"><span>30</span><span>50</span><span>80</span></div>
+        </div>
+        <i class="shade" aria-hidden="true"></i>
+        <p class="xt pin" aria-hidden="true"></p>
+        <p class="xt shd" aria-hidden="true"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="stays" aria-labelledby="stays-h">
+    <p class="kick">Stays<i></i>Four sites</p>
+    <h2 id="stays-h">Stay in one, <b>or have one built.</b></h2>
+    <p>From $240 a night in the pines, by the lake, on the ridge and by the sea.</p>
+    <p>Scroll back up. About comes back down over the cabins, the shade returns, and the title waits for the next reveal.</p>
+  </section>
+</main>
+
+<aside class="panel" aria-label="About this demo">
+  <p class="kicker caps">Vanilla JavaScript · CSS position: sticky · no library</p>
+  <h2>Lift-Off</h2>
+  <p class="about">The cabins run is pinned a screen early, pulled up under About. About leaves with a shadow on its lower edge, a shade on the cabins clears, and their title and their run only start once they are uncovered.</p>
+  <div class="controls">
+    <button class="chip" id="replay" type="button">Replay</button>
+    <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+    <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+    <fieldset>
+      <legend class="caps">Handover</legend>
+      <label class="seg"><input type="radio" name="mode" value="lift" checked><span>Lift-off</span></label>
+      <label class="seg"><input type="radio" name="mode" value="plain"><span>One after another</span></label>
+    </fieldset>
+  </div>
+  <p class="note" id="note" aria-live="polite"></p>
+  <div class="xr" id="xr" hidden>
+    <div class="map caps" aria-hidden="true">
+      <span>About</span><span class="bar"><i id="m-about"></i></span>
+      <span>Lead</span><span class="bar"><i id="m-lead" class="red"></i></span>
+      <span>Run</span><span class="bar"><i id="m-run"></i></span>
+      <i class="view" id="m-view"></i>
+    </div>
+    <p class="xr-read caps" id="xread"></p>
+  </div>
+</aside>
+
+<script>
+(() => {
+  const QS = new URLSearchParams(location.search)
+  const RM = matchMedia('(prefers-reduced-motion: reduce)')
+  const root = document.documentElement
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
+  const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b)
+  const ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
+
+  const about = $('#about'), cabins = $('#cabins'), track = $('#cabins .track'), stage = $('#cabins .stage'), shade = $('#cabins .shade')
+  const title = $('#cab-title'), words = [...title.querySelectorAll('.w')], rule = title.querySelector('.rule')
+  const stays = $('#stays'), links = $$('.nav a'), sheetName = $('.sheet span'), SECS = [about, cabins, stays]
+  const els = $$('.draw .el'), cards = $$('.card'), idx = $$('.index button'), nm = $('.draw .nm')
+  const pinTag = $('.xt.pin'), shdTag = $('.xt.shd')
+
+  // ---- the numbers, from Ferrow (frozen 4 December 2026) ----
+  const SHADE = .55             // the shade on the pinned run while About still covers it, eased off as About leaves
+  const OPEN = .45              // the title plays once About's lower edge has passed 45% of the way down it
+  const LINE = .86              // One after another: the title plays once its top passes 86% down the screen
+  const STOP = [.08, .5, .92]   // where each cabin rests along the run (p)
+  const NAMES = [['Ferrow 30', '31 m² · sleeps 2'], ['Ferrow 50', '50 m² · sleeps 4'], ['Ferrow 80', '82 m² · sleeps 8']]
+  const SHEETS = ['02 · About', '03 · The cabins', '04 · Stays']
+
+  let mode = QS.get('mode') === 'plain' ? 'plain' : 'lift'
+  let K = QS.has('slow') ? 3 : 1           // slow motion stretches the autoplay and the title three times
+  let lead = 0, leadW = 0, leadH = 0
+  const D = window.__demo = { ready: null, log: [] }
+  Object.defineProperty(D, 'title', { get: () => tstate, enumerable: true })   // idle, armed, playing, done or still
+
+  // ---- 1. The lead: one screen, in px, written to --lead so the CSS and the script use the same number ----
+  function measureLead(force) {
+    const w = innerWidth, h = innerHeight
+    if (mode !== 'lift') lead = 0
+    // a phone's address bar changes innerHeight by 50 to 120 px as it hides: keep the lead through that, or the run jumps mid-scroll
+    else if (force || !lead || w !== leadW || Math.abs(h - leadH) > 150) { lead = h; leadW = w; leadH = h }
+    root.style.setProperty('--lead', lead + 'px')
+    stage.dataset.lead = String(lead)      // the nav link reads it: the section is composed only once About has gone
+    root.classList.toggle('lift', mode === 'lift')
+    root.classList.toggle('plain', mode === 'plain')
+  }
+
+  // ---- 2. The title: armed (hidden) while covered, played once uncovered, armed again when covered again ----
+  const SETTLE = 'cubic-bezier(.2, .9, .25, 1)', INOUT = 'cubic-bezier(.65, 0, .35, 1)'
+  let anims = [], tstate = 'idle', wasOpen = false
+  function arm() {
+    anims.forEach(a => a.cancel()); anims = []
+    if (RM.matches) { tstate = 'still'; return }
+    let d = 80
+    for (const w of words) {   // each word pressed into place, the red caps a beat apart, then the rule draws (Ferrow's Ink set, simplified)
+      anims.push(w.animate([{ opacity: 0, transform: 'translateY(-.3em) scale(1.06)' }, { opacity: 1, offset: .4 }, { opacity: 1, transform: 'none' }],
+        { delay: d * K, duration: 640 * K, easing: SETTLE, fill: 'both' }))
+      d += w.classList.contains('key') ? 150 : 90
+    }
+    anims.push(rule.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { delay: (d + 420) * K, duration: 900 * K, easing: INOUT, fill: 'both' }))
+    anims.forEach(a => a.pause())          // paused at 0 with fill both: the first keyframe holds, so the words wait hidden
+    tstate = 'armed'
+  }
+  function play(edge, line) {
+    if (tstate !== 'armed') arm()
+    D.log.push({ type: 'play', t: performance.now(), edge, line, mode })
+    if (tstate === 'still') return
+    anims.forEach(a => a.play()); tstate = 'playing'
+    const last = anims[anims.length - 1]
+    last.finished.then(() => { if (anims[anims.length - 1] === last) tstate = 'done' }).catch(() => {})
+  }
+
+  // ---- 3. Every scroll frame: progress after the lead, the shade, the title, the run, the nav ----
+  let raf = 0
+  const kick = () => { if (!raf) raf = requestAnimationFrame(update) }
+  function update() {
+    raf = 0
+    // read everything first (one layout), then write
+    const vh = innerHeight, L = lead, y = scrollY
+    const t = track.getBoundingClientRect(), hr = title.getBoundingClientRect(), sr = SECS.map(s => s.getBoundingClientRect())
+    const stageTop = stage.getBoundingClientRect().top
+
+    const span = Math.max(1, t.height - vh - L)
+    const p = clamp((-t.top - L) / span)              // the run's own progress waits out the lead screen
+    const reveal = L ? clamp(-t.top / L) : 1           // 0: About covers the pinned run, 1: About has gone
+    const o = L ? SHADE * (1 - ss(0, 1, reveal)) : 0
+    const edge = L ? t.top + L : null                   // About's lower edge on the screen: the run's top plus the lead
+    const line = hr.top + hr.height * OPEN
+    const open = L ? edge < line : hr.top < vh * LINE && hr.bottom > 0
+    const k = ss(.18, .42, p) + ss(.58, .82, p), cur = Math.round(k)   // the run itself: Ferrow's three stops, a hold at each
+    // the nav: a section counts from where it is uncovered (its top plus its lead), not from its box
+    const mark = vh * .4
+    let act = 0
+    sr.forEach((r, i) => { const from = r.top + (SECS[i] === cabins ? L : 0); if (from < mark && r.bottom > mark) act = i })
+
+    const os = o.toFixed(3)
+    if (shade.dataset.o !== os) { shade.dataset.o = os; shade.style.opacity = os }
+    if (open && !wasOpen) play(edge, line)
+    else if (!open && wasOpen) { arm(); D.log.push({ type: 'arm', t: performance.now(), edge, line, mode }) }
+    wasOpen = open
+    els.forEach((e, i) => { const v = clamp(1 - Math.abs(k - i) * 1.6); e.style.opacity = v.toFixed(3); e.style.transform = `translateY(${((i - k) * 18).toFixed(1)}px)` })
+    cards.forEach((c, i) => { const v = clamp(1 - Math.abs(k - i) * 2.2); c.style.opacity = v.toFixed(3); c.style.transform = `translateY(${((i - k) * 26).toFixed(1)}px)`; c.style.visibility = v < .01 ? 'hidden' : 'visible' })
+    idx.forEach((b, i) => { b.style.setProperty('--f', clamp(1 - Math.abs(k - i)).toFixed(3)); if (i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current') })
+    if (nm.dataset.i !== String(cur)) { nm.dataset.i = String(cur); nm.innerHTML = `<b>${NAMES[cur][0]}</b><span>${NAMES[cur][1]}</span>` }
+    stage.style.setProperty('--p', p.toFixed(4))
+    links.forEach((a, i) => { a.classList.toggle('on', i === act); if (i === act) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current') })
+    if (sheetName.textContent !== SHEETS[act]) sheetName.textContent = SHEETS[act]
+
+    const top = Math.round(t.top + y)
+    Object.assign(D, { mode, lead: L, p, reveal, shade: o, edge, line, open, k, active: act,
+      stageTop, aboutBottom: sr[0].bottom, liftStart: top, liftEnd: top + L, runEnd: top + L + span, autoplay: !!auto })
+    if (root.classList.contains('xray')) xray(t, vh, L, span, p, reveal, o, y, sr)
+  }
+
+  // ---- 4. Links land where the section was composed: the stage's pin plus its lead ----
+  function landY(sec) {
+    const st = sec.querySelector('.stage')
+    if (st) {
+      const pos = st.style.position; st.style.position = 'relative'   // the stage back in the flow: reads the same from above or below
+      const y = st.getBoundingClientRect().top + scrollY
+      st.style.position = pos
+      return Math.round(y + (+st.dataset.lead || 0))
+    }
+    return Math.max(0, Math.round(sec.getBoundingClientRect().top + scrollY))
+  }
+  const scrollForP = p => Math.round(landY(cabins) + p * Math.max(1, track.offsetHeight - innerHeight - lead))
+  const go = y => scrollTo({ top: y, behavior: RM.matches ? 'auto' : 'smooth' })
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return
+    const sec = document.getElementById(a.getAttribute('href').slice(1)); if (!sec) return
+    e.preventDefault(); stopAuto(); go(landY(sec))
+    try { history.replaceState(null, '', a.getAttribute('href')) } catch {}
+  })
+  idx.forEach((b, i) => b.addEventListener('click', () => { stopAuto(); go(scrollForP(STOP[i])) }))
+  // a control in the run reached with Tab while About still covers it: bring the section out first, or the focus ring is hidden under About
+  // (a frame later: the browser's own scroll-into-view runs right after focusin and would cancel a smooth scroll started in it)
+  cabins.addEventListener('focusin', () => { if (lead && D.reveal < 1) requestAnimationFrame(() => go(landY(cabins))) })
+
+  // ---- the demo: a short autoplay scroll on load that any input takes over ----
+  let auto = null
+  const easeIO = x => .5 - Math.cos(Math.PI * x) / 2
+  function startAuto() {
+    stopAuto()
+    D.ready = performance.now()
+    if (RM.matches || QS.get('autoplay') === '0') return
+    const y0 = scrollY, end = landY(cabins), pin = end - lead
+    const legs = [[.6, y0, y0], [2.6 + .9 * Math.max(0, pin - y0) / innerHeight, y0, end], [1.3, end, end], [1.9, end, scrollForP(STOP[1])]]   // [seconds, from, to]
+    auto = { t0: performance.now(), legs, raf: 0 }
+    const step = now => {
+      if (!auto) return
+      let t = (now - auto.t0) / 1000 / K, y = null
+      for (const [d, a, b] of auto.legs) { if (t <= d) { y = a + (b - a) * easeIO(t / d); break } t -= d }
+      if (y === null) { scrollTo(0, auto.legs[auto.legs.length - 1][2]); stopAuto(); return }
+      scrollTo(0, Math.round(y)); auto.raf = requestAnimationFrame(step)
+    }
+    auto.raf = requestAnimationFrame(step)
+  }
+  function stopAuto() { if (auto) { cancelAnimationFrame(auto.raf); auto = null } }
+  addEventListener('wheel', stopAuto, { passive: true })
+  addEventListener('touchstart', stopAuto, { passive: true })
+  addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ', 'Tab'].includes(e.key)) stopAuto() })
+  addEventListener('pointerdown', e => { if (e.clientX >= root.clientWidth) stopAuto() })   // the scrollbar
+  addEventListener('scroll', kick, { passive: true })
+  addEventListener('resize', () => { measureLead(); kick() })
+
+  // ---- X-ray: a map of the scroll (About, the lead screen inside its last screen, the run) and the live numbers ----
+  const mAbout = $('#m-about'), mLead = $('#m-lead'), mRun = $('#m-run'), mView = $('#m-view'), xread = $('#xread')
+  function xray(t, vh, L, span, p, reveal, o, y, sr) {
+    const top = t.top + y, doc = Math.max(1, sr[2].top + y + vh * .5)
+    const pc = v => (clamp(v / doc) * 100).toFixed(2) + '%'
+    const seg = (el, a, b) => { el.style.left = pc(a); el.style.width = pc(Math.max(0, b - a)) }
+    seg(mAbout, 0, sr[0].bottom + y); seg(mLead, top, top + L); seg(mRun, top + L, top + L + span)
+    mView.style.left = `calc(44px + (100% - 44px) * ${clamp(y / doc).toFixed(4)})`; mView.style.width = `calc((100% - 44px) * ${clamp(vh / doc).toFixed(4)})`
+    xread.textContent = `scroll ${Math.round(y)} · reveal ${reveal.toFixed(2)} · shade ${o.toFixed(2)} · run p ${p.toFixed(2)} · title ${tstate}`
+    pinTag.textContent = t.top <= .5 ? `Pinned at top 0 · run p ${p.toFixed(2)}${L && p === 0 ? ' · waiting out the lead' : ''}` : (L ? 'Not pinned yet · under About' : 'Not pinned yet')
+    shdTag.textContent = `Shade ${o.toFixed(2)}`
+  }
+
+  // ---- the panel ----
+  const note = $('#note'), slowB = $('#slow'), xrayB = $('#xray'), xr = $('#xr')
+  const NOTES = {
+    lift: 'Lift-off: the cabins are pinned a screen early, under About. About leaves with a shadow on its lower edge, the shade clears, the title plays once it is uncovered and the 30, 50, 80 run starts after that.',
+    plain: 'One after another (Ferrow before 3 December, ?abx=now): About scrolls away and the cabins follow it up, then pin. Nothing waits underneath, so there is nothing to uncover.',
+    xray: ' X-ray: About’s paper turns see-through, so you can see the cabins already pinned under it through its last screen.',
+  }
+  const say = () => { note.textContent = NOTES[mode] + (root.classList.contains('xray') ? NOTES.xray : '') + (K > 1 ? ' Slow motion: the autoplay and the title run three times slower.' : '') }
+  function replay() {
+    stopAuto(); measureLead(true); arm(); wasOpen = false
+    scrollTo(0, 0); update()
+    requestAnimationFrame(() => requestAnimationFrame(startAuto))
+  }
+  $('#replay').addEventListener('click', replay)
+  slowB.addEventListener('click', () => { K = K > 1 ? 1 : 3; slowB.setAttribute('aria-pressed', String(K > 1)); say(); replay() })
+  xrayB.addEventListener('click', () => { const on = root.classList.toggle('xray'); xrayB.setAttribute('aria-pressed', String(on)); xr.hidden = !on; say(); update() })
+  $$('input[name="mode"]').forEach(r => { r.checked = r.value === mode; r.addEventListener('change', () => { if (r.checked) { mode = r.value; say(); replay() } }) })
+  if (K > 1) slowB.setAttribute('aria-pressed', 'true')
+  if (QS.has('xray')) xrayB.click()
+  RM.addEventListener('change', () => { arm(); wasOpen = false; update() })
+
+  // ---- start ----
+  measureLead(true); arm(); say(); update()
+  D.landY = id => landY(document.getElementById(id)); D.scrollForP = scrollForP; D.replay = replay; D.update = update
+  const fonts = document.fonts ? document.fonts.ready : Promise.resolve()
+  Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).then(() => { update(); requestAnimationFrame(() => requestAnimationFrame(startAuto)) })
+})()
+</script>
+</body>
+</html>

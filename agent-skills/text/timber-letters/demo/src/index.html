@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timber Letters · Three.js · the page's own type, traced and extruded</title>
+<meta name="description" content="The title on Ferrow's drafting sheet stands up in larch blocks and the three cabin names in black card. No font file: the browser paints the page's own HTML text into a canvas, the edges of the ink are traced into outlines with their holes, and the outlines are extruded where the text stands.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Barlow+Condensed:wght@400;500;600&display=swap">
+<style>
+/* ---------- Staging: Ferrow's forest sheet on the desk. Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --wild: #2f5a3f;
+  --desk: #1b1a19; --rule: rgba(23, 22, 21, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html { background: var(--desk) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; background: var(--desk) }
+
+.stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 40% 45%, #2a2725 0%, var(--desk) 62%) }
+.stage > .css3d { position: absolute; inset: 0 }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none }
+.desk { width: 3200px; height: 2200px; background: #22201e;
+  background-image: linear-gradient(rgba(244, 241, 233, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 241, 233, .045) 1px, transparent 1px);
+  background-size: 40px 40px; background-position: -1px -1px }
+
+/* The sheet: real HTML, laid out by the browser. main.js puts it in 3D (CSS3DRenderer) and traces its title. */
+.sheet { position: relative; width: 1240px; height: 780px; margin: 40px auto; background: var(--paper);
+  background-image: radial-gradient(90% 80% at 30% 35%, rgba(255, 250, 238, .7), transparent 70%), linear-gradient(170deg, rgba(255, 246, 228, .5), rgba(196, 180, 156, .16));
+  box-shadow: 0 2px 30px rgba(0, 0, 0, .35); color: var(--ink) }
+.sheet .frame { position: absolute; inset: 22px; border: 1.5px solid rgba(23, 22, 21, .5) }
+.sheet p, .sheet h1, .sheet h2, .sheet ol { margin: 0; padding: 0 }
+.head { position: absolute; left: 58px; top: 52px; display: grid; grid-template-columns: auto auto; column-gap: 16px; align-items: end }
+.head b { grid-row: span 2; font: 600 50px/0.86 var(--caps); letter-spacing: .01em }
+.head span { font: 500 21px/1 var(--caps); letter-spacing: .16em; text-transform: uppercase }
+.head small { font: 500 14px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: rgba(23, 22, 21, .6); padding-top: 6px }
+.head::after { content: ""; position: absolute; left: -6px; right: -150px; top: calc(100% + 14px); height: 1.6px; background: var(--ink) }
+.tag { position: absolute; font: 500 13px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: rgba(23, 22, 21, .7) }
+.tag.tr { right: 58px; top: 60px } .tag.bl { left: 58px; bottom: 50px } .tag.br { right: 58px; bottom: 50px }
+.tag.tr::before { content: ""; display: inline-block; width: 26px; height: 1px; background: var(--red); vertical-align: middle; margin-right: 12px }
+.left { position: absolute; left: 74px; top: 200px; width: 640px }
+.kick { font: 600 19px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--red) }
+.title { margin: 26px 0 0 -0.04em !important; font: 300 132px/1 var(--sans); letter-spacing: 0; color: var(--ink) }
+.lede { margin-top: 34px !important; max-width: 27em; font: 400 18px/1.55 var(--sans); color: rgba(23, 22, 21, .72) }
+.split { position: absolute; left: 744px; top: 150px; width: 1px; height: 532px; background: rgba(23, 22, 21, .35) }
+.cabins { position: absolute; left: 776px; top: 150px; width: 412px; list-style: none }
+.cabins li { height: 177px; display: grid; grid-template-columns: 146px 1fr; column-gap: 18px; align-items: start; padding-top: 30px; border-top: 1.4px solid var(--ink) }
+.cabins li:first-child { border-top-width: 2.5px }
+.cabins svg { width: 146px; height: 96px; margin-top: 4px; overflow: visible }
+.name { font: 300 54px/1 var(--sans); letter-spacing: 0; color: var(--ink) }
+.cabins p { margin-top: 10px; font: 400 16px/1.3 var(--sans); color: rgba(23, 22, 21, .75) }
+.cabins p.spec { margin-top: 8px; font: 600 14px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink) }
+.plan .wall { fill: none; stroke: var(--ink); stroke-width: 3 } .plan .part { fill: none; stroke: var(--ink); stroke-width: 1.3 }
+.plan .deck { fill: none; stroke: rgba(23, 22, 21, .55); stroke-width: 1; stroke-dasharray: 4 3 } .plan .win { stroke: var(--paper); stroke-width: 4 }
+.plan .dim { stroke: var(--red); stroke-width: 1 } .plan text { font: 500 9px var(--caps); letter-spacing: .12em; fill: var(--red) }
+
+/* While the letters stand, the HTML text they were traced from stays in place for readers, invisible. */
+.sheet .title, .sheet .name { transition: color .25s ease }
+.is-3d .sheet .title, .is-3d .sheet .name { color: rgba(23, 22, 21, var(--ink-a, 0)) }
+.is-3d .sheet.show-html .title, .is-3d .sheet.show-html .name { color: var(--red) }
+.is-3d .sheet.proof .title, .is-3d .sheet.proof .name { color: #ff00ff; transition: none }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { position: fixed; right: 24px; bottom: 24px; width: 372px; padding: 18px 20px 16px; border: 1px solid var(--rule); background: rgb(236 232 221 / .95); z-index: 5 }
+.label { margin: 0; font: 500 11px/1.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.panel h2 { margin: 8px 0 8px; font: 600 26px/1 var(--caps); letter-spacing: .04em; text-transform: uppercase }
+.panel p.about { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--ink2) }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; min-width: 52px; font: 500 11px/2.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.chip, .seg span { font: 500 12px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: transparent;
+  border: 1px solid rgb(23 22 21 / .4); padding: 8px 11px 7px; cursor: pointer; border-radius: 0 }
+.chip:hover, .seg:hover span { border-color: var(--ink) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 3px }
+.chip[aria-pressed="true"], .seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.note { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); min-height: 3.2em }
+.xr-fig { display: none; margin: 10px 0 0; padding: 8px; border: 1px solid var(--rule); background: var(--paper) }
+.xray .xr-fig { display: block }
+.xr-fig canvas { display: block; width: 100%; height: auto; image-rendering: pixelated }
+.xr-fig figcaption { margin: 6px 0 0; font: 400 12px/1.4 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink2) }
+
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+@media (max-width: 1099px) {
+  .stage { position: relative; height: max(440px, 64svh) }
+  .panel { position: relative; right: auto; bottom: auto; width: min(calc(100% - 32px), 560px); margin: 16px auto 24px }
+}
+/* The phone sheet: the same parts stacked. The letters are traced from whichever layout the browser chose. */
+@media (max-width: 699px) {
+  .sheet { width: 360px; height: 800px }
+  .sheet .frame { inset: 12px }
+  .head { left: 28px; top: 32px; column-gap: 10px }
+  .head b { font-size: 30px } .head span { font-size: 13px } .head small { font-size: 10px; padding-top: 4px }
+  .head::after { right: -40px; top: calc(100% + 10px); height: 1.2px }
+  .tag { font-size: 9px } .tag.tr { right: 28px; top: 38px } .tag.tr::before { width: 14px; margin-right: 8px } .tag.bl { left: 28px; bottom: 28px } .tag.br { right: 28px; bottom: 28px }
+  .left { left: 28px; top: 110px; width: 306px }
+  .kick { font-size: 12px }
+  .title { margin-top: 14px !important; font-size: 58px }
+  .lede { margin-top: 18px !important; font-size: 14px }
+  .split { display: none }
+  .cabins { left: 28px; top: 396px; width: 304px }
+  .cabins li { height: 118px; grid-template-columns: 92px 1fr; column-gap: 14px; padding-top: 18px }
+  .cabins svg { width: 92px; height: 60px }
+  .name { font-size: 30px }
+  .cabins p { margin-top: 6px; font-size: 12.5px } .cabins p.spec { margin-top: 5px; font-size: 10.5px }
+}
+</style>
+<!-- importmap -->
+</head>
+<body>
+<main>
+  <div class="stage" id="stage">
+    <article class="sheet" id="sheet" aria-label="Ferrow, sheet 04: three cabins">
+      <div class="frame" aria-hidden="true"></div>
+      <p class="head" aria-hidden="true"><b>04</b><span>Three cabins</span><small>Scale 1:50</small></p>
+      <p class="tag tr">Plan · 1:50</p>
+      <p class="tag bl">Drawn, built and run by us</p>
+      <p class="tag br">Sheet F00-104</p>
+      <div class="left">
+        <p class="kick">Ferrow · three cabins</p>
+        <h1 class="title" id="title">One way<br>of building.</h1>
+        <p class="lede">Three sizes in the same charred larch, black steel and spruce, built by one crew in about ten weeks.</p>
+      </div>
+      <div class="split" aria-hidden="true"></div>
+      <ol class="cabins">
+        <li>
+          <svg class="plan" viewBox="0 0 146 96" aria-hidden="true"><rect class="deck" x="4" y="22" width="20" height="44"/><rect class="wall" x="24" y="24" width="72" height="41"/><path class="part" d="M70 24v41M70 44h26"/><path class="win" d="M38 24h14M38 65h14"/><path class="dim" d="M24 80h72M24 76v8M96 76v8"/><text x="52" y="92">8 000</text></svg>
+          <div><h2 class="name">Ferrow 30</h2><p>An A-frame for one or two</p><p class="spec">31 m² · sleeps 2</p></div>
+        </li>
+        <li>
+          <svg class="plan" viewBox="0 0 146 96" aria-hidden="true"><rect class="deck" x="4" y="16" width="22" height="54"/><rect class="wall" x="26" y="18" width="94" height="50"/><path class="part" d="M60 18v50M92 18v50M92 43h28"/><path class="win" d="M36 18h16M70 68h14M120 28v14"/><path class="dim" d="M26 82h94M26 78v8M120 78v8"/><text x="64" y="94">10 400</text></svg>
+          <div><h2 class="name">Ferrow 50</h2><p>The gable for a family</p><p class="spec">50 m² · sleeps 4</p></div>
+        </li>
+        <li>
+          <svg class="plan" viewBox="0 0 146 96" aria-hidden="true"><rect class="deck" x="0" y="14" width="10" height="58"/><rect class="wall" x="10" y="16" width="134" height="56"/><path class="part" d="M46 16v56M78 16v56M110 16v56M110 44h34"/><path class="win" d="M18 16h18M56 72h14M88 16h14M144 26v12"/><path class="dim" d="M10 86h134M10 82v8M144 82v8"/><text x="66" y="96">15 000</text></svg>
+          <div><h2 class="name">Ferrow 80</h2><p>A long, low gable for a group</p><p class="spec">82 m² · sleeps 8</p></div>
+        </li>
+      </ol>
+    </article>
+    <canvas id="gl" aria-hidden="true"></canvas>
+  </div>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="label">Three.js r180 · canvas 2D tracing · CSS3D</p>
+    <h2>Timber Letters</h2>
+    <p class="about">The title and the cabin names are the page's own HTML text in its own webfont. A canvas paints them again at 300 px per em, the edges of the ink are traced into outlines with their holes, and the outlines are extruded where the text stands. No font file.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <button class="chip" id="html" type="button" aria-pressed="false">HTML text</button>
+      <fieldset>
+        <legend>Finish</legend>
+        <label class="seg"><input type="radio" name="finish" value="timber" checked><span>Timber</span></label>
+        <label class="seg"><input type="radio" name="finish" value="card"><span>Card</span></label>
+        <label class="seg"><input type="radio" name="finish" value="first"><span>First pick</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Trace</legend>
+        <label class="seg"><input type="radio" name="trace" value="fine" checked><span>300 px/em</span></label>
+        <label class="seg"><input type="radio" name="trace" value="coarse"><span>60 px/em</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <figure class="xr-fig"><canvas id="xr-canvas" width="330" height="150" aria-hidden="true"></canvas><figcaption id="xr-cap"></figcaption></figure>
+  </aside>
+</main>
+<!-- bundle -->
+</body>
+</html>

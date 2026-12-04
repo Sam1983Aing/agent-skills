@@ -6,6 +6,7 @@
 // from a pinned CDN through an import map, so the demo is one file that opens by double-click (file:// refuses to
 // import modules from disk, but an inline module importing from https is fine).
 // The template marks where things go with <!-- importmap --> and <!-- bundle -->.
+// Images imported from demo/src (.jpg, .png) are inlined as data URLs, so a demo keeps its pictures as plain files.
 // Needs `npm install` once at the repo root (esbuild). The skills themselves need nothing installed.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -20,7 +21,7 @@ for (const f of ['index.html', 'main.js']) if (!existsSync(join(src, f))) { cons
 
 const out = await build({
   entryPoints: [join(src, 'main.js')], bundle: true, format: 'esm', write: false, minify: false, legalComments: 'none',
-  target: 'es2022', external: ['three', 'three/*'], loader: { '.json': 'json', '.glsl': 'text' }, logLevel: 'warning',
+  target: 'es2022', external: ['three', 'three/*'], loader: { '.json': 'json', '.glsl': 'text', '.jpg': 'dataurl', '.png': 'dataurl' }, logLevel: 'warning',
 })
 const code = out.outputFiles[0].text.replaceAll('</script', '<\\/script')
 const importmap = `<script type="importmap">{"imports":{"three":"${THREE_CDN}/build/three.module.min.js","three/addons/":"${THREE_CDN}/examples/jsm/"}}</script>`

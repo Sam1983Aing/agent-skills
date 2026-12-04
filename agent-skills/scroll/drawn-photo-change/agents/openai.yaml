@@ -1,0 +1,4 @@
+interface:
+  display_name: "Drawn Photo Change"
+  short_description: "Photos change through a drawing of the next one"
+  default_prompt: "Use $drawn-photo-change to change the photos in this pinned section through a drawing of the next one."

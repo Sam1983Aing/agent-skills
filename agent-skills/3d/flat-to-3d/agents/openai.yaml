@@ -1,0 +1,4 @@
+interface:
+  display_name: "From Flat to 3D"
+  short_description: "A model appears where its three drawings agree"
+  default_prompt: "Use $flat-to-3d to make this model appear out of its own plan, elevation and section, in ink first, then in its materials."

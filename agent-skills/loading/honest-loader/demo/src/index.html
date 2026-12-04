@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honest Loader · a boot screen that tells the truth</title>
+<meta name="description" content="A boot screen written in the HTML paints with the first frame, fills only with real progress (files, then named build steps, each given a frame to paint), and keeps its light moving on the compositor while a procedural three.js cabin is built. Heavy films wait in a queue until their section is near.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- ============ THE TECHNIQUE, part 1: the boot screen's style, inline, before anything else can paint ============ -->
+<style>
+/* State classes are prefixed b- (on Ferrow a plain .done from a page stylesheet added a grid row and lifted the lockup 220 px). */
+:root { --k: 1; }
+#boot { position: fixed; inset: 0; z-index: 30; background: #1b1a19; display: grid; place-items: center; pointer-events: none; transition: opacity calc(.6s * var(--k)) ease; }
+#boot.b-done { opacity: 0; }
+#boot:not(.b-go) ~ main { visibility: hidden; }          /* the page composes under the boot screen without a layout shift */
+html:not(.b-open), html:not(.b-open) body { overflow: hidden; }
+#boot .b-lock { width: min(500px, 80vw); height: auto; overflow: visible; }
+#boot .b-s { fill: none; stroke: rgba(244, 241, 233, .2); stroke-width: 1.25; transition: stroke calc(.6s * var(--k)) ease; }
+#boot .b-d { fill: none; stroke: rgba(200, 55, 45, .45); stroke-width: 1.25; }
+#boot .b-w { font: 500 64px "Barlow Condensed", "Arial Narrow", sans-serif; fill: none; stroke: rgba(244, 241, 233, .16); stroke-width: .7; }
+#boot .b-u { font: 400 13px "Barlow Condensed", "Arial Narrow", sans-serif; fill: rgba(244, 241, 233, .22); transition: fill calc(.6s * var(--k)) ease calc(.7s * var(--k)); }
+#boot.b-s1 .b-s:nth-of-type(1), #boot.b-s2 .b-s:nth-of-type(2), #boot.b-s3 .b-s:nth-of-type(3) { stroke: rgba(244, 241, 233, .62); }
+#boot .b-row { position: absolute; left: 50%; top: calc(50% + min(500px, 80vw) / 8 + 38px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; transition: opacity calc(.35s * var(--k)) ease; }
+#boot .b-bar { width: 180px; height: 1px; background: rgba(244, 241, 233, .2); position: relative; overflow: hidden; }
+/* the fill: a real count, eased on transform, so the compositor finishes the ease even when a build step blocks right after */
+#boot .b-fill { position: absolute; inset: 0; background: #c8372d; transform-origin: left; transform: scaleX(var(--p, .04)); transition: transform calc(.6s * var(--k)) cubic-bezier(.2, .7, .2, 1); }
+/* the light: transform only, so it runs on the compositor and keeps moving while the main thread is blocked */
+#boot .b-run { position: absolute; top: 0; bottom: 0; left: 0; width: 46px; background: linear-gradient(90deg, rgba(244, 241, 233, 0), rgba(244, 241, 233, .75), rgba(244, 241, 233, 0)); animation: b-run calc(1.7s * var(--k)) cubic-bezier(.45, 0, .55, 1) calc(-.5s * var(--k)) infinite; will-change: transform; }
+@keyframes b-run { from { transform: translateX(-46px); } to { transform: translateX(180px); } }
+#boot .b-st { margin: 0; font: 500 11px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .24em; text-transform: uppercase; color: rgba(244, 241, 233, .66); white-space: nowrap; }
+#boot .b-pct { margin-left: 1.1em; font-variant-numeric: tabular-nums; }
+/* the handover: the mark inks, the word fills behind a red scan line, then the screen clears */
+#boot .b-ink rect { fill: #f4f1e9; opacity: 0; transition: opacity calc(.4s * var(--k)) ease; }
+#boot .b-ink rect:nth-of-type(2) { transition-delay: calc(.12s * var(--k)); }
+#boot .b-ink rect:nth-of-type(3) { transition-delay: calc(.24s * var(--k)); }
+#boot .b-ink line { stroke: #c8372d; stroke-width: 3.2; stroke-linecap: square; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset calc(.3s * var(--k)) ease calc(.42s * var(--k)); }
+#boot .b-ink text { font: 500 64px "Barlow Condensed", "Arial Narrow", sans-serif; fill: #f4f1e9; }
+#boot .b-cwr { transform: scaleX(0); transform-origin: 146px 0; transition: transform calc(.55s * var(--k)) cubic-bezier(.65, 0, .35, 1) calc(.55s * var(--k)); }
+#boot .b-scan { stroke: #e3594b; stroke-width: 1.4; opacity: 0; transform: translateX(146px); transition: transform calc(.55s * var(--k)) cubic-bezier(.65, 0, .35, 1) calc(.55s * var(--k)), opacity calc(.12s * var(--k)) linear calc(.55s * var(--k)); }
+#boot.b-go .b-row { opacity: 0; }
+#boot.b-go .b-ink rect { opacity: 1; }
+#boot.b-go .b-ink line { stroke-dashoffset: 0; }
+#boot.b-go .b-cwr { transform: scaleX(1); }
+#boot.b-go .b-scan { transform: translateX(456px); opacity: 1; }
+#boot.b-go.b-scanned .b-scan { opacity: 0; }
+#boot.b-go .b-u { fill: rgba(244, 241, 233, .88); }
+@media (prefers-reduced-motion: reduce) {
+  #boot .b-run { animation: none; opacity: 0; }
+  #boot, #boot *, #boot .b-ink * { transition: none !important; }
+}
+/* the two first tries, for the demo's switch: nothing at all until the build is done, or a mark drawn by requestAnimationFrame */
+.v-black #boot:not(.b-go) > * { visibility: hidden; }
+.v-black #boot .b-row, .v-lines #boot .b-row { display: none; }
+.v-lines #boot .b-s, .v-lines #boot .b-d { stroke-dasharray: 1; stroke-dashoffset: 1; stroke: rgba(244, 241, 233, .62); }
+.v-lines #boot .b-d { stroke: rgba(200, 55, 45, .8); }
+.v-lines #boot .b-w, .v-lines #boot .b-u { clip-path: inset(0 100% 0 0); }
+</style>
+<!-- ============ THE TECHNIQUE, part 2: the boot screen's progress, the film queue, in a classic script in the head ============ -->
+<script>
+(function () {
+  var html = document.documentElement, q = new URLSearchParams(location.search);
+  // demo switches: ?mode=black|lines (the first tries), ?slow=1 (four times slower), ?xray=1, ?pace=5 (recording at
+  // a fifth of the speed: holds and JavaScript clocks five times longer in wall time, CSS slowed by the recorder)
+  var MODE = q.get('mode') === 'black' || q.get('mode') === 'lines' ? q.get('mode') : 'honest';
+  var K = q.has('slow') ? 4 : 1, PACE = Math.max(1, Number(q.get('pace')) || 1), J = K * PACE;
+  var STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  html.classList.add('v-' + MODE); if (q.has('xray')) html.classList.add('xray');
+  html.style.setProperty('--k', K);
+  var now = function () { return performance.now(); };
+  var D = window.__demo = { ready: now(), mode: MODE, k: K, pace: PACE, j: J, still: STILL, trace: [], steps: [], longtasks: [],
+    cls: 0, frames: 0, maxGap: 0, files: { seen: 0, expected: 4 }, films: [], bootText: null };
+  function watch(type, fn) { try { new PerformanceObserver(function (l) { l.getEntries().forEach(fn); }).observe({ type: type, buffered: true }); } catch (e) {} }
+  watch('longtask', function (e) { D.longtasks.push({ start: e.startTime, end: e.startTime + e.duration }); });
+  watch('layout-shift', function (e) { if (!e.hadRecentInput) D.cls += e.value; });
+  watch('element', function (e) { if (e.identifier === 'boot' && D.bootText == null) D.bootText = e.renderTime || e.loadTime; });
+
+  // ---- progress: files fill the first share, the build steps (main.js, __boot) the rest. It only ever grows. ----
+  var FILES = 0.30;                                 // the files' share, from how long they take next to the build (Ferrow: 0.60)
+  var net = 0.04, steps = 0, text = 'Loading the drawings', said = '', shown = -1, el = null, lastMove = now();
+  function paint(src) {
+    var p = Math.max(net, steps);
+    if (p > shown || text !== said) { shown = Math.max(shown, p); said = text; lastMove = now(); D.trace.push({ t: now(), p: shown, label: text, src: src }); }
+    el = el || document.getElementById('boot'); if (!el) return;
+    el.style.setProperty('--p', shown.toFixed(3));
+    el.setAttribute('aria-valuenow', Math.round(shown * 100));
+    var lab = el.querySelector('.b-lab'), pct = el.querySelector('.b-pct');
+    if (lab) lab.textContent = text; if (pct) pct.textContent = Math.round(shown * 100) + '%';
+    el.classList.toggle('b-s1', shown > 0.3); el.classList.toggle('b-s2', shown > 0.6); el.classList.toggle('b-s3', shown > 0.9);
+  }
+  // expected files: what the HTML asks for up front, counted once it is parsed (Ferrow measured its own: 68)
+  document.addEventListener('DOMContentLoaded', function () {
+    D.files.expected = Math.max(1, document.querySelectorAll('link[rel=stylesheet], link[rel=modulepreload], link[rel=preload], script[src]').length);
+    net = Math.max(net, Math.min(FILES, 0.04 + (FILES - 0.04) * D.files.seen / D.files.expected)); paint('files');
+  });
+  watch('resource', function (e) {
+    if (/\.(m?js|css|woff2?)(\?|$)/.test(e.name) || /css|link|script/.test(e.initiatorType)) D.files.seen++;
+    net = Math.min(FILES, 0.04 + (FILES - 0.04) * D.files.seen / D.files.expected); paint('files');
+  });
+  // the build script is running, so every file it needed has arrived
+  window.__bootFiles = function () { net = FILES; paint('files'); };
+  window.__boot = function (p, t) { steps = Math.max(steps, p); if (t) text = t; paint('step'); };
+  // say so when the connection is slow, rather than leaving a bar that seems stuck
+  setInterval(function () { if (!D.moduleStart && shown < FILES && now() - lastMove > 8000 * J && !/^Slow/.test(text)) { text = 'Slow connection · still loading the drawings'; paint('files'); } }, 1000);
+  window.__bootGo = function () {
+    el = el || document.getElementById('boot'); if (!el || el.classList.contains('b-go')) return;
+    window.__boot(1, 'Ready'); el.classList.add('b-go'); html.classList.add('b-open'); D.goAt = now();
+    setTimeout(function () { el.classList.add('b-scanned'); }, 1100 * K * PACE);
+  };
+  window.__bootDone = function () {
+    el = el || document.getElementById('boot'); if (!el || el.classList.contains('b-done')) return;
+    window.__bootGo(); el.classList.add('b-done'); D.doneAt = now();
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); D.goneAt = now(); }, 800 * J);
+  };
+  document.addEventListener('DOMContentLoaded', function () { paint('files'); });
+
+  // ---- the film queue: films wait until the page is up, then until their section is near, then load one at a time ----
+  var NEAR = '50% 0px 50% 0px';                     // half a screen ahead on this short demo (Ferrow: 600%, six screens)
+  var queue = [], open = false, busy = false;
+  function next() { if (!open || busy || !queue.length) return; busy = true; var job = queue.shift();
+    Promise.resolve().then(job).catch(function () {}).then(function () { busy = false; next(); }); }
+  window.__film = function (job, near) {
+    if (!near || !('IntersectionObserver' in window)) { queue.push(job); next(); return; }
+    var io = new IntersectionObserver(function (es) { for (var i = 0; i < es.length; i++) if (es[i].isIntersecting) { io.disconnect(); queue.push(job); next(); return; } }, { rootMargin: NEAR });
+    io.observe(near);
+  };
+  window.__filmsGo = function () { if (open) return; open = true; D.queueOpenAt = now(); next(); };
+
+  // ---- not the technique: one requestAnimationFrame loop for the demo. It moves the X-ray's JavaScript light (it stops
+  // dead whenever the main thread is busy) and, for the "Frozen lines" first try, draws the mark on real time. ----
+  var last = 0, seen = false, run = null, jsrun = null, cnt = null, marks = null, words = null;
+  var ss = function (a, b, v) { var t = Math.min(Math.max((v - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+  var bez = function (x) { var lo = 0, hi = 1; for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2, u = 1 - m, bx = 3 * u * u * m * .45 + 3 * u * m * m * .55 + m * m * m; if (bx < x) lo = m; else hi = m; }
+    var t = (lo + hi) / 2, w = 1 - t; return 3 * w * t * t + t * t * t; };   // cubic-bezier(.45, 0, .55, 1), as the CSS light
+  (function tick(t) {
+    if (last) { D.frames++; D.maxGap = Math.max(D.maxGap, t - last); }
+    last = t;
+    var b = document.getElementById('boot'); if (b) seen = true; else if (seen) return;
+    run = run || document.querySelector('#boot .b-run'); jsrun = jsrun || document.querySelector('#boot .b-jsrun'); cnt = cnt || document.querySelector('#boot .b-cnt');
+    if (run && jsrun) { var a = run.getAnimations()[0], ct = a && a.effect.getComputedTiming(), ph = ct && ct.progress != null ? ct.progress : (t % 1700) / 1700;
+      jsrun.style.transform = 'translateX(' + (-46 + 226 * bez(ph)).toFixed(1) + 'px)'; }
+    if (cnt && html.classList.contains('xray')) cnt.textContent = 'Files ' + D.files.seen + ' of ' + D.files.expected + ' · JavaScript frames ' + D.frames + ' · longest freeze ' + Math.round(D.maxGap) + ' ms';
+    if (MODE === 'lines') {
+      marks = marks && marks.length ? marks : document.querySelectorAll('#boot .b-s, #boot .b-d');
+      words = words && words.length ? words : document.querySelectorAll('#boot .b-w, #boot .b-u');
+      var s = (t - D.ready) / 1000 / J;
+      for (var i = 0; i < marks.length; i++) marks[i].style.strokeDashoffset = (1 - ss(i * 0.14, 0.55 + i * 0.14, s)).toFixed(3);
+      for (var j = 0; j < words.length; j++) words[j].style.clipPath = 'inset(0 ' + (100 * (1 - ss(0.7, 1.5, s))).toFixed(1) + '% 0 0)';
+    }
+    requestAnimationFrame(tick);
+  })(0);
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@300;400;500&family=EB+Garamond:ital@1&display=swap">
+<style>
+/* ---------- Staging: the Ferrow page (paper, ink, one red). Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --desk: #1b1a19; --wild: #2f5a3f;
+  --dim: rgba(244, 241, 233, .62); --rule: rgba(23, 22, 21, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif; --serif: "EB Garamond", Georgia, serif;
+  --pad: clamp(16px, 3vw, 44px); --ease: cubic-bezier(.2, .7, .2, 1);
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.kick { margin: 0; font: 500 12px var(--caps); letter-spacing: .24em; text-transform: uppercase; color: var(--ink2); display: flex; align-items: center; gap: 12px; }
+.kick i { width: 28px; height: 1px; background: var(--red); }
+
+.hero { position: relative; min-height: 100svh; overflow: hidden; background: var(--paper); }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero-copy { position: relative; z-index: 2; max-width: 560px; padding: clamp(84px, 16vh, 150px) var(--pad) 0; }
+.hero h1 span { display: block; white-space: nowrap; }
+.hero h1 { margin: 22px 0 0; font: 600 clamp(38px, 5vw, 76px)/.95 var(--caps); text-transform: uppercase; letter-spacing: .005em; color: var(--ink); }
+.hero h1 em { font: italic 400 1.08em/1 var(--serif); text-transform: none; letter-spacing: 0; color: var(--wild); }
+.hero .sub { margin: 22px 0 0; font-size: 16px; line-height: 1.55; color: var(--ink2); max-width: 40ch; }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+.btn { font: 500 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; padding: 13px 18px 12px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.plate { position: absolute; z-index: 2; left: var(--pad); bottom: 22px; margin: 0; font: 500 11px var(--caps); letter-spacing: .24em; text-transform: uppercase; color: var(--ink2); display: flex; gap: 18px; }
+.plate b { color: var(--red); font-weight: 500; }
+
+.sites { position: relative; padding: clamp(60px, 10vh, 110px) var(--pad) 40px; border-top: 1px solid var(--rule); background: var(--paper); }
+.sec-head { max-width: 640px; }
+.sec-head h2 { margin: 16px 0 0; font: 600 clamp(30px, 3.6vw, 52px)/1 var(--caps); text-transform: uppercase; }
+.sec-head h2 em { font: italic 400 1.08em/1 var(--serif); text-transform: none; color: var(--wild); }
+.sec-head p { margin: 16px 0 0; color: var(--ink2); line-height: 1.55; max-width: 52ch; }
+.site { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 48px); align-items: end; margin-top: 18vh; }
+.site:first-of-type { margin-top: 8vh; }
+.ph { position: relative; margin: 0; aspect-ratio: 16 / 10; background: var(--paper2); border: 1px solid var(--rule); overflow: hidden; }
+.ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 60% 50%; }
+.site.is-on .ph img { animation: film calc(14s * var(--k)) ease-in-out infinite alternate; }
+@keyframes film { from { transform: scale(1); } to { transform: scale(1.07) translateX(-1.5%); } }
+.chip { position: absolute; left: 12px; top: 12px; font: 500 11px var(--caps); letter-spacing: .18em; text-transform: uppercase; background: rgba(244, 241, 233, .92); color: var(--ink2); padding: 6px 9px 5px; border: 1px solid var(--rule); }
+.site.is-on .chip { color: var(--red); }
+.site-cap .w { margin: 0; font: 500 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2); }
+.site-cap h3 { margin: 8px 0 0; font: 600 34px/1 var(--caps); text-transform: uppercase; }
+.site-cap p:last-child { margin: 10px 0 0; color: var(--ink2); line-height: 1.5; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 26vh var(--pad) 300px; font: 500 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2); background: var(--paper); }
+
+/* the demo's panel: names the technique and its stack, holds the controls */
+.panel { position: fixed; z-index: 40; right: 16px; bottom: 16px; width: min(404px, calc(100% - 32px)); padding: 15px 16px 13px; background: rgba(27, 26, 25, .94); color: var(--paper); border: 1px solid rgba(244, 241, 233, .16); }
+.panel .kick { color: var(--dim); font-size: 11px; }
+.panel h2 { margin: 7px 0 2px; font: 600 22px/1.1 var(--caps); letter-spacing: .06em; text-transform: uppercase; }
+.panel .stack { margin: 0 0 11px; font-size: 12px; color: var(--dim); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.row .lab { font: 500 11px var(--caps); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); min-width: 58px; }
+.panel button { font: 500 12px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--paper); background: transparent; border: 1px solid rgba(244, 241, 233, .3); padding: 7px 10px 6px; cursor: pointer; }
+.panel button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.panel button:hover { border-color: var(--paper); }
+.panel .notes { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
+
+/* X-ray: the moving parts of the boot screen, named */
+#boot .b-x { display: none; }
+.xray #boot .b-x { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 10px; }
+#boot .b-xl { display: none; position: absolute; right: calc(100% + 16px); top: 50%; transform: translateY(-50%); font: 500 10px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--red-lt); white-space: nowrap; }
+#boot .b-track { position: relative; }
+.xray #boot .b-bar { height: 3px; }   /* X-ray magnifies the two lights so they can be told apart */
+.xray #boot .b-xl { display: block; }
+#boot .b-jsrun { position: absolute; top: 0; bottom: 0; left: 0; width: 46px; background: linear-gradient(90deg, rgba(227, 89, 75, 0), rgba(227, 89, 75, .95), rgba(227, 89, 75, 0)); }
+#boot .b-jsbar { background: rgba(244, 241, 233, .2); }
+#boot .b-cnt, #boot .b-log { margin: 0; font: 500 10px var(--caps); letter-spacing: .16em; text-transform: uppercase; color: rgba(244, 241, 233, .55); white-space: nowrap; }
+#boot .b-log { list-style: none; padding: 0; display: grid; gap: 4px; text-align: center; }
+#boot .b-log li b { color: var(--red-lt); font-weight: 500; }
+#boot .b-tag { display: none; position: absolute; font: 500 10px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--red-lt); }
+.xray #boot .b-tag { display: block; }
+#boot .b-tag.t1 { left: 18px; top: 18px; }
+.xray #boot .b-lock { outline: 1px dashed rgba(227, 89, 75, .55); outline-offset: 10px; }
+.xray .site .ph { outline: 1px dashed var(--red); outline-offset: 4px; }
+.xray .site::before { content: attr(data-q); display: block; grid-column: 1 / -1; font: 500 11px var(--caps); letter-spacing: .18em; text-transform: uppercase; color: var(--red); }
+
+@media (max-width: 760px) {
+  .hero-copy { padding-top: 76px; }
+  .hero::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 72%; background: linear-gradient(var(--paper) 55%, rgba(244, 241, 233, 0)); }
+  .site { grid-template-columns: 1fr; margin-top: 22vh; }
+  .panel { left: 16px; right: 16px; width: auto; bottom: 12px; padding: 12px 13px 10px; }
+  .panel .notes, .row .lab { display: none; }
+  .panel button { font-size: 11px; padding: 7px 9px 6px; }
+  #boot .b-xl { right: auto; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
+  .xray #boot .b-x { margin-top: 26px; gap: 22px; }
+  .xray #boot .b-row { gap: 26px; top: calc(50% + 80vw / 8 + 24px); }
+  #boot .b-log { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .site.is-on .ph img { animation: none; } }
+</style>
+<!-- importmap -->
+<!-- r13 on Ferrow: every module the build needs, asked for at once, after the import map (they came down one import after another) -->
+<link rel="modulepreload" href="https://unpkg.com/three@0.180.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://unpkg.com/three@0.180.0/build/three.core.min.js">
+<link rel="modulepreload" href="https://unpkg.com/three@0.180.0/examples/jsm/utils/BufferGeometryUtils.js">
+</head>
+<body>
+<!-- ============ THE TECHNIQUE, part 3: the boot screen itself, the first thing in the body ============ -->
+<div id="boot" role="progressbar" aria-label="Loading the page" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
+  <svg class="b-lock" viewBox="0 0 480 120" aria-hidden="true">
+    <defs><clipPath id="b-cw"><rect class="b-cwr" x="146" y="-10" width="310" height="140"/></clipPath></defs>
+    <rect class="b-s" x="14" y="14" width="40" height="40" pathLength="1"/><rect class="b-s" x="66" y="14" width="40" height="40" pathLength="1"/><rect class="b-s" x="14" y="66" width="40" height="40" pathLength="1"/>
+    <line class="b-d" x1="66" y1="66" x2="106" y2="106" pathLength="1"/>
+    <text class="b-w" x="150" y="80" textLength="302" lengthAdjust="spacing">FERROW</text>
+    <text class="b-u" x="152" y="106" textLength="298" lengthAdjust="spacing">CABINS FOR WILD PLACES</text>
+    <g class="b-ink">
+      <rect x="14" y="14" width="40" height="40"/><rect x="66" y="14" width="40" height="40"/><rect x="14" y="66" width="40" height="40"/>
+      <line x1="66" y1="66" x2="106" y2="106" pathLength="1"/>
+      <text x="150" y="80" textLength="302" lengthAdjust="spacing" clip-path="url(#b-cw)">FERROW</text>
+    </g>
+    <line class="b-scan" x1="0" y1="26" x2="0" y2="88"/>
+  </svg>
+  <div class="b-row">
+    <div class="b-track"><div class="b-bar"><i class="b-fill"></i><i class="b-run"></i></div><span class="b-xl">CSS light · compositor</span></div>
+    <p class="b-st" elementtiming="boot"><span class="b-lab">Loading the drawings</span><span class="b-pct">4%</span></p>
+    <div class="b-x" aria-hidden="true">
+      <div class="b-track"><div class="b-bar b-jsbar"><i class="b-jsrun"></i></div><span class="b-xl">JS light · requestAnimationFrame</span></div>
+      <p class="b-cnt">Files 0 of 4</p>
+      <ol class="b-log"></ol>
+    </div>
+  </div>
+  <p class="b-tag t1" aria-hidden="true">#boot · written in the HTML · paints before any script</p>
+</div>
+
+<main id="page">
+  <section class="hero">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <p class="kick"><span>Ferrow</span><i></i><span>Four sites, three cabins</span></p>
+      <h1><span>We design, build</span> <span>and run cabins</span> <span>in <em>wild places.</em></span></h1>
+      <p class="sub">Stay in one of ours, in a pine forest or by a lake.<br>Or pick a cabin and we build it on your land.</p>
+      <p class="btns"><a class="btn" href="#sites">Book a stay</a><a class="btn ghost" href="#sites">Build with us</a></p>
+    </div>
+    <p class="plate"><span>Ferrow 50</span><span>Plan · 1:50</span><b>Drawn, built and run by us</b></p>
+  </section>
+
+  <section class="sites" id="sites">
+    <div class="sec-head">
+      <p class="kick"><span>Stays</span><i></i><span>Three sites</span></p>
+      <h2>A pine forest, a lake, <em>a ridge.</em></h2>
+      <p>Each site has a film. None of them comes down while the page is being built, and each one waits until its section is near.</p>
+    </div>
+    <article class="site" data-mb="6.2" data-q="Film queued"><figure class="ph"><img alt="The Ferrow 50 among pines, drawn from the page's 3D"><span class="chip">Stand-in from the 3D</span></figure>
+      <div class="site-cap"><p class="w">Pine forest · 2 h 10 from the city</p><h3>Tallmoss</h3><p>Twelve cabins on a slope of pine and birch.</p></div></article>
+    <article class="site" data-mb="5.4" data-q="Film queued"><figure class="ph"><img alt="The Ferrow 50 seen from the deck side"><span class="chip">Stand-in from the 3D</span></figure>
+      <div class="site-cap"><p class="w">Lake shore · 2 h 40 from the city</p><h3>Still Water</h3><p>Ten cabins with their own jetty.</p></div></article>
+    <article class="site" data-mb="7.1" data-q="Film queued"><figure class="ph"><img alt="The Ferrow 50 from above, on its plan"><span class="chip">Stand-in from the 3D</span></figure>
+      <div class="site-cap"><p class="w">Mountain ridge · 3 h 30 from the city</p><h3>High Larch</h3><p>Eight cabins for two, glass facing the valley.</p></div></article>
+  </section>
+  <footer class="foot"><span>Ferrow</span><span>Cabins for wild places</span><span>Tallmoss · Still Water · High Larch</span></footer>
+</main>
+
+<aside class="panel" aria-label="Demo controls">
+  <p class="kick"><span>Loading</span><i></i><span>From Ferrow</span></p>
+  <h2>Honest Loader</h2>
+  <p class="stack">Vanilla JavaScript · HTML and CSS · three.js r180</p>
+  <div class="row">
+    <button type="button" id="replay">Replay</button>
+    <button type="button" id="slow" aria-pressed="false">Slow motion</button>
+    <button type="button" id="xray" aria-pressed="false">X-ray</button>
+  </div>
+  <div class="row" role="group" aria-label="Version">
+    <span class="lab">Version</span>
+    <button type="button" data-mode="honest" aria-pressed="true">Honest</button>
+    <button type="button" data-mode="black" aria-pressed="false">Black screen</button>
+    <button type="button" data-mode="lines" aria-pressed="false">Frozen lines</button>
+  </div>
+  <p class="notes" id="notes"></p>
+</aside>
+<script>
+// The panel works from the first paint, before the build script has arrived (and if it never does).
+(function () {
+  var html = document.documentElement, D = window.__demo, q = new URLSearchParams(location.search)
+  var NOTES = {
+    honest: 'The boot screen is in the HTML, so it paints first. The red line moves only on real counts: files that have arrived, then each build step. Its light is a CSS transform, so the compositor keeps it moving while the build blocks the page.',
+    black: 'Ferrow before round 13: nothing is drawn until the 3D is built. On a 20 Mbps line that was 15 seconds of black, and it looked like a bug.',
+    lines: 'Ferrow before round 9: the mark is drawn by requestAnimationFrame from the first paint. Every build step freezes it, so a line or two sit alone, then it jumps.'
+  }
+  var XRAY = ' X-ray: the red light under the bar is moved by requestAnimationFrame. It stops dead during each step, the CSS light does not. Each step is held to a fixed length so the block shows on any machine.'
+  var go = function (k, v) { if (v == null) q.delete(k); else q.set(k, v); location.search = q.toString() }
+  var notes = function () { document.getElementById('notes').textContent = NOTES[D.mode] + (html.classList.contains('xray') ? XRAY : '') }
+  document.getElementById('replay').onclick = function () { location.reload() }
+  var slow = document.getElementById('slow'); slow.setAttribute('aria-pressed', String(D.k > 1))
+  slow.onclick = function () { go('slow', D.k > 1 ? null : '1') }
+  var xr = document.getElementById('xray'); xr.setAttribute('aria-pressed', String(html.classList.contains('xray')))
+  xr.onclick = function () {
+    var on = html.classList.toggle('xray'); xr.setAttribute('aria-pressed', String(on))
+    if (on) q.set('xray', '1'); else q.delete('xray'); history.replaceState(null, '', '?' + q.toString()); notes()
+  }
+  document.querySelectorAll('[data-mode]').forEach(function (b) {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === D.mode))
+    b.onclick = function () { go('mode', b.dataset.mode === 'honest' ? null : b.dataset.mode) }
+  })
+  notes()
+})()
+</script>
+<!-- bundle -->
+</body>
+</html>

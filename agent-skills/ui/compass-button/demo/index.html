@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compass Button · Vanilla JavaScript · SVG and CSS</title>
+<meta name="description" content="A header button with a brass compass set into its edge. The needle is a damped spring integrated every frame: it settles on north in a few swings, points into the button when you reach for it, and swings when the page scrolls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Barlow+Condensed:wght@400;500;600&family=EB+Garamond:ital,wght@1,500&display=swap">
+<style>
+/* ---------- Staging: Ferrow's paper, ink and header. Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --desk: #1b1a19;
+  --wild: #2f5a3f; --rule: rgba(23, 22, 21, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pad: clamp(18px, 2.6vw, 44px);
+  --ease: cubic-bezier(.2, .7, .2, 1); --t-m: 360ms; --t-l: 450ms;
+  --k: 1;   /* time scale for the transitions below (Slow motion sets 4, and the needle follows the same clock) */
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html { background: var(--paper) }
+body { margin: 0; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  background: var(--paper);
+  background-image: linear-gradient(rgba(23, 22, 21, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(23, 22, 21, .045) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px }
+a { color: inherit }
+
+.top { position: fixed; z-index: 6; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: calc(var(--pad) * .7) var(--pad); font-family: var(--caps); letter-spacing: .16em; text-transform: uppercase; font-size: 13px;
+  background: rgb(244 241 233 / .96); border-bottom: 1px solid var(--rule) }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none }
+.brand svg { width: 22px; height: 22px; flex: none }
+.brand span { font-weight: 600; font-size: 18px; letter-spacing: .22em }
+.brand em { font-style: normal; opacity: .62; font-size: 12px; margin-left: 6px }
+.top nav { display: flex; gap: 34px; opacity: .72 }
+.top nav a { text-decoration: none }
+:is(.brand, .top nav a):focus-visible { outline: 2px solid var(--red); outline-offset: 4px }
+
+/* ---------- The technique, part 1: the button and the medallion set half outside its left edge ---------- */
+.cta { position: relative; isolation: isolate; display: inline-flex; align-items: center; margin-left: 14px; padding: 0; flex: none;
+  border: 1px solid var(--ink); background: var(--ink); color: var(--paper); text-decoration: none; white-space: nowrap;
+  font: 500 12px/1 var(--caps); letter-spacing: .16em; text-transform: uppercase; cursor: pointer;
+  /* the plate leans toward the pointer: the medallion, the label and the price sit at three depths */
+  transform: perspective(420px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .14) inset, 0 -1px 0 rgb(0 0 0 / .22) inset, 0 8px 16px -8px rgb(0 0 0 / .55);
+  transition: transform calc(.5s * var(--k)) var(--ease), color calc(var(--t-m) * var(--k)) var(--ease),
+              background-color calc(var(--t-m) * var(--k)) var(--ease), border-color calc(var(--t-m) * var(--k)) var(--ease) }
+/* Ferrow's red corner square, moved to the top right, clear of the medallion. It grows to fill on hover and focus. */
+.cta::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--red); pointer-events: none;
+  clip-path: inset(0 0 calc(100% - 6px) calc(100% - 6px)); transition: clip-path calc(var(--t-l) * var(--k)) var(--ease) }
+.cta:is(:hover, .is-hover, :focus-visible) { border-color: var(--red); color: #fff }
+.cta:is(:hover, .is-hover, :focus-visible)::before { clip-path: inset(0 0 0 0) }
+.cta:focus-visible { outline: 2px solid var(--red); outline-offset: 4px }
+.cta .bl { padding: 10px 12px 9px 8px; transform: translateZ(4px) }
+.cta .pc { padding: 0 14px; border-left: 1px solid rgb(244 241 233 / .3); opacity: .8; transform: translateZ(2px);
+  font: 400 13px/1.6 var(--sans); letter-spacing: 0; text-transform: none }
+.cta:is(:hover, .is-hover, :focus-visible) .pc { border-left-color: rgb(255 255 255 / .45) }
+
+.cp { position: relative; display: grid; place-items: center; width: 30px; height: 30px; margin: -3px 2px -3px -16px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 34% 28%, #f3dca0 0, #c99d4f 32%, #8b6427 70%, #5b3f16 100%);
+  box-shadow: 0 4px 9px -2px rgb(0 0 0 / .55), 0 1px 1px rgb(255 244 210 / .55) inset, 0 -1px 2px rgb(0 0 0 / .35) inset; transform: translateZ(14px) }
+.cp svg { display: block; width: 24px; height: 24px; overflow: visible; border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / .7) inset }
+.cp-card { stroke: rgb(0 0 0 / .6); stroke-width: .5 }
+.cp-ticks { stroke: #d8cbb4; stroke-width: .45; opacity: .7 }
+.cp-n { fill: #d8cbb4; font: 600 3.4px/1 var(--caps); opacity: .8 }
+/* The light is fixed above left, so the shadow sits on a group that never turns. On Ferrow it was on the needle
+   itself and turned with it (see SKILL.md). */
+.cp-shadow { filter: drop-shadow(.5px 1.1px .5px rgb(0 0 0 / .75)) }
+.cp-north { fill: #e0483b }
+.cp-south { fill: #efe6d6 }
+.cp-pivot { fill: #c99d4f; stroke: #5b3f16; stroke-width: .35 }
+.cp-glass { fill: rgb(255 255 255 / .22) }
+
+/* The first try (Ferrow round two, before "a little bit more depth"): a line compass in the label's colour. */
+.flat { display: none; width: 16px; height: 16px; margin-left: 14px; flex: none; overflow: visible }
+.flat .ring { fill: none; stroke: currentColor; stroke-width: 1.5; opacity: .6 }
+.flat .marks { stroke: currentColor; stroke-width: 1.4; opacity: .6 }
+[data-face="flat"] .cta .cp { display: none }
+[data-face="flat"] .cta .flat { display: block }
+[data-face="flat"] .cta { margin-left: 0; transform: none; box-shadow: none }
+[data-face="flat"] .cta .bl { padding-left: 10px; transform: none }
+[data-face="flat"] .cta .pc { transform: none }
+[data-face="flat"] .cta::before { clip-path: inset(0 calc(100% - 6px) calc(100% - 6px) 0) }
+[data-face="flat"] .cta:is(:hover, .is-hover, :focus-visible)::before { clip-path: inset(0 0 0 0) }
+
+/* ---------- The page around it ---------- */
+main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 56px; padding: 118px var(--pad) 0 }
+.hero { max-width: 680px; padding: 4vh 0 }
+.kick { display: flex; align-items: center; gap: 12px; margin: 0; font: 500 13px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.kick i { width: 34px; height: 1px; background: var(--red) }
+.kick b { width: 7px; height: 7px; background: var(--red) }
+h1 { margin: 22px 0 22px; font-weight: 300; font-size: clamp(40px, 5.4vw, 84px); line-height: 1; letter-spacing: -.02em }
+h1 .caps { display: block; font: 600 .96em/1.02 var(--caps); text-transform: uppercase; letter-spacing: .005em }
+h1 em { font: italic 500 1.06em/.9 "EB Garamond", Georgia, serif; color: var(--wild); letter-spacing: -.005em }
+.sub { margin: 0; max-width: 30em; font-size: 17px; line-height: 1.5; color: var(--ink2) }
+.try { margin: 26px 0 0; font: 500 12px/1.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2); display: flex; align-items: center; gap: 10px }
+.try::before { content: ""; width: 16px; height: 1px; background: var(--red) }
+.try .touch { display: none }
+@media (hover: none) { .try .touch { display: inline } .try .mouse { display: none } }
+
+/* The loupe: the same compass ten times larger. Its needle copies the button's every frame. */
+.side { display: flex; flex-direction: column; gap: 16px; padding-bottom: 28px }
+.loupe { --lz: clamp(170px, 27vh, 250px); margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 22px }
+.loupe__disc { position: relative; width: var(--lz); height: var(--lz); border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 34% 28%, #f3dca0 0, #c99d4f 32%, #8b6427 70%, #5b3f16 100%);
+  box-shadow: 0 22px 40px -14px rgb(0 0 0 / .5), 0 3px 3px rgb(255 244 210 / .55) inset, 0 -4px 8px rgb(0 0 0 / .35) inset }
+.loupe__disc svg { width: 80%; height: 80%; overflow: visible; border-radius: 50%; box-shadow: 0 4px 9px rgb(0 0 0 / .7) inset }
+.loupe .flat { width: 80%; height: 80%; margin: 0; color: var(--paper) }
+.loupe[data-face="flat"] .loupe__disc { background: var(--ink); box-shadow: 0 22px 40px -14px rgb(0 0 0 / .5) }
+.loupe[data-face="flat"] .loupe__disc > svg:not(.flat) { display: none }
+.loupe[data-face="flat"] .flat { display: block }
+.loupe figcaption { display: grid; gap: 10px }
+.label { margin: 0; font: 500 11px/1.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.phases { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none }
+.phases li { font: 500 11px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); border: 1px solid var(--rule); padding: 6px 8px;
+  transition: color .2s, background .2s, border-color .2s }
+.phases li.on { color: var(--paper); background: var(--ink); border-color: var(--ink) }
+.readout { margin: 0; font: 400 12px/1.4 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink2); min-height: 1.4em }
+
+/* The plot: the needle's angle over the last six seconds, on drafting film. */
+.plot { position: relative; margin: 0; border: 1px solid var(--rule); background: rgb(250 248 242 / .7) }
+.plot svg { display: block; width: 100%; height: 112px }
+.plot .grid { stroke: rgba(23, 22, 21, .1); stroke-width: 1 }
+.plot .axis { stroke: rgba(23, 22, 21, .32); stroke-width: 1 }
+.plot .tgt { fill: none; stroke: var(--ink2); stroke-width: 1; stroke-dasharray: 4 3 }
+.plot .trace { fill: none; stroke: var(--red); stroke-width: 1.6; stroke-linejoin: round }
+.plot text { font: 500 10px var(--caps); letter-spacing: .14em; fill: var(--ink2) }
+.plot figcaption { padding: 7px 10px 6px; border-top: 1px solid var(--rule) }
+
+/* X-ray: the target the spring pulls toward, and the three depths of the button. */
+.xr { display: none }
+.xray .xr { display: inline }
+.xr-target { stroke: var(--red-lt); stroke-width: .35; stroke-dasharray: .9 .6 }
+.xr-pivot { stroke: #d8cbb4; stroke-width: .18 }
+.xray .cta .cp, .xray .cta .bl, .xray .cta .pc, .xray .cta .flat { outline: 1px dashed var(--red-lt); outline-offset: 1px }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { padding: 18px 20px 16px; border: 1px solid var(--rule); background: rgb(236 232 221 / .92) }
+.panel .label { margin: 0 }
+.panel h2 { margin: 8px 0 8px; font: 600 26px/1 var(--caps); letter-spacing: .04em; text-transform: uppercase }
+.panel p.about { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--ink2) }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; font: 500 11px/2.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.chip, .seg span { font: 500 12px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: transparent;
+  border: 1px solid rgb(23 22 21 / .4); padding: 8px 11px 7px; cursor: pointer; border-radius: 0 }
+.chip:hover, .seg:hover span { border-color: var(--ink) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 3px }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.note { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); min-height: 2.9em }
+
+/* Below the fold, so there is a page to scroll: the scroll is one of the needle's disturbances. */
+.plan { grid-column: 1 / -1; margin: 6vh 0 0; padding: 26px 0 30vh; border-top: 1px solid var(--rule) }
+.plan h2 { margin: 10px 0 18px; font: 600 clamp(28px, 3vw, 44px)/1 var(--caps); text-transform: uppercase; letter-spacing: .01em }
+.plan h2 em { font: italic 500 1.06em "EB Garamond", Georgia, serif; text-transform: none; color: var(--wild) }
+.rows { margin: 0; padding: 0; list-style: none; max-width: 760px }
+.rows li { display: grid; grid-template-columns: 9em 6em 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 15px; color: var(--ink2) }
+.rows b { font: 600 15px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink) }
+
+@media (min-width: 1000px) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(380px, 480px) }
+  .side { align-self: start; grid-column: 2; grid-row: 1 }
+  .hero { grid-column: 1; grid-row: 1; align-self: center }
+}
+/* Sticky only when the whole column fits, so the controls never hide below a short window. */
+@media (min-width: 1000px) and (min-height: 840px) { .side { position: sticky; top: 96px } }
+@media (max-width: 999px) { .top nav { display: none } .loupe { --lz: 200px } }
+@media (max-width: 760px) {
+  .cp { width: 26px; height: 26px; margin-left: -13px }
+  .cp svg { width: 21px; height: 21px }
+  .cta { margin-left: 12px }
+  .cta .pc { display: none }
+  .brand em { display: none }
+  main { padding-top: 92px; gap: 22px }
+  .side { display: contents }   /* on a phone the loupe comes first, so the needle is on the first screen */
+  .loupe { order: -1; grid-template-columns: auto minmax(0, 1fr); gap: 16px; --lz: 150px }
+  .plot { order: 1 } .panel { order: 2 } .plan { order: 3 }
+  .hero { padding: 0 }
+  h1 { font-size: 40px; margin: 16px 0 }
+  .rows li { grid-template-columns: 7em 1fr; } .rows li span:last-child { grid-column: 1 / -1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta, .cta::before, .phases li { transition: none !important }
+  .cta { transform: none }
+}
+</style>
+</head>
+<body data-face="depth">
+<header class="top">
+  <a class="brand" href="#top"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 3h9v9H3zM14 3h9v9h-9zM3 14h9v9H3z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M14 14l9 9" stroke="#c8372d" stroke-width="1.3"/></svg><span>Ferrow</span><em>Cabins for wild places</em></a>
+  <nav aria-label="Sections"><a href="#plan">About</a><a href="#plan">Cabins</a><a href="#plan">Stays</a><a href="#plan">Build with us</a></nav>
+  <a class="cta" id="book" href="#plan" aria-label="Book a stay, from $240 a night" data-compass>
+    <span class="cp" aria-hidden="true"><svg viewBox="-12 -12 24 24">
+      <defs><radialGradient id="card" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#2c2925"/><stop offset="1" stop-color="#0d0c0b"/></radialGradient></defs>
+      <circle class="cp-card" r="10.2" fill="url(#card)"/><path class="cp-ticks" id="ticks"/><text class="cp-n" y="-4.2" text-anchor="middle">N</text>
+      <g class="cp-shadow"><g class="cp-needle" data-needle><path class="cp-north" d="M0 -8.4 L1.9 0 H-1.9Z"/><path class="cp-south" d="M0 8.4 L1.9 0 H-1.9Z"/></g></g>
+      <circle class="cp-pivot" r="1.15"/><path class="cp-glass" d="M-7.6 -4.2 A8.8 8.8 0 0 1 4.4 -7.7 A10 10 0 0 0 -7.6 -4.2Z"/>
+    </svg></span>
+    <svg class="flat" viewBox="-12 -12 24 24" aria-hidden="true"><circle class="ring" r="9.6"/><path class="marks" d="M0 -9.6V-7.4M9.6 0H7.4M0 9.6V7.4M-9.6 0H-7.4"/>
+      <g class="cp-needle" data-needle><path class="cp-north" d="M0 -7.6 L2 0 H-2Z"/><path class="cp-south" d="M0 7.6 L2 0 H-2Z"/></g></svg>
+    <span class="bl">Book a stay</span><span class="pc">from $240</span>
+  </a>
+</header>
+
+<main id="top">
+  <section class="hero" aria-label="Introduction">
+    <p class="kick"><b></b><span>Ferrow</span><i></i><span>Four sites, three cabins</span></p>
+    <h1><span class="caps">We design, build</span><span class="caps">and run cabins</span>in <em>wild places.</em></h1>
+    <p class="sub">Stay in one of ours, in a pine forest or by a lake. Or pick a cabin and we build it on your land.</p>
+    <p class="try"><span class="mouse">Hover Book a stay, Tab to it, or scroll the page</span><span class="touch">Tap Book a stay, or scroll the page</span></p>
+  </section>
+
+  <div class="side">
+    <figure class="loupe" id="loupe" data-face="depth" aria-hidden="true">
+      <div class="loupe__disc">
+        <svg viewBox="-12 -12 24 24">
+          <defs><radialGradient id="card2" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#2c2925"/><stop offset="1" stop-color="#0d0c0b"/></radialGradient></defs>
+          <circle class="cp-card" r="10.2" fill="url(#card2)"/><path class="cp-ticks" id="ticks2"/><text class="cp-n" y="-4.2" text-anchor="middle">N</text>
+          <g class="xr"><line class="xr-target" id="xrTarget" x1="0" y1="0" x2="0" y2="-10.6"/><path class="xr-pivot" d="M-2.4 0H2.4M0 -2.4V2.4"/></g>
+          <g class="cp-shadow"><g class="cp-needle" id="loupeNeedle"><path class="cp-north" d="M0 -8.4 L1.9 0 H-1.9Z"/><path class="cp-south" d="M0 8.4 L1.9 0 H-1.9Z"/></g></g>
+          <circle class="cp-pivot" r="1.15"/><path class="cp-glass" d="M-7.6 -4.2 A8.8 8.8 0 0 1 4.4 -7.7 A10 10 0 0 0 -7.6 -4.2Z"/>
+        </svg>
+        <svg class="flat" viewBox="-12 -12 24 24"><circle class="ring" r="9.6"/><path class="marks" d="M0 -9.6V-7.4M9.6 0H7.4M0 9.6V7.4M-9.6 0H-7.4"/>
+          <g class="cp-needle" id="loupeFlat"><path class="cp-north" d="M0 -7.6 L2 0 H-2Z"/><path class="cp-south" d="M0 7.6 L2 0 H-2Z"/></g></svg>
+      </div>
+      <figcaption>
+        <p class="label">Loupe · the header's compass, ten times</p>
+        <ol class="phases" id="phases"><li data-p="settle">Settling</li><li data-p="point">Pointing in</li><li data-p="rest">At rest</li></ol>
+        <p class="readout" id="readout"></p>
+      </figcaption>
+    </figure>
+
+    <figure class="plot" aria-hidden="true">
+      <svg id="plot"><g id="grid"></g><path class="tgt" id="tgtLine"/><path class="trace" id="trace"/><g id="plotText"></g></svg>
+      <figcaption class="label">Plot · needle angle (red) and its target (dashed) · last 6 s</figcaption>
+    </figure>
+
+    <aside class="panel" aria-label="About this demo">
+      <p class="label">Vanilla JavaScript · SVG · CSS 3D transforms</p>
+      <h2>Compass Button</h2>
+      <p class="about">The needle is a damped spring, stepped every frame. It opens 140° off north and settles in a few swings, like a compass you just picked up. Hover, focus, a tap or a scroll only move its target or push it, and the spring turns each one into a settle.</p>
+      <div class="controls">
+        <button class="chip" id="replay" type="button">Replay</button>
+        <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+        <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+        <button class="chip" id="drift" type="button" aria-pressed="true">Drift</button>
+        <fieldset>
+          <legend>Face</legend>
+          <label class="seg"><input type="radio" name="face" value="depth" checked><span>With depth</span></label>
+          <label class="seg"><input type="radio" name="face" value="flat"><span>Flat (first try)</span></label>
+        </fieldset>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+    </aside>
+  </div>
+
+  <section class="plan" id="plan" aria-label="The cabins">
+    <p class="kick"><b></b><span>Plan · 1:50</span><i></i><span>Three cabins</span></p>
+    <h2>Drawn, built <em>and run by us.</em></h2>
+    <ul class="rows">
+      <li><b>Ferrow 30</b><span>31 m²</span><span>Sleeps two. Tallmoss and Saltwind.</span></li>
+      <li><b>Ferrow 50</b><span>50 m²</span><span>Sleeps four. Still Water and High Larch.</span></li>
+      <li><b>Ferrow 80</b><span>82 m²</span><span>Sleeps eight. Built on your land.</span></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const q = new URLSearchParams(location.search)
+  const book = document.getElementById('book')
+  const loupe = document.getElementById('loupe'), loupeNeedles = [document.getElementById('loupeNeedle'), document.getElementById('loupeFlat')]
+  const xrTarget = document.getElementById('xrTarget'), readout = document.getElementById('readout'), note = document.getElementById('note')
+  const phases = [...document.querySelectorAll('#phases li')]
+
+  // 24 ticks round the card, every sixth one long (Ferrow's numbers, in the card's 24-unit viewBox).
+  const ticks = Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, r0 = i % 6 ? 8.6 : 7.4
+    return `M${(Math.sin(a) * r0).toFixed(2)} ${(-Math.cos(a) * r0).toFixed(2)}L${(Math.sin(a) * 9.6).toFixed(2)} ${(-Math.cos(a) * 9.6).toFixed(2)}` }).join('')
+  document.getElementById('ticks').setAttribute('d', ticks)
+  document.getElementById('ticks2').setAttribute('d', ticks)
+
+  // The demo's clock: the document timeline (it follows Chrome's animation playback rate, so a slowed recording
+  // stays in step with the CSS transitions), divided by the Slow motion factor.
+  let k = 1, clockT = 0, last = document.timeline.currentTime ?? performance.now()
+  const clock = () => { const t = document.timeline.currentTime ?? performance.now(); clockT += (t - last) / k; last = t; return clockT }
+
+  /* ---------- The compass: a damped spring, stepped every frame ---------- */
+  // a: the needle's angle in degrees (0 is north, clockwise), v: its speed in degrees a second. Every frame:
+  //   v += (-stiffness * (a - target) - damping * v) * dt,  a += v * dt
+  // Nothing else moves it. Hover and focus change the target, a scroll or a tap adds to v.
+  function compassNeedle(button, {
+    needles = [...button.querySelectorAll('[data-needle]')],
+    start = 140,                 // degrees off north on load: it settles like a compass you just picked up
+    stiffness = 34, damping = 3.1,
+    point = 90,                  // the bearing on hover and focus: into the button
+    scrollKick = 70,             // degrees a second for each px/ms of scroll speed, capped at 1.6 px/ms per event
+    flick = 280,                 // a tap: degrees a second toward the button
+    drift = true,                // Ferrow: the target wanders ±4°, so the needle is never quite still (and never sleeps)
+    now = () => performance.now(),
+    onFrame = null,
+  } = {}) {
+    let a = start, v = 0, hover = false, focus = false, raf = 0, lastT = 0, T = 0
+    const target = t => (hover || focus) ? point : drift ? 3 * Math.sin(t / 2300) + 1.2 * Math.sin(t / 970 + 2) : 0
+    const draw = () => { const r = `rotate(${a.toFixed(2)})`; for (const n of needles) n.setAttribute('transform', r) }
+    const step = () => {
+      const t = now(); T = target(t)
+      let dt = Math.min(.1, (t - lastT) / 1000); lastT = t
+      // Small fixed steps, so a 120 Hz screen and a 30 Hz recording swing the same.
+      while (dt > 1e-6) { const h = Math.min(dt, 1 / 240); v += (-stiffness * (a - T) - damping * v) * h; a += v * h; dt -= h }
+      const rest = !drift && !hover && !focus && Math.abs(a - T) < .1 && Math.abs(v) < 1
+      if (rest) { a = T; v = 0 }
+      draw()
+      onFrame?.(api)
+      raf = rest ? 0 : requestAnimationFrame(step)   // at rest it stops asking for frames until something disturbs it
+    }
+    const wake = () => { if (!raf) { lastT = now(); raf = requestAnimationFrame(step) } }
+    const api = {
+      kick(dv) { v += dv; wake() },
+      hold(on) { hover = on; wake() },
+      reset(angle = start, speed = 0) { a = angle; v = speed; wake() },
+      setDrift(on) { drift = on; wake() },
+      get angle() { return a }, get speed() { return v }, get target() { return T }, get held() { return hover || focus }, get running() { return raf !== 0 },
+    }
+    button.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') api.hold(true) })
+    button.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') api.hold(false) })
+    button.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') api.kick(flick) })   // a tap flicks it
+    button.addEventListener('focus', () => { if (button.matches(':focus-visible')) { focus = true; wake() } })
+    button.addEventListener('blur', () => { focus = false; wake() })
+    let lastY = scrollY, lastS = performance.now()
+    addEventListener('scroll', () => {
+      const t = performance.now(), dy = scrollY - lastY, gap = t - lastS
+      lastY = scrollY; lastS = t
+      const ms = gap > 120 ? 16 : Math.max(16, gap)   // the first event of a new scroll counts as one frame
+      api.kick(Math.max(-1.6, Math.min(1.6, dy / ms)) * scrollKick)
+    }, { passive: true })
+    draw()
+    wake()
+    return api
+  }
+
+  // The plate leans toward the pointer a few degrees, so the medallion, the label and the price part in depth.
+  function lean(button) {
+    button.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return
+      const r = button.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5
+      button.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`); button.style.setProperty('--ry', `${(x * 7).toFixed(2)}deg`)
+    })
+    button.addEventListener('pointerleave', () => { button.style.setProperty('--rx', '0deg'); button.style.setProperty('--ry', '0deg') })
+  }
+
+  /* ---------- The demo around it: the loupe, the plot, the story played once, the controls ---------- */
+  const plot = document.getElementById('plot'), trace = document.getElementById('trace'), tgtLine = document.getElementById('tgtLine')
+  const grid = document.getElementById('grid'), plotText = document.getElementById('plotText')
+  const SPAN = 6000, pts = []
+  let PW = 400
+  const PH = 112, yOf = d => (PH / 2 - d * (PH / 2 - 10) / 150)
+  function layPlot() {
+    PW = Math.max(200, plot.clientWidth)
+    plot.setAttribute('viewBox', `0 0 ${PW} ${PH}`)
+    plotText.innerHTML = [[0, 'N 0°'], [90, 'E 90°'], [-90, 'W −90°']].map(([d, s]) => `<text x="8" y="${(yOf(d) - 4).toFixed(1)}">${s}</text>`).join('')
+  }
+  function drawPlot(t) {
+    while (pts.length && pts[0][0] < t - SPAN) pts.shift()
+    const x = s => (PW - (t - s) / SPAN * PW).toFixed(1)
+    trace.setAttribute('d', pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0])} ${yOf(p[1]).toFixed(1)}`).join(''))
+    tgtLine.setAttribute('d', pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0])} ${yOf(p[2]).toFixed(1)}`).join(''))
+    let g = `<line class="axis" x1="0" x2="${PW}" y1="${yOf(0)}" y2="${yOf(0)}"/>` +
+      [90, -90].map(d => `<line class="grid" x1="0" x2="${PW}" y1="${yOf(d)}" y2="${yOf(d)}"/>`).join('')
+    for (let s = Math.ceil((t - SPAN) / 1000) * 1000; s <= t; s += 1000) g += `<line class="grid" x1="${x(s)}" x2="${x(s)}" y1="0" y2="${PH}"/>`
+    grid.innerHTML = g
+  }
+
+  let compass = null
+  const frames = { n: 0 }
+  function onFrame(c) {
+    frames.n++
+    const t = clock(), r = `rotate(${c.angle.toFixed(2)})`
+    for (const n of loupeNeedles) n.setAttribute('transform', r)
+    xrTarget.setAttribute('transform', `rotate(${c.target.toFixed(2)})`)
+    pts.push([t, c.angle, c.target]); drawPlot(t)
+    readout.textContent = `angle ${c.angle.toFixed(1)}° · speed ${c.speed.toFixed(0)}°/s · target ${c.target.toFixed(0)}°`
+    const p = !c.running ? 'rest' : c.held ? 'point' : 'settle'
+    phases.forEach(li => li.classList.toggle('on', li.dataset.p === p))
+    if (!c.running) readout.textContent += ' · no frames'
+  }
+
+  // The story, played once on load and on Replay: picked up (140° off north), settle, reach for it at 4.2 s, let go at 7 s.
+  let autoAt = [], autoRaf = 0
+  const ghost = on => { book.classList.toggle('is-hover', on); compass.hold(on) }
+  function play() {
+    if (!compass) return
+    cancelAnimationFrame(autoRaf)
+    if (book.classList.contains('is-hover')) ghost(false)
+    compass.reset(Number(q.get('start') ?? 140), 0)
+    if (q.get('auto') === '0') return
+    const t0 = clock()
+    autoAt = [[t0 + 4200, () => ghost(true)], [t0 + 7000, () => ghost(false)]]
+    const run = () => { const t = clock(); while (autoAt.length && t >= autoAt[0][0]) autoAt.shift()[1](); if (autoAt.length) autoRaf = requestAnimationFrame(run) }
+    autoRaf = requestAnimationFrame(run)
+  }
+  const handOver = () => { if (autoAt.length) { autoAt = []; cancelAnimationFrame(autoRaf); book.classList.remove('is-hover') } }   // a real hand takes over
+  book.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { handOver(); if (compass) compass.hold(true) } })
+  book.addEventListener('focus', handOver)
+  book.addEventListener('click', e => e.preventDefault())
+
+  const NOTES = {
+    depth: 'With depth: a brass medallion half outside the edge, a recessed card with 24 ticks, the needle\'s shadow from a fixed light, glass over it, and a plate that leans toward the pointer.',
+    flat: 'Flat (first try): the same spring in a 16 px line icon. Sam: "maybe add a little bit more depth to it."',
+  }
+  const slowBtn = document.getElementById('slow'), xrayBtn = document.getElementById('xray'), driftBtn = document.getElementById('drift')
+  const setSlow = on => { k = on ? 4 : 1; root.style.setProperty('--k', String(k)); slowBtn.setAttribute('aria-pressed', String(on)) }
+  const setXray = on => { root.classList.toggle('xray', on); xrayBtn.setAttribute('aria-pressed', String(on)) }
+  const setDrift = on => { driftBtn.setAttribute('aria-pressed', String(on)); if (compass) compass.setDrift(on)
+    note.textContent = on ? 'Drift on (Ferrow): the target wanders up to 4° either side, so the needle is never quite still and its frame loop never stops.'
+      : 'Drift off: once the needle is within 0.1° of north and slower than 1° a second, it stops asking for frames until something disturbs it.' }
+  const setFace = f => { document.body.dataset.face = f; loupe.dataset.face = f; note.textContent = NOTES[f] }
+  document.getElementById('replay').addEventListener('click', play)
+  slowBtn.addEventListener('click', () => { setSlow(slowBtn.getAttribute('aria-pressed') !== 'true'); play() })
+  xrayBtn.addEventListener('click', () => setXray(xrayBtn.getAttribute('aria-pressed') !== 'true'))
+  driftBtn.addEventListener('click', () => setDrift(driftBtn.getAttribute('aria-pressed') !== 'true'))
+  document.querySelectorAll('input[name=face]').forEach(r => r.addEventListener('change', () => { setFace(r.value); play() }))
+
+  // Presets for links, checks and recordings: ?face=flat&slow=1&xray=1&drift=0&auto=0&start=0
+  if (q.get('slow') === '1') setSlow(true)
+  if (q.get('xray') === '1') setXray(true)
+  const drift0 = q.get('drift') !== '0'
+  driftBtn.setAttribute('aria-pressed', String(drift0))
+  if (q.get('face') === 'flat') { setFace('flat'); document.querySelector('input[value=flat]').checked = true } else setFace('depth')
+  addEventListener('resize', () => { layPlot(); if (compass && !compass.running) drawPlot(clock()) })
+  layPlot()
+
+  if (reduced) {
+    // A still compass on north: no loop, no lean. The button works as a plain button.
+    for (const n of document.querySelectorAll('[data-needle], #loupeNeedle, #loupeFlat')) n.setAttribute('transform', 'rotate(0)')
+    readout.textContent = 'angle 0° · at rest'
+    phases.forEach(li => li.classList.toggle('on', li.dataset.p === 'rest'))
+    note.textContent = 'Reduced motion is on: the needle rests on north and the button works as a plain button.'
+    window.__demo = { ready: performance.now(), compass: null, frames }
+    return
+  }
+  lean(book)
+  compass = compassNeedle(book, { now: clock, drift: drift0, start: Number(q.get('start') ?? 140), onFrame })
+  play()
+  window.__demo = { ready: performance.now(), compass, frames, replay: play, reach: () => ghost(true), leave: () => ghost(false) }
+})()
+</script>
+</body>
+</html>

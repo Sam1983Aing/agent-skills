@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drawn Photo Change · Vanilla JavaScript · WebGL2</title>
+<meta name="description" content="Three cabin photos in a pinned scroll run. Each one dims to a dark sheet, the next is drawn on it in white line with a warm nib on the front, then its colour washes in. The last picture is a live canvas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Barlow+Condensed:wght@400;500;600&display=swap">
+<style>
+/* ---------- Staging: Ferrow's cabins run (the drafting sheet, the cabins over their photos). Not the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --desk: #1b1a19;
+  --dim: rgba(244, 241, 233, .66); --rule: rgba(23, 22, 21, .16); --hair: rgba(244, 241, 233, .24);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pad: clamp(16px, 2.6vw, 44px); --head: 52px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--desk) }
+body { margin: 0; color: var(--paper); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+.caps { font-family: var(--caps); text-transform: uppercase; letter-spacing: .18em }
+
+.top { position: fixed; z-index: 8; inset: 0 0 auto 0; height: var(--head); display: flex; align-items: center; justify-content: space-between;
+  padding: 0 var(--pad); background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--rule); font-size: 12px }
+.brand b { font-weight: 600; font-size: 17px; letter-spacing: .22em }
+.brand span { opacity: .6; margin-left: 10px; font-size: 11px }
+.sheet { color: var(--ink2); display: flex; align-items: center; gap: 10px }
+.sheet::before { content: ""; width: 6px; height: 6px; background: var(--red) }
+
+.run { position: relative; height: 400vh }                       /* main.js sets the exact height from the plan */
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden }
+.view { position: absolute; inset: var(--head) 0 0 0; background: var(--desk); overflow: hidden }
+.view > img, .view > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
+.pic { opacity: 0; visibility: hidden }
+/* Ferrow's final shade: light across the column of words, gone by the middle of the photo, plus a soft pool behind the words */
+.shade { position: absolute; inset: 0; z-index: 4; pointer-events: none; background:
+  linear-gradient(90deg, rgba(13, 12, 11, .6) 0%, rgba(13, 12, 11, .52) 24%, rgba(13, 12, 11, .3) 38%, rgba(13, 12, 11, .08) 50%, rgba(13, 12, 11, 0) 58%),
+  linear-gradient(rgba(13, 12, 11, .2), rgba(13, 12, 11, 0) 22%, rgba(13, 12, 11, 0) 78%, rgba(13, 12, 11, .22)) }
+.name { position: absolute; z-index: 5; right: var(--pad); top: 18px; margin: 0; font-size: 11px; color: var(--dim); text-align: right }
+.name b { color: var(--paper); font-weight: 500; margin-right: 10px }
+
+/* the cabins' words, on the photo */
+.block { position: absolute; z-index: 6; left: var(--pad); top: calc(var(--head) + (100svh - var(--head)) * .5); transform: translateY(-50%); width: min(31vw, 430px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 1px 18px rgba(0, 0, 0, .3) }
+.block::before { content: ""; position: absolute; z-index: -1; inset: -16% -26% -16% -30%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(13, 12, 11, .44), rgba(13, 12, 11, .28) 55%, rgba(13, 12, 11, 0)) }
+.inside { text-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 1px 18px rgba(0, 0, 0, .3) }
+.kick { margin: 0; font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 10px }
+.kick::before { content: ""; width: 7px; height: 7px; background: var(--red) }
+h1 { margin: 14px 0 0; font-weight: 300; font-size: clamp(28px, 2.6vw, 40px); line-height: 1.1 }
+h1 b { display: block; font-family: var(--caps); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--red-lt) }
+.index { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 22px; border-top: 1px solid var(--hair) }
+.index button { position: relative; text-align: left; padding: 10px 0 0; margin: 0; border: 0; background: none; color: var(--paper); cursor: pointer; font: inherit }
+.index button::before { content: ""; position: absolute; left: 0; top: -1px; height: 2px; width: calc(var(--f, 0) * 100%); background: var(--red) }
+.index b { display: block; font-weight: 300; font-size: 26px; line-height: 1 }
+.index span { display: block; margin-top: 6px; font-size: 10px; color: var(--dim) }
+.index button:focus-visible { outline: 1px solid var(--red-lt); outline-offset: 5px }
+.cards { position: relative; margin-top: 24px; min-height: 8.6em }
+.card { position: absolute; inset: 0 0 auto 0; opacity: 0 }
+.card .fig { margin: 0; font-size: 11px; color: var(--dim) }
+.card p.d { margin: 8px 0 0; font-weight: 300; font-size: 15px; line-height: 1.55; color: rgba(244, 241, 233, .92) }
+.inside { position: absolute; z-index: 6; left: var(--pad); top: calc(var(--head) + (100svh - var(--head)) * .5); transform: translateY(-50%); width: min(30vw, 400px); opacity: 0; visibility: hidden }
+.inside h2 { margin: 12px 0 0; font-weight: 300; font-size: clamp(26px, 2.3vw, 36px); line-height: 1.12 }
+.inside p.n { margin: 12px 0 0; font-weight: 300; font-size: 15px; line-height: 1.55; color: rgba(244, 241, 233, .9) }
+
+/* the run's progress, and where to go */
+.rail { position: absolute; z-index: 6; left: var(--pad); bottom: 26px; width: min(31vw, 430px); font-size: 10px; color: var(--dim) }
+.rail .stops { display: flex; justify-content: space-between; padding-top: 9px; border-top: 1px solid var(--hair); position: relative }
+.rail .stops::before { content: ""; position: absolute; left: 0; top: -1px; height: 1px; width: calc(var(--p, 0) * 100%); background: var(--red-lt) }
+.hint { margin: 0 0 12px; display: flex; align-items: center; gap: 10px; transition: opacity .6s }
+.hint i { width: 1px; height: 26px; background: linear-gradient(var(--red-lt), rgba(227, 89, 75, 0)); display: block }
+.scrolled .hint { opacity: 0 }
+
+/* the panel names the technique, holds the controls; paper on the photo, like a note pinned to the sheet */
+.panel { position: fixed; z-index: 9; right: var(--pad); bottom: var(--pad); width: min(calc(100% - 2 * var(--pad)), 392px);
+  padding: 16px 18px 14px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 18px 50px rgba(0, 0, 0, .35) }
+.panel .kicker, .panel legend { font-size: 10px; color: var(--ink2) }
+.panel .kicker { margin: 0 }
+.panel h2 { margin: 6px 0 6px; font-family: var(--caps); font-weight: 600; font-size: 22px; letter-spacing: .06em; text-transform: uppercase }
+.panel p.about { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--ink2) }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px }
+.chip, .seg span { font: 500 11px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: transparent;
+  border: 1px solid rgba(23, 22, 21, .4); padding: 7px 11px; cursor: pointer }
+.chip:hover, .seg:hover span { border-color: var(--ink) }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg input:checked + span { border-color: var(--red); color: var(--red); box-shadow: inset 0 -2px 0 var(--red) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 1px solid var(--red); outline-offset: 3px }
+.note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink2); min-height: 3em }
+.xr { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule) }
+.xr-rows { position: relative; display: grid; grid-template-columns: 50px 1fr; row-gap: 5px; align-items: center; font-size: 10px; color: var(--ink2) }
+.xr-rows .bar { position: relative; height: 6px; background: var(--paper2) }
+.xr-rows .bar i { position: absolute; top: 0; bottom: 0; left: calc(var(--a) * 100%); width: calc((var(--b) - var(--a)) * 100%); background: var(--ink2) }
+.xr-rows .bar i.fade { background: linear-gradient(90deg, var(--ink2), rgba(74, 71, 68, .1)) }
+.xr-rows .bar i.red { background: var(--red) }
+.xr-rows .bar i.blue { background: #2f6f9a }
+.xr-rows .head { position: absolute; top: -3px; bottom: -3px; left: calc(50px + var(--u, 0) * (100% - 50px)); width: 1px; background: var(--red) }
+.xr-read { margin: 8px 0 0; font-size: 10px; color: var(--ink) }
+.xray .view::after { content: ""; position: absolute; inset: 6px; z-index: 7; border: 1px dashed rgba(227, 89, 75, .9); pointer-events: none; opacity: var(--cv, 0) }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+
+.end { position: relative; z-index: 1; background: var(--paper); color: var(--ink); padding: 18vh var(--pad) 34vh; text-align: center }
+.end p { margin: 0; font-size: 13px; color: var(--ink2) }
+.end p.big { font-family: var(--caps); font-weight: 600; font-size: clamp(26px, 3vw, 40px); letter-spacing: .04em; text-transform: uppercase; color: var(--ink); margin: 12px 0 }
+
+@media (max-width: 760px) {
+  :root { --head: 46px }
+  .brand span, .sheet { display: none }
+  .block, .inside { top: calc(var(--head) + 18px); transform: none; right: var(--pad); width: auto }
+  h1 { font-size: 26px }
+  .index { margin-top: 16px }
+  .index b { font-size: 21px }
+  .cards { margin-top: 16px; min-height: 7.4em }
+  .card p.d, .inside p.n { font-size: 13.5px; line-height: 1.5 }
+  .shade { background: linear-gradient(180deg, rgba(13, 12, 11, .78), rgba(13, 12, 11, .5) 40%, rgba(13, 12, 11, 0) 66%) }
+  .name, .rail { display: none }
+  .panel { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 11px 12px 10px }
+  .panel p.about { display: none }
+  .panel h2 { font-size: 18px; margin: 3px 0 8px }
+  .note { min-height: 0; font-size: 11.5px }
+}
+@media (max-height: 760px) and (min-width: 761px) { .panel p.about { display: none } .note { min-height: 0 } }
+@media (prefers-reduced-motion: reduce) { .hint { transition: none } }
+</style>
+</head>
+<body>
+<header class="top caps" aria-label="Ferrow">
+  <p class="brand" style="margin:0"><b>Ferrow</b><span>Cabins for wild places</span></p>
+  <p class="sheet" style="margin:0">Sheet 03 · The cabins</p>
+</header>
+<main>
+  <section class="run" aria-label="The three cabins, then inside the Ferrow 50">
+    <div class="stage">
+      <div class="view">
+        <i class="shade" aria-hidden="true"></i>
+        <p class="name caps" aria-hidden="true"><b>Ferrow 30</b>31 m² · sleeps 2</p>
+      </div>
+      <div class="block">
+        <p class="kick caps">The cabins</p>
+        <h1><b>Three sizes.</b> One way of building.</h1>
+        <div class="index" aria-label="Show a cabin">
+          <button type="button" data-k="0" aria-label="Ferrow 30, for one or two"><b>30</b><span class="caps">For one or two</span></button>
+          <button type="button" data-k="1" aria-label="Ferrow 50, for a family"><b>50</b><span class="caps">For a family</span></button>
+          <button type="button" data-k="2" aria-label="Ferrow 80, for a group"><b>80</b><span class="caps">For a group</span></button>
+        </div>
+        <div class="cards">
+          <div class="card"><p class="fig caps">31 m² · sleeps 2 · from $240 a night</p><p class="d">An A-frame in silvered larch. One room under the roof, the bed facing the glass, a wood stove and a deck.</p></div>
+          <div class="card"><p class="fig caps">50 m² · sleeps 4 · from $290 a night</p><p class="d">A gable in charred larch. The vaulted room, a bedroom, a loft for two, the sauna and the outdoor shower.</p></div>
+          <div class="card"><p class="fig caps">82 m² · sleeps 8 · from $420 a night</p><p class="d">A long, low gable in natural larch. Two bedrooms, a loft for four, a table for eight and a covered terrace.</p></div>
+        </div>
+      </div>
+      <div class="inside" aria-hidden="true">
+        <p class="kick caps">Inside the Ferrow 50 · 01 Porch</p>
+        <h2>Two steps up, under the roof.</h2>
+        <p class="n">The roof runs on 1.8 metres past the glass. The oak door opens out, the Nordic way.</p>
+      </div>
+      <div class="rail caps" aria-hidden="true">
+        <p class="hint"><i></i>Scroll to change the picture</p>
+        <div class="stops"><span>30</span><span>50</span><span>80</span><span>Inside the 50</span></div>
+      </div>
+    </div>
+  </section>
+  <section class="end" aria-label="Closing">
+    <p class="caps">Ferrow · Cabins for wild places</p>
+    <p class="big">Drawn, built and run by us.</p>
+    <p>Scroll back up and the drawing runs backwards.</p>
+  </section>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="kicker caps">Vanilla JavaScript · WebGL2 · one fragment shader</p>
+    <h2>Drawn Photo Change</h2>
+    <p class="about">One small WebGL2 canvas over the photos, there only while they change. The photo dims to a dark sheet, the next is drawn on it in white line (an edge drawing of that photo, from two blurs of its mip chain) with a warm nib on the front, then its colour washes in. The last picture is a live canvas.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend class="caps">Change</legend>
+        <label class="seg"><input type="radio" name="mode" value="drawn" checked><span>Drawn</span></label>
+        <label class="seg"><input type="radio" name="mode" value="cream"><span>Cream sheet</span></label>
+        <label class="seg"><input type="radio" name="mode" value="fade"><span>Cross-fade</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <div class="xr" id="xr" hidden>
+      <div class="xr-rows caps" aria-hidden="true">
+        <span>Sheet</span><span class="bar"><i style="--a:0;--b:.38"></i></span>
+        <span>Lines</span><span class="bar"><i style="--a:.1;--b:.78"></i><i class="fade" style="--a:.78;--b:.98"></i></span>
+        <span>Nib</span><span class="bar"><i class="red" style="--a:.1;--b:.56"></i></span>
+        <span>Wash</span><span class="bar"><i class="blue" style="--a:.52;--b:1"></i></span>
+        <i class="head"></i>
+      </div>
+      <p class="xr-read caps" id="xread"></p>
+    </div>
+  </aside>
+</main>
+<!-- importmap -->
+<!-- bundle -->
+</body>
+</html>

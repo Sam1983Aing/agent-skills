@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lift-Off"
+  short_description: "A section lifts off the next, pinned behind it"
+  default_prompt: "Use $lift-off so this section scrolls away and uncovers the next one, already pinned behind it."

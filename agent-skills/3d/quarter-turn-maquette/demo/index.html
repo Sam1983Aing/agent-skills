@@ -1,0 +1,2489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quarter-Turn Maquette · Three.js · three cabins a quarter turn apart</title>
+<meta name="description" content="A paper maquette of three cabins laid out a quarter turn apart about the corner of two walls. Scroll and the camera and the sun turn together, so each cabin is seen like the first, in the same light, and each is built by its own rising scan as it comes round.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@300;400;500&display=swap">
+<style>
+/* ---------- Staging: the Ferrow page (drafting sheet, ink, one red). Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --desk: #1b1a19;
+  --dim: rgba(244, 241, 233, .62); --rule: rgba(244, 241, 233, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pad: clamp(16px, 2.6vw, 44px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html { background: var(--desk) }
+body { margin: 0; color: var(--paper); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block }
+/* The scroll the turn runs on. Its height is set from the track's length (main.js). */
+#track { height: 322vh; pointer-events: none }
+em { font-style: normal }
+
+.top { position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: calc(var(--pad) * .7) var(--pad); font-family: var(--caps); letter-spacing: .16em; text-transform: uppercase; font-size: 13px; pointer-events: none }
+.top::before { content: ""; position: absolute; inset: 0 0 -46px 0; background: linear-gradient(rgba(23, 22, 21, .86), rgba(23, 22, 21, .5) 55%, rgba(23, 22, 21, 0)); z-index: -1 }
+.brand { display: flex; align-items: center; gap: 10px }
+.brand svg { width: 22px; height: 22px }
+.brand span { font-weight: 600; font-size: 18px; letter-spacing: .22em }
+.brand em { opacity: .62; font-size: 12px; margin-left: 6px }
+.sheet { margin: 0; color: var(--dim); font-size: 12px }
+
+main { position: fixed; inset: 0; pointer-events: none }
+main > * { pointer-events: auto }
+.kick { font-family: var(--caps); text-transform: uppercase; letter-spacing: .2em; font-size: 13px; color: var(--dim); display: flex; align-items: center; gap: 12px; margin: 0 }
+.kick i { width: 34px; height: 1px; background: var(--red); display: block }
+/* The intro is a title block on the model: paper and ink, so it reads over the walls, the paper and the mat alike. */
+.intro { position: absolute; left: var(--pad); top: clamp(72px, 10vh, 104px); width: min(29vw, 410px); padding: 18px 22px 20px; pointer-events: none;
+  background: rgba(244, 241, 233, .95); color: var(--ink); border: 1px solid rgba(23, 22, 21, .18); box-shadow: 0 24px 60px -34px rgba(0, 0, 0, .7) }
+.intro .kick { color: var(--ink2) }
+h1 { font-weight: 300; font-size: clamp(32px, 2.9vw, 52px); line-height: 1.0; letter-spacing: -.02em; margin: 16px 0 14px; text-wrap: balance }
+h1 em { color: var(--red); font-weight: 300 }
+.sub { font-size: clamp(14px, 1vw, 16px); line-height: 1.5; color: var(--ink2); max-width: 25em; margin: 0 }
+.hint { margin: 18px 0 0; font-family: var(--caps); text-transform: uppercase; letter-spacing: .2em; font-size: 12px; color: var(--ink2); display: flex; align-items: center; gap: 12px }
+.hint i { width: 1px; height: 22px; background: linear-gradient(var(--red), rgba(200, 55, 45, 0)); display: block }
+
+/* One caption per cabin, keyed to the angle it rests at (Ferrow's .cap and .chip). Its opacity follows the turn. */
+.cap { position: absolute; left: var(--pad); bottom: calc(var(--pad) + 8px); width: min(430px, 40vw); opacity: 0; pointer-events: none }
+.cap::before { content: ""; position: absolute; z-index: -1; left: calc(var(--pad) * -1); width: 60vw; top: -150px; bottom: calc((var(--pad) + 8px) * -1);
+  background: linear-gradient(to top, rgba(16, 15, 14, .82), rgba(16, 15, 14, .5) 45%, rgba(16, 15, 14, 0));
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 80%); mask-image: linear-gradient(90deg, #000 30%, transparent 80%) }
+.cap .k { font-family: var(--caps); text-transform: uppercase; letter-spacing: .2em; font-size: 13px; color: var(--paper); display: flex; align-items: center; gap: 10px; margin: 0 }
+.cap .k::before { content: ""; width: 22px; height: 1px; background: var(--red) }
+.cap h2 { font-weight: 300; font-size: clamp(26px, 2.4vw, 40px); line-height: 1.04; letter-spacing: -.015em; margin: 10px 0 8px }
+.cap .n { font-size: 15px; line-height: 1.45; color: rgba(244, 241, 233, .82); margin: 0; max-width: 26em }
+.chip { display: inline-flex; gap: 16px; margin-top: 12px; font-family: var(--caps); letter-spacing: .14em; text-transform: uppercase; font-size: 13px;
+  background: rgba(23, 22, 21, .7); border: 1px solid var(--rule); padding: 8px 12px 7px; white-space: nowrap }
+.chip b { font-weight: 600; color: var(--red-lt); margin-right: 6px }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { position: absolute; right: var(--pad); top: clamp(72px, 10vh, 104px); width: 356px; padding: 15px 17px 13px; color: var(--paper);
+  background: rgba(23, 22, 21, .82); border: 1px solid var(--rule); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.panel .kicker, .panel legend, .range span { font-family: var(--caps); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; color: var(--dim) }
+.panel .kicker { margin: 0; display: flex; gap: 10px; align-items: center }
+.panel .kicker::before { content: ""; width: 18px; height: 1px; background: var(--red); flex: none }
+.panel h2 { font-weight: 400; font-size: 22px; letter-spacing: -.01em; margin: 8px 0 6px }
+.panel p.about { font-size: 13px; line-height: 1.5; color: rgba(244, 241, 233, .72); margin: 0 0 11px }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; min-width: 44px; padding: 0 }
+.chipbtn { font: 500 12px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--paper); background: transparent;
+  border: 1px solid rgba(244, 241, 233, .3); padding: 7px 12px 6px; cursor: pointer }
+.chipbtn:hover { border-color: rgba(244, 241, 233, .7) }
+.chipbtn[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff }
+.chipbtn:focus-visible, .seg input:focus-visible + span, .range input:focus-visible { outline: 1px solid var(--red-lt); outline-offset: 3px }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--caps); letter-spacing: .12em; text-transform: uppercase; color: var(--paper); border: 1px solid rgba(244, 241, 233, .3); padding: 6px 10px 5px }
+.seg input:checked + span { border-color: var(--red-lt); background: rgba(200, 55, 45, .22) }
+.range { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px }
+.range span { min-width: 44px }
+.range input { flex: 1; accent-color: var(--red); margin: 0; height: 22px; min-width: 0 }
+.range output { font-family: var(--caps); letter-spacing: .1em; text-transform: uppercase; font-size: 12px; color: var(--paper); width: 9.5em; text-align: right; white-space: nowrap; overflow: hidden }
+.note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(244, 241, 233, .72); min-height: 4.5em }
+
+/* X-ray: names on the director's view, the four quarters, the camera and the sun. */
+#tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden }
+.tag { position: absolute; left: 0; top: 0; font-family: var(--caps); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--paper);
+  white-space: nowrap; padding: 3px 8px 2px; background: rgba(23, 22, 21, .82); border-left: 2px solid var(--red); visibility: hidden }
+.tag b { color: var(--red-lt); font-weight: 600; margin-right: 6px }
+.tag.sun { border-color: #f0b46a } .tag.sun b { color: #f0b46a }
+.tag.cam { border-color: var(--paper) } .tag.cam b { color: var(--paper) }
+.xray .intro, .xray .cap { visibility: hidden }
+
+.loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity .3s ease, visibility 0s .3s }
+.loading p { font-family: var(--caps); text-transform: uppercase; letter-spacing: .3em; font-size: 12px; color: var(--dim); margin: 0; padding-bottom: 12px;
+  background: linear-gradient(90deg, var(--red), var(--red)) left bottom / 40% 1px no-repeat; animation: load 1.4s ease-in-out infinite alternate }
+@keyframes load { to { background-position: right bottom } }
+.is-built .loading { opacity: 0; visibility: hidden }
+
+@media (max-height: 820px) and (min-width: 1000px) { .sub { display: none } }
+@media (max-width: 999px) {
+  .top { padding: 12px 16px } .sheet, .brand em { display: none }
+  .intro { top: 52px; left: 16px; right: 16px; width: auto; padding: 11px 14px 12px }
+  h1 { font-size: 26px; margin: 8px 0 0 } .sub, .hint { display: none } .intro .kick { font-size: 11px }
+  .cap { left: 16px; right: 16px; width: auto; bottom: var(--panel-h, 230px) }
+  .cap::before { width: 100vw; left: -16px; top: -80px; bottom: -20px }
+  .cap h2 { font-size: 24px; margin: 6px 0 4px } .cap .n { display: none } .chip { margin-top: 6px; font-size: 12px }
+  .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; padding: 11px 16px 10px; border-width: 1px 0 0 }
+  .panel .kicker, .panel p.about { display: none } .panel h2 { font-size: 18px; margin: 0 0 8px }
+  .note { min-height: 0; font-size: 11.5px; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+  .tag { font-size: 10px; padding: 2px 6px 1px }
+}
+@media (prefers-reduced-motion: reduce) { .loading { transition: none } .loading p { animation: none } }
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.180.0/build/three.module.min.js","three/addons/":"https://unpkg.com/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="A paper maquette: two paper walls meet at a corner, the Ferrow 50 stands in front of them, and the Ferrow 30 and 80 wait behind them, each a quarter turn round the corner." role="img"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div class="loading" aria-hidden="true"><p>Folding the maquette</p></div>
+<div id="track" aria-hidden="true"></div>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 3h9v9H3zM14 3h9v9h-9zM3 14h9v9H3z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M14 14l9 9" stroke="#c8372d" stroke-width="1.3"/></svg><span>Ferrow</span><em>Cabins for wild places</em></div>
+  </header>
+<main>
+  <section class="intro" aria-label="The maquette">
+    <p class="kick"><i></i>Ferrow 30 · 50 · 80</p>
+    <h1>One way of <em>building.</em></h1>
+    <p class="sub">The 30 and the 80 wait behind the paper walls. Scroll and the maquette turns a quarter at a time, and each cabin is built by its own scan as it comes round.</p>
+    <p class="hint"><i></i>Scroll to turn</p>
+  </section>
+  <div class="cap" id="cap" aria-live="polite"><p class="k"></p><h2></h2><p class="n"></p><div class="chip" id="chip"></div></div>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="kicker">Three.js r180 · camera and sun on one angle · scan by discard</p>
+    <h2>Quarter-Turn Maquette</h2>
+    <p class="about">Three cabins a quarter turn apart round the corner of the walls. The camera and the sun turn together, so each is seen like the first, in the same light, and each builds as it comes round.</p>
+    <div class="controls">
+      <button class="chipbtn" id="replay" type="button">Replay</button>
+      <button class="chipbtn" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chipbtn" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend>Try</legend>
+        <label class="seg"><input type="radio" name="mode" value="turn" checked><span>Quarter turn</span></label>
+        <label class="seg"><input type="radio" name="mode" value="sunfixed"><span>Sun fixed</span></label>
+        <label class="seg"><input type="radio" name="mode" value="first"><span>First try</span></label>
+      </fieldset>
+      <label class="range"><span>Turn</span><input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-describedby="note"><output id="where" for="scrub">50 · 0°</output></label>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+  </aside>
+</main>
+<script type="module">
+// agent-skills/3d/quarter-turn-maquette/demo/src/main.js
+import * as THREE3 from "three";
+
+// node_modules/lenis/dist/lenis.mjs
+var version = "1.3.27";
+function clamp(min, input, max) {
+  return Math.max(min, Math.min(input, max));
+}
+function lerp(x, y, t) {
+  return (1 - t) * x + t * y;
+}
+function damp(x, y, lambda, deltaTime) {
+  return lerp(x, y, 1 - Math.exp(-lambda * deltaTime));
+}
+function modulo(n, d) {
+  return (n % d + d) % d;
+}
+var Animate = class {
+  isRunning = false;
+  value = 0;
+  from = 0;
+  to = 0;
+  currentTime = 0;
+  lerp;
+  duration;
+  easing;
+  onUpdate;
+  /**
+  * Advance the animation by the given delta time
+  *
+  * @param deltaTime - The time in seconds to advance the animation
+  */
+  advance(deltaTime) {
+    if (!this.isRunning) return;
+    let completed = false;
+    if (this.duration && this.easing) {
+      this.currentTime += deltaTime;
+      const linearProgress = clamp(0, this.currentTime / this.duration, 1);
+      completed = linearProgress >= 1;
+      const easedProgress = completed ? 1 : this.easing(linearProgress);
+      this.value = this.from + (this.to - this.from) * easedProgress;
+    } else if (this.lerp) {
+      this.value = damp(this.value, this.to, this.lerp * 60, deltaTime);
+      if (Math.round(this.value) === Math.round(this.to)) {
+        this.value = this.to;
+        completed = true;
+      }
+    } else {
+      this.value = this.to;
+      completed = true;
+    }
+    if (completed) this.stop();
+    this.onUpdate?.(this.value, completed);
+  }
+  /** Stop the animation */
+  stop() {
+    this.isRunning = false;
+  }
+  /**
+  * Set up the animation from a starting value to an ending value
+  * with optional parameters for lerping, duration, easing, and onUpdate callback
+  *
+  * @param from - The starting value
+  * @param to - The ending value
+  * @param options - Options for the animation
+  */
+  fromTo(from, to, { lerp: lerp3, duration, easing, onStart, onUpdate }) {
+    this.from = this.value = from;
+    this.to = to;
+    this.lerp = lerp3;
+    this.duration = duration;
+    this.easing = easing;
+    this.currentTime = 0;
+    this.isRunning = true;
+    onStart?.();
+    this.onUpdate = onUpdate;
+  }
+};
+function debounce(callback, delay) {
+  let timer;
+  return function(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = void 0;
+      callback.apply(this, args);
+    }, delay);
+  };
+}
+var Dimensions = class {
+  width = 0;
+  height = 0;
+  scrollHeight = 0;
+  scrollWidth = 0;
+  debouncedResize;
+  wrapperResizeObserver;
+  contentResizeObserver;
+  constructor(wrapper, content, { autoResize = true, debounce: debounceValue = 250 } = {}) {
+    this.wrapper = wrapper;
+    this.content = content;
+    if (autoResize) {
+      this.debouncedResize = debounce(this.resize, debounceValue);
+      if (this.wrapper instanceof Window) window.addEventListener("resize", this.debouncedResize);
+      else {
+        this.wrapperResizeObserver = new ResizeObserver(this.debouncedResize);
+        this.wrapperResizeObserver.observe(this.wrapper);
+      }
+      this.contentResizeObserver = new ResizeObserver(this.debouncedResize);
+      this.contentResizeObserver.observe(this.content);
+    }
+    this.resize();
+  }
+  destroy() {
+    this.wrapperResizeObserver?.disconnect();
+    this.contentResizeObserver?.disconnect();
+    if (this.wrapper === window && this.debouncedResize) window.removeEventListener("resize", this.debouncedResize);
+  }
+  resize = () => {
+    this.onWrapperResize();
+    this.onContentResize();
+  };
+  onWrapperResize = () => {
+    if (this.wrapper instanceof Window) {
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
+    } else {
+      this.width = this.wrapper.clientWidth;
+      this.height = this.wrapper.clientHeight;
+    }
+  };
+  onContentResize = () => {
+    if (this.wrapper instanceof Window) {
+      this.scrollHeight = this.content.scrollHeight;
+      this.scrollWidth = this.content.scrollWidth;
+    } else {
+      this.scrollHeight = this.wrapper.scrollHeight;
+      this.scrollWidth = this.wrapper.scrollWidth;
+    }
+  };
+  get limit() {
+    return {
+      x: this.scrollWidth - this.width,
+      y: this.scrollHeight - this.height
+    };
+  }
+};
+var Emitter = class {
+  events = {};
+  /**
+  * Emit an event with the given data
+  * @param event Event name
+  * @param args Data to pass to the event handlers
+  */
+  emit(event, ...args) {
+    const callbacks = this.events[event] || [];
+    for (let i = 0, length = callbacks.length; i < length; i++) callbacks[i]?.(...args);
+  }
+  /**
+  * Add a callback to the event
+  * @param event Event name
+  * @param cb Callback function
+  * @returns Unsubscribe function
+  */
+  on(event, cb) {
+    if (this.events[event]) this.events[event].push(cb);
+    else this.events[event] = [cb];
+    return () => {
+      this.events[event] = this.events[event]?.filter((i) => cb !== i);
+    };
+  }
+  /**
+  * Remove a callback from the event
+  * @param event Event name
+  * @param callback Callback function
+  */
+  off(event, callback) {
+    this.events[event] = this.events[event]?.filter((i) => callback !== i);
+  }
+  /**
+  * Remove all event listeners and clean up
+  */
+  destroy() {
+    this.events = {};
+  }
+};
+var LINE_HEIGHT = 100 / 6;
+var listenerOptions = { passive: false };
+function getDeltaMultiplier(deltaMode, size) {
+  if (deltaMode === 1) return LINE_HEIGHT;
+  if (deltaMode === 2) return size;
+  return 1;
+}
+var VirtualScroll = class {
+  touchStart = {
+    x: 0,
+    y: 0
+  };
+  lastDelta = {
+    x: 0,
+    y: 0
+  };
+  window = {
+    width: 0,
+    height: 0
+  };
+  emitter = new Emitter();
+  constructor(element, options = {
+    wheelMultiplier: 1,
+    touchMultiplier: 1
+  }) {
+    this.element = element;
+    this.options = options;
+    window.addEventListener("resize", this.onWindowResize);
+    this.onWindowResize();
+    this.element.addEventListener("wheel", this.onWheel, listenerOptions);
+    this.element.addEventListener("touchstart", this.onTouchStart, listenerOptions);
+    this.element.addEventListener("touchmove", this.onTouchMove, listenerOptions);
+    this.element.addEventListener("touchend", this.onTouchEnd, listenerOptions);
+  }
+  /**
+  * Add an event listener for the given event and callback
+  *
+  * @param event Event name
+  * @param callback Callback function
+  */
+  on(event, callback) {
+    return this.emitter.on(event, callback);
+  }
+  /** Remove all event listeners and clean up */
+  destroy() {
+    this.emitter.destroy();
+    window.removeEventListener("resize", this.onWindowResize);
+    this.element.removeEventListener("wheel", this.onWheel, listenerOptions);
+    this.element.removeEventListener("touchstart", this.onTouchStart, listenerOptions);
+    this.element.removeEventListener("touchmove", this.onTouchMove, listenerOptions);
+    this.element.removeEventListener("touchend", this.onTouchEnd, listenerOptions);
+  }
+  /**
+  * Event handler for 'touchstart' event
+  *
+  * @param event Touch event
+  */
+  onTouchStart = (event) => {
+    const { clientX, clientY } = event.targetTouches ? event.targetTouches[0] : event;
+    this.touchStart.x = clientX;
+    this.touchStart.y = clientY;
+    this.lastDelta = {
+      x: 0,
+      y: 0
+    };
+    this.emitter.emit("scroll", {
+      deltaX: 0,
+      deltaY: 0,
+      event
+    });
+  };
+  /** Event handler for 'touchmove' event */
+  onTouchMove = (event) => {
+    const { clientX, clientY } = event.targetTouches ? event.targetTouches[0] : event;
+    const deltaX = -(clientX - this.touchStart.x) * this.options.touchMultiplier;
+    const deltaY = -(clientY - this.touchStart.y) * this.options.touchMultiplier;
+    this.touchStart.x = clientX;
+    this.touchStart.y = clientY;
+    this.lastDelta = {
+      x: deltaX,
+      y: deltaY
+    };
+    this.emitter.emit("scroll", {
+      deltaX,
+      deltaY,
+      event
+    });
+  };
+  onTouchEnd = (event) => {
+    this.emitter.emit("scroll", {
+      deltaX: this.lastDelta.x,
+      deltaY: this.lastDelta.y,
+      event
+    });
+  };
+  /** Event handler for 'wheel' event */
+  onWheel = (event) => {
+    let { deltaX, deltaY, deltaMode } = event;
+    const multiplierX = getDeltaMultiplier(deltaMode, this.window.width);
+    const multiplierY = getDeltaMultiplier(deltaMode, this.window.height);
+    deltaX *= multiplierX;
+    deltaY *= multiplierY;
+    deltaX *= this.options.wheelMultiplier;
+    deltaY *= this.options.wheelMultiplier;
+    this.emitter.emit("scroll", {
+      deltaX,
+      deltaY,
+      event
+    });
+  };
+  onWindowResize = () => {
+    this.window = {
+      width: window.innerWidth,
+      height: window.innerHeight
+    };
+  };
+};
+var defaultEasing = (t) => Math.min(1, 1.001 - 2 ** (-10 * t));
+var Lenis = class {
+  _isScrolling = false;
+  _isStopped = false;
+  _isLocked = false;
+  _preventNextNativeScrollEvent = false;
+  _resetVelocityTimeout = null;
+  _rafId = null;
+  _isDraggingSelection = false;
+  reducedMotionMediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /**
+  * Whether or not the user is touching the screen
+  */
+  isTouching;
+  /**
+  * Whether or not the device is running iOS
+  */
+  isIos;
+  /**
+  * The time in ms since the lenis instance was created
+  */
+  time = 0;
+  /**
+  * User data that will be forwarded through the scroll event
+  *
+  * @example
+  * lenis.scrollTo(100, {
+  *   userData: {
+  *     foo: 'bar'
+  *   }
+  * })
+  */
+  userData = {};
+  /**
+  * The last velocity of the scroll
+  */
+  lastVelocity = 0;
+  /**
+  * The current velocity of the scroll
+  */
+  velocity = 0;
+  /**
+  * The direction of the scroll
+  */
+  direction = 0;
+  /**
+  * The options passed to the lenis instance
+  */
+  options;
+  /**
+  * The target scroll value
+  */
+  targetScroll;
+  /**
+  * The animated scroll value
+  */
+  animatedScroll;
+  animate = new Animate();
+  emitter = new Emitter();
+  dimensions;
+  virtualScroll;
+  constructor({ wrapper = window, content = document.documentElement, eventsTarget = wrapper, smoothWheel = true, syncTouch = false, syncTouchLerp = 0.075, touchInertiaExponent = 1.7, duration, easing, lerp: lerp3 = 0.1, infinite = false, orientation = "vertical", gestureOrientation = orientation === "horizontal" ? "both" : "vertical", touchMultiplier = 1, wheelMultiplier = 1, autoResize = true, prevent, virtualScroll, overscroll = true, autoRaf = false, anchors = false, autoToggle = false, allowNestedScroll = false, __experimental__naiveDimensions = false, naiveDimensions = __experimental__naiveDimensions, stopInertiaOnNavigate = false, respectReducedMotion = true } = {}) {
+    window.lenisVersion = version;
+    if (!window.lenis) window.lenis = {};
+    window.lenis.version = version;
+    if (orientation === "horizontal") window.lenis.horizontal = true;
+    if (syncTouch === true) window.lenis.touch = true;
+    this.isIos = /(iPad|iPhone|iPod)/g.test(navigator.userAgent);
+    if (!wrapper || wrapper === document.documentElement) wrapper = window;
+    if (typeof duration === "number" && typeof easing !== "function") easing = defaultEasing;
+    else if (typeof easing === "function" && typeof duration !== "number") duration = 1;
+    this.options = {
+      wrapper,
+      content,
+      eventsTarget,
+      smoothWheel,
+      syncTouch,
+      syncTouchLerp,
+      touchInertiaExponent,
+      duration,
+      easing,
+      lerp: lerp3,
+      infinite,
+      gestureOrientation,
+      orientation,
+      touchMultiplier,
+      wheelMultiplier,
+      autoResize,
+      prevent,
+      virtualScroll,
+      overscroll,
+      autoRaf,
+      anchors,
+      autoToggle,
+      allowNestedScroll,
+      naiveDimensions,
+      stopInertiaOnNavigate,
+      respectReducedMotion
+    };
+    this.dimensions = new Dimensions(wrapper, content, { autoResize });
+    this.updateClassName();
+    this.targetScroll = this.animatedScroll = this.actualScroll;
+    this.options.wrapper.addEventListener("scroll", this.onNativeScroll);
+    this.options.wrapper.addEventListener("scrollend", this.onScrollEnd, { capture: true });
+    if (this.options.anchors || this.options.stopInertiaOnNavigate) this.options.wrapper.addEventListener("click", this.onClick);
+    this.options.wrapper.addEventListener("pointerdown", this.onPointerDown);
+    this.virtualScroll = new VirtualScroll(eventsTarget, {
+      touchMultiplier,
+      wheelMultiplier
+    });
+    this.virtualScroll.on("scroll", this.onVirtualScroll);
+    if (this.options.autoToggle) {
+      this.checkOverflow();
+      this.rootElement.addEventListener("transitionend", this.onTransitionEnd);
+    }
+    if (this.options.autoRaf) this._rafId = requestAnimationFrame(this.raf);
+  }
+  /**
+  * Destroy the lenis instance, remove all event listeners and clean up the class name
+  */
+  destroy() {
+    this.emitter.destroy();
+    if (this._resetVelocityTimeout !== null) {
+      clearTimeout(this._resetVelocityTimeout);
+      this._resetVelocityTimeout = null;
+    }
+    this.options.wrapper.removeEventListener("scroll", this.onNativeScroll);
+    this.options.wrapper.removeEventListener("scrollend", this.onScrollEnd, { capture: true });
+    this.options.wrapper.removeEventListener("pointerdown", this.onPointerDown);
+    if (this.options.anchors || this.options.stopInertiaOnNavigate) this.options.wrapper.removeEventListener("click", this.onClick);
+    this.virtualScroll.destroy();
+    this.dimensions.destroy();
+    this.cleanUpClassName();
+    if (this._rafId) cancelAnimationFrame(this._rafId);
+  }
+  on(event, callback) {
+    return this.emitter.on(event, callback);
+  }
+  off(event, callback) {
+    return this.emitter.off(event, callback);
+  }
+  onScrollEnd = (e) => {
+    if (!(e instanceof CustomEvent)) {
+      if (this.isScrolling === "smooth" || this.isScrolling === false) e.stopPropagation();
+    }
+  };
+  dispatchScrollendEvent = () => {
+    this.options.wrapper.dispatchEvent(new CustomEvent("scrollend", {
+      bubbles: this.options.wrapper === window,
+      detail: { lenisScrollEnd: true }
+    }));
+  };
+  get overflow() {
+    const property = this.isHorizontal ? "overflow-x" : "overflow-y";
+    return getComputedStyle(this.rootElement)[property];
+  }
+  checkOverflow() {
+    if (["hidden", "clip"].includes(this.overflow)) this.internalStop();
+    else this.internalStart();
+  }
+  onTransitionEnd = (event) => {
+    if (event.propertyName?.includes("overflow") && event.target === this.rootElement) this.checkOverflow();
+  };
+  setScroll(scroll) {
+    if (this.isHorizontal) this.options.wrapper.scrollTo({
+      left: scroll,
+      behavior: "instant"
+    });
+    else this.options.wrapper.scrollTo({
+      top: scroll,
+      behavior: "instant"
+    });
+  }
+  onClick = (event) => {
+    const linkElementsUrls = event.composedPath().filter((node) => node instanceof HTMLAnchorElement && node.href).map((element) => new URL(element.href));
+    const currentUrl = new URL(window.location.href);
+    if (this.options.anchors) {
+      const anchorElementUrl = linkElementsUrls.find((targetUrl) => currentUrl.host === targetUrl.host && currentUrl.pathname === targetUrl.pathname && targetUrl.hash);
+      if (anchorElementUrl) {
+        const options = typeof this.options.anchors === "object" && this.options.anchors ? this.options.anchors : void 0;
+        const target = decodeURIComponent(anchorElementUrl.hash);
+        this.scrollTo(target, options);
+        return;
+      }
+    }
+    if (this.options.stopInertiaOnNavigate) {
+      if (linkElementsUrls.some((targetUrl) => currentUrl.host === targetUrl.host && currentUrl.pathname !== targetUrl.pathname)) {
+        this.reset();
+        return;
+      }
+    }
+  };
+  onPointerDown = (event) => {
+    if (event.button === 1) this.reset();
+  };
+  isTouchOnSelectionHandle(event) {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
+    const touch = event.targetTouches[0] ?? event.changedTouches[0];
+    if (!touch) return false;
+    const rects = selection.getRangeAt(0).getClientRects();
+    if (rects.length === 0) return false;
+    const first = rects[0];
+    const last2 = rects[rects.length - 1];
+    const HANDLE_RADIUS = 40;
+    const nearStart = Math.hypot(touch.clientX - first.left, touch.clientY - first.top) <= HANDLE_RADIUS;
+    const nearEnd = Math.hypot(touch.clientX - last2.right, touch.clientY - last2.bottom) <= HANDLE_RADIUS;
+    return nearStart || nearEnd;
+  }
+  onVirtualScroll = (data) => {
+    if (typeof this.options.virtualScroll === "function" && this.options.virtualScroll(data) === false) return;
+    const { deltaX, deltaY, event } = data;
+    this.emitter.emit("virtual-scroll", {
+      deltaX,
+      deltaY,
+      event
+    });
+    if (event.ctrlKey) return;
+    if (event.lenisStopPropagation) return;
+    const isTouch = event.type.includes("touch");
+    const isWheel = event.type.includes("wheel");
+    if (isTouch && this.isIos) {
+      if (event.type === "touchstart") this._isDraggingSelection = this.isTouchOnSelectionHandle(event);
+      if (this._isDraggingSelection) {
+        if (event.type === "touchend") this._isDraggingSelection = false;
+        return;
+      }
+    }
+    this.isTouching = event.type === "touchstart" || event.type === "touchmove";
+    const isClickOrTap = deltaX === 0 && deltaY === 0;
+    if (this.options.syncTouch && isTouch && event.type === "touchstart" && isClickOrTap && !this.isStopped && !this.isLocked) {
+      this.reset();
+      return;
+    }
+    const isUnknownGesture = this.options.gestureOrientation === "vertical" && deltaY === 0 || this.options.gestureOrientation === "horizontal" && deltaX === 0;
+    if (isClickOrTap || isUnknownGesture) return;
+    let composedPath = event.composedPath();
+    composedPath = composedPath.slice(0, composedPath.indexOf(this.rootElement));
+    const prevent = this.options.prevent;
+    const gestureOrientation = Math.abs(deltaX) >= Math.abs(deltaY) ? "horizontal" : "vertical";
+    if (composedPath.find((node) => node instanceof HTMLElement && (typeof prevent === "function" && prevent?.(node) || node.hasAttribute?.("data-lenis-prevent") || gestureOrientation === "vertical" && node.hasAttribute?.("data-lenis-prevent-vertical") || gestureOrientation === "horizontal" && node.hasAttribute?.("data-lenis-prevent-horizontal") || isTouch && node.hasAttribute?.("data-lenis-prevent-touch") || isWheel && node.hasAttribute?.("data-lenis-prevent-wheel") || this.options.allowNestedScroll && this.hasNestedScroll(node, {
+      deltaX,
+      deltaY
+    })))) return;
+    if (this.isStopped || this.isLocked) {
+      if (event.cancelable) event.preventDefault();
+      return;
+    }
+    if (!(this.options.syncTouch && isTouch || this.options.smoothWheel && isWheel)) {
+      this.isScrolling = "native";
+      this.animate.stop();
+      event.lenisStopPropagation = true;
+      return;
+    }
+    let delta = deltaY;
+    if (this.options.gestureOrientation === "both") delta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX;
+    else if (this.options.gestureOrientation === "horizontal") delta = deltaX;
+    if (!this.options.overscroll || this.options.infinite || this.options.wrapper !== window && this.limit > 0 && (this.animatedScroll > 0 && this.animatedScroll < this.limit || this.animatedScroll === 0 && deltaY > 0 || this.animatedScroll === this.limit && deltaY < 0)) event.lenisStopPropagation = true;
+    if (event.cancelable) event.preventDefault();
+    const isSyncTouch = isTouch && this.options.syncTouch;
+    const hasTouchInertia = isTouch && event.type === "touchend";
+    if (hasTouchInertia) delta = Math.sign(delta) * Math.abs(this.velocity) ** this.options.touchInertiaExponent;
+    this.scrollTo(this.targetScroll + delta, {
+      programmatic: false,
+      ...isSyncTouch ? { lerp: hasTouchInertia ? this.options.syncTouchLerp : 1 } : {
+        lerp: this.options.lerp,
+        duration: this.options.duration,
+        easing: this.options.easing
+      }
+    });
+  };
+  /**
+  * Force lenis to recalculate the dimensions
+  */
+  resize() {
+    this.dimensions.resize();
+    this.animatedScroll = this.targetScroll = this.actualScroll;
+    this.emit();
+  }
+  emit() {
+    this.emitter.emit("scroll", this);
+  }
+  onNativeScroll = () => {
+    if (this._resetVelocityTimeout !== null) {
+      clearTimeout(this._resetVelocityTimeout);
+      this._resetVelocityTimeout = null;
+    }
+    if (this._preventNextNativeScrollEvent) {
+      this._preventNextNativeScrollEvent = false;
+      return;
+    }
+    if (this.isScrolling === false || this.isScrolling === "native") {
+      const lastScroll = this.animatedScroll;
+      this.animatedScroll = this.targetScroll = this.actualScroll;
+      this.lastVelocity = this.velocity;
+      this.velocity = this.animatedScroll - lastScroll;
+      this.direction = Math.sign(this.animatedScroll - lastScroll);
+      if (!this.isStopped) this.isScrolling = "native";
+      this.emit();
+      if (this.velocity !== 0) this._resetVelocityTimeout = setTimeout(() => {
+        this.lastVelocity = this.velocity;
+        this.velocity = 0;
+        this.isScrolling = false;
+        this.emit();
+      }, 400);
+    }
+  };
+  reset() {
+    this.isLocked = false;
+    this.isScrolling = false;
+    this.animatedScroll = this.targetScroll = this.actualScroll;
+    this.lastVelocity = this.velocity = 0;
+    this.animate.stop();
+  }
+  /**
+  * Start lenis scroll after it has been stopped
+  */
+  start() {
+    if (!this.isStopped) return;
+    if (this.options.autoToggle) {
+      this.rootElement.style.removeProperty("overflow");
+      return;
+    }
+    this.internalStart();
+  }
+  internalStart() {
+    if (!this.isStopped) return;
+    this.reset();
+    this.isStopped = false;
+    this.emit();
+  }
+  /**
+  * Stop lenis scroll
+  */
+  stop() {
+    if (this.isStopped) return;
+    if (this.options.autoToggle) {
+      this.rootElement.style.setProperty("overflow", "clip");
+      return;
+    }
+    this.internalStop();
+  }
+  internalStop() {
+    if (this.isStopped) return;
+    this.reset();
+    this.isStopped = true;
+    this.emit();
+  }
+  /**
+  * RequestAnimationFrame for lenis
+  *
+  * @param time The time in ms from an external clock like `requestAnimationFrame` or Tempus
+  */
+  raf = (time) => {
+    const deltaTime = time - (this.time || time);
+    this.time = time;
+    this.animate.advance(deltaTime * 1e-3);
+    if (this.options.autoRaf) this._rafId = requestAnimationFrame(this.raf);
+  };
+  /**
+  * Scroll to a target value
+  *
+  * @param target The target value to scroll to
+  * @param options The options for the scroll
+  *
+  * @example
+  * lenis.scrollTo(100, {
+  *   offset: 100,
+  *   duration: 1,
+  *   easing: (t) => 1 - Math.cos((t * Math.PI) / 2),
+  *   lerp: 0.1,
+  *   onStart: () => {
+  *     console.log('onStart')
+  *   },
+  *   onComplete: () => {
+  *     console.log('onComplete')
+  *   },
+  * })
+  */
+  scrollTo(_target, { offset = 0, immediate = false, lock = false, programmatic = true, lerp: lerp3 = programmatic ? this.options.lerp : void 0, duration = programmatic ? this.options.duration : void 0, easing = programmatic ? this.options.easing : void 0, onStart, onComplete, force = false, userData } = {}) {
+    if (this.prefersReducedMotion) if (programmatic) immediate = true;
+    else {
+      lerp3 = 1;
+      duration = void 0;
+      easing = void 0;
+    }
+    if ((this.isStopped || this.isLocked) && !force) return;
+    let target = _target;
+    let adjustedOffset = offset;
+    if (typeof target === "string" && [
+      "top",
+      "left",
+      "start",
+      "#"
+    ].includes(target)) target = 0;
+    else if (typeof target === "string" && [
+      "bottom",
+      "right",
+      "end"
+    ].includes(target)) target = this.limit;
+    else {
+      let node = null;
+      if (typeof target === "string") {
+        node = target.startsWith("#") ? document.getElementById(target.slice(1)) : document.querySelector(target);
+        if (!node) if (target === "#top") target = 0;
+        else console.warn("Lenis: Target not found", target);
+      } else if (target instanceof Element) node = target;
+      if (node) {
+        if (this.options.wrapper !== window) {
+          const wrapperRect = this.rootElement.getBoundingClientRect();
+          adjustedOffset -= this.isHorizontal ? wrapperRect.left : wrapperRect.top;
+        }
+        const rect2 = node.getBoundingClientRect();
+        const targetStyle = getComputedStyle(node);
+        const scrollMargin = this.isHorizontal ? Number.parseFloat(targetStyle.scrollMarginLeft) : Number.parseFloat(targetStyle.scrollMarginTop);
+        const containerStyle = getComputedStyle(this.rootElement);
+        const scrollPadding = this.isHorizontal ? Number.parseFloat(containerStyle.scrollPaddingLeft) : Number.parseFloat(containerStyle.scrollPaddingTop);
+        target = (this.isHorizontal ? rect2.left : rect2.top) + this.animatedScroll - (Number.isNaN(scrollMargin) ? 0 : scrollMargin) - (Number.isNaN(scrollPadding) ? 0 : scrollPadding);
+      }
+    }
+    if (typeof target !== "number") return;
+    target += adjustedOffset;
+    if (this.options.infinite) {
+      if (programmatic) {
+        this.targetScroll = this.animatedScroll = this.scroll;
+        const distance = target - this.animatedScroll;
+        if (distance > this.limit / 2) target -= this.limit;
+        else if (distance < -this.limit / 2) target += this.limit;
+      }
+    } else target = clamp(0, target, this.limit);
+    if (target === this.targetScroll) {
+      onStart?.(this);
+      onComplete?.(this);
+      return;
+    }
+    this.userData = userData ?? {};
+    if (immediate) {
+      this.animatedScroll = this.targetScroll = target;
+      this.setScroll(this.scroll);
+      this.reset();
+      this.preventNextNativeScrollEvent();
+      this.emit();
+      onComplete?.(this);
+      this.userData = {};
+      requestAnimationFrame(() => {
+        this.dispatchScrollendEvent();
+      });
+      return;
+    }
+    if (!programmatic) this.targetScroll = target;
+    if (typeof duration === "number" && typeof easing !== "function") easing = defaultEasing;
+    else if (typeof easing === "function" && typeof duration !== "number") duration = 1;
+    this.animate.fromTo(this.animatedScroll, target, {
+      duration,
+      easing,
+      lerp: lerp3,
+      onStart: () => {
+        if (lock) this.isLocked = true;
+        this.isScrolling = "smooth";
+        onStart?.(this);
+      },
+      onUpdate: (value, completed) => {
+        this.isScrolling = "smooth";
+        this.lastVelocity = this.velocity;
+        this.velocity = value - this.animatedScroll;
+        this.direction = Math.sign(this.velocity);
+        this.animatedScroll = value;
+        this.setScroll(this.scroll);
+        if (programmatic) this.targetScroll = value;
+        if (!completed) this.emit();
+        if (completed) {
+          this.reset();
+          this.emit();
+          onComplete?.(this);
+          this.userData = {};
+          requestAnimationFrame(() => {
+            this.dispatchScrollendEvent();
+          });
+          this.preventNextNativeScrollEvent();
+        }
+      }
+    });
+  }
+  preventNextNativeScrollEvent() {
+    this._preventNextNativeScrollEvent = true;
+    requestAnimationFrame(() => {
+      this._preventNextNativeScrollEvent = false;
+    });
+  }
+  hasNestedScroll(node, { deltaX, deltaY }) {
+    const time = Date.now();
+    if (!node._lenis) node._lenis = {};
+    const cache = node._lenis;
+    let hasOverflowX;
+    let hasOverflowY;
+    let isScrollableX;
+    let isScrollableY;
+    let hasOverscrollBehaviorX;
+    let hasOverscrollBehaviorY;
+    let scrollWidth;
+    let scrollHeight;
+    let clientWidth;
+    let clientHeight;
+    if (time - (cache.time ?? 0) > 2e3) {
+      cache.time = Date.now();
+      const computedStyle = window.getComputedStyle(node);
+      cache.computedStyle = computedStyle;
+      hasOverflowX = [
+        "auto",
+        "overlay",
+        "scroll"
+      ].includes(computedStyle.overflowX);
+      hasOverflowY = [
+        "auto",
+        "overlay",
+        "scroll"
+      ].includes(computedStyle.overflowY);
+      hasOverscrollBehaviorX = ["auto"].includes(computedStyle.overscrollBehaviorX);
+      hasOverscrollBehaviorY = ["auto"].includes(computedStyle.overscrollBehaviorY);
+      cache.hasOverflowX = hasOverflowX;
+      cache.hasOverflowY = hasOverflowY;
+      if (!(hasOverflowX || hasOverflowY)) return false;
+      scrollWidth = node.scrollWidth;
+      scrollHeight = node.scrollHeight;
+      clientWidth = node.clientWidth;
+      clientHeight = node.clientHeight;
+      isScrollableX = scrollWidth > clientWidth;
+      isScrollableY = scrollHeight > clientHeight;
+      cache.isScrollableX = isScrollableX;
+      cache.isScrollableY = isScrollableY;
+      cache.scrollWidth = scrollWidth;
+      cache.scrollHeight = scrollHeight;
+      cache.clientWidth = clientWidth;
+      cache.clientHeight = clientHeight;
+      cache.hasOverscrollBehaviorX = hasOverscrollBehaviorX;
+      cache.hasOverscrollBehaviorY = hasOverscrollBehaviorY;
+    } else {
+      isScrollableX = cache.isScrollableX;
+      isScrollableY = cache.isScrollableY;
+      hasOverflowX = cache.hasOverflowX;
+      hasOverflowY = cache.hasOverflowY;
+      scrollWidth = cache.scrollWidth;
+      scrollHeight = cache.scrollHeight;
+      clientWidth = cache.clientWidth;
+      clientHeight = cache.clientHeight;
+      hasOverscrollBehaviorX = cache.hasOverscrollBehaviorX;
+      hasOverscrollBehaviorY = cache.hasOverscrollBehaviorY;
+    }
+    if (!(hasOverflowX && isScrollableX || hasOverflowY && isScrollableY)) return false;
+    const orientation = Math.abs(deltaX) >= Math.abs(deltaY) ? "horizontal" : "vertical";
+    let scroll;
+    let maxScroll;
+    let delta;
+    let hasOverflow;
+    let isScrollable;
+    let hasOverscrollBehavior;
+    if (orientation === "horizontal") {
+      scroll = Math.round(node.scrollLeft);
+      maxScroll = scrollWidth - clientWidth;
+      delta = deltaX;
+      hasOverflow = hasOverflowX;
+      isScrollable = isScrollableX;
+      hasOverscrollBehavior = hasOverscrollBehaviorX;
+    } else if (orientation === "vertical") {
+      scroll = Math.round(node.scrollTop);
+      maxScroll = scrollHeight - clientHeight;
+      delta = deltaY;
+      hasOverflow = hasOverflowY;
+      isScrollable = isScrollableY;
+      hasOverscrollBehavior = hasOverscrollBehaviorY;
+    } else return false;
+    if (!hasOverscrollBehavior && (scroll >= maxScroll || scroll <= 0)) return true;
+    return (delta > 0 ? scroll < maxScroll : scroll > 0) && hasOverflow && isScrollable;
+  }
+  /**
+  * The root element on which lenis is instanced
+  */
+  get rootElement() {
+    return this.options.wrapper === window ? document.documentElement : this.options.wrapper;
+  }
+  /**
+  * The limit which is the maximum scroll value
+  */
+  get limit() {
+    if (this.options.naiveDimensions) {
+      if (this.isHorizontal) return this.rootElement.scrollWidth - this.rootElement.clientWidth;
+      return this.rootElement.scrollHeight - this.rootElement.clientHeight;
+    }
+    return this.dimensions.limit[this.isHorizontal ? "x" : "y"];
+  }
+  /**
+  * Whether or not the scroll is horizontal
+  */
+  get isHorizontal() {
+    return this.options.orientation === "horizontal";
+  }
+  /**
+  * The actual scroll value
+  */
+  get actualScroll() {
+    const wrapper = this.options.wrapper;
+    return this.isHorizontal ? wrapper.scrollX ?? wrapper.scrollLeft : wrapper.scrollY ?? wrapper.scrollTop;
+  }
+  /**
+  * The current scroll value
+  */
+  get scroll() {
+    return this.options.infinite ? modulo(this.animatedScroll, this.limit) : this.animatedScroll;
+  }
+  /**
+  * The progress of the scroll relative to the limit
+  */
+  get progress() {
+    return this.limit === 0 ? 1 : this.scroll / this.limit;
+  }
+  /**
+  * Current scroll state
+  */
+  get isScrolling() {
+    return this._isScrolling;
+  }
+  set isScrolling(value) {
+    if (this._isScrolling !== value) {
+      this._isScrolling = value;
+      this.updateClassName();
+    }
+  }
+  /**
+  * Check if lenis is stopped
+  */
+  get isStopped() {
+    return this._isStopped;
+  }
+  set isStopped(value) {
+    if (this._isStopped !== value) {
+      this._isStopped = value;
+      this.updateClassName();
+    }
+  }
+  /**
+  * Check if lenis is locked
+  */
+  get isLocked() {
+    return this._isLocked;
+  }
+  set isLocked(value) {
+    if (this._isLocked !== value) {
+      this._isLocked = value;
+      this.updateClassName();
+    }
+  }
+  /**
+  * Check if lenis is smooth scrolling
+  */
+  get isSmooth() {
+    return this.isScrolling === "smooth";
+  }
+  /**
+  * Whether the user prefers reduced motion and lenis is honoring it (see `respectReducedMotion` option)
+  */
+  get prefersReducedMotion() {
+    return this.options.respectReducedMotion && this.reducedMotionMediaQuery.matches;
+  }
+  /**
+  * The class name applied to the wrapper element
+  */
+  get className() {
+    let className = "lenis";
+    if (this.options.autoToggle) className += " lenis-autoToggle";
+    if (this.isStopped) className += " lenis-stopped";
+    if (this.isLocked) className += " lenis-locked";
+    if (this.isScrolling) className += " lenis-scrolling";
+    if (this.isScrolling === "smooth") className += " lenis-smooth";
+    return className;
+  }
+  updateClassName() {
+    this.cleanUpClassName();
+    this.className.split(" ").forEach((className) => {
+      this.rootElement.classList.add(className);
+    });
+  }
+  cleanUpClassName() {
+    for (const className of Array.from(this.rootElement.classList)) if (className === "lenis" || className.startsWith("lenis-")) this.rootElement.classList.remove(className);
+  }
+};
+
+// agent-skills/3d/quarter-turn-maquette/demo/src/maquette.js
+import * as THREE2 from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+// agent-skills/3d/quarter-turn-maquette/demo/src/scan.js
+import * as THREE from "three";
+var VERT_DECL = "varying vec3 vScanW;";
+var VERT_BODY = `{ vec4 sw = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  sw = instanceMatrix * sw;
+  #endif
+  vScanW = (modelMatrix * sw).xyz; }`;
+var FRAG_DECL = "varying vec3 vScanW; uniform float uScanY;";
+var FRAG_CUT = "if (vScanW.y > uScanY || (uScanY < 8e3 && !gl_FrontFacing)) discard;";
+var DEPTH_CUT = "if (vScanW.y > uScanY) discard;";
+function patch(material, scan, cut, extraFrag) {
+  const prev = material.onBeforeCompile;
+  material.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uScanY = scan;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
+${VERT_DECL}`).replace("#include <project_vertex>", `#include <project_vertex>
+${VERT_BODY}`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+${FRAG_DECL}`).replace("#include <clipping_planes_fragment>", `${cut}
+#include <clipping_planes_fragment>`);
+    if (extraFrag) extraFrag(sh);
+  };
+  const key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${key()}|scan|${cut.length}`;
+  material.needsUpdate = true;
+  return material;
+}
+var scanMaterial = (material, scan, extraFrag) => patch(material, scan, FRAG_CUT, extraFrag);
+var scanDepthMaterial = (scan) => patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), scan, DEPTH_CUT);
+function scanPlane(width, depth, red = "#c8372d") {
+  const c = new THREE.Color(red);
+  const m = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { uA: { value: 0 }, uSize: { value: new THREE.Vector2(width, depth) }, uC: { value: c } },
+    vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec2 v; uniform float uA; uniform vec2 uSize; uniform vec3 uC;
+      void main(){ vec2 d = min(v, 1.0 - v) * uSize; float e = min(d.x, d.y); float w = fwidth(e) * 1.4;
+        float ln = 1.0 - smoothstep(w * 0.5, w * 1.5, e);
+        gl_FragColor = vec4(uC, uA * (0.035 + 0.85 * ln)); }`
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.scale.set(width, depth, 1);
+  mesh.renderOrder = 8;
+  mesh.visible = false;
+  return mesh;
+}
+function maskMaterial(scan, target, kind, side = THREE.DoubleSide) {
+  return new THREE.ShaderMaterial({
+    side,
+    uniforms: { uScanY: scan, uTarget: { value: target ? 1 : 0 }, uKind: { value: kind } },
+    vertexShader: `${VERT_DECL}
+      #include <common>
+      void main(){ vec3 transformed = position;
+        #include <project_vertex>
+        ${VERT_BODY} }`,
+    fragmentShader: `${FRAG_DECL} uniform float uTarget, uKind;
+      void main(){ ${FRAG_CUT}
+        gl_FragColor = uTarget > 0.5 ? vec4(1.0, clamp(vScanW.y / 12.0, 0.0, 1.0), uKind, 1.0) : vec4(0.0, 0.0, 0.0, 1.0); }`
+  });
+}
+
+// agent-skills/3d/quarter-turn-maquette/demo/src/maquette.js
+var A = 13.2;
+var B = 17.2;
+var H = 10.4;
+var CORNER = new THREE2.Vector3(A, 0, 0);
+var SC = new THREE2.Vector3(7, 2, 8);
+var PAL = { paper: "#f4f1e9", paper2: "#ece8dd", ink: "#171615", ink2: "#4a4744", red: "#c8372d", desk: "#1b1a19" };
+var FFL = 0.4;
+var Y0 = 0.22;
+var T = 0.25;
+var PORCH = 1.8;
+var APRON = 1;
+var OV = 0.42;
+var PAPER_TINT = "#d3ccbd";
+var WALL_TINT = "#cbc4b5";
+var SPECS = {
+  m50: {
+    key: "m50",
+    name: "Ferrow 50",
+    turn: 0,
+    W: 5.6,
+    L: 10.8,
+    ox: 4.6,
+    oz: 1.8,
+    HE: 2.5,
+    pitch: 1,
+    clad: "#2b2724",
+    roof: "#1f1f21",
+    door: [0.95, 1.95],
+    deck: [[-1.5, 5.6, 10.8, 13.6], [-1.5, 0, 4.2, 10.8]],
+    win: { back: [[1.1, 4.5, 0.75, 2.45]], left: [[3.65, 4.55, 0.42, 2.42], [7.9, 10, 0.9, 1.75]], right: [[3.85, 4.35, 0.7, 2.5], [6.2, 8.4, 1.45, 2.05]] }
+  },
+  m80: {
+    key: "m80",
+    name: "Ferrow 80",
+    turn: Math.PI / 2,
+    W: 6.4,
+    L: 15,
+    ox: 3.8,
+    oz: 1.8,
+    HE: 2.6,
+    pitch: 0.58,
+    clad: "#b39572",
+    roof: "#3b3d41",
+    door: [1, 2],
+    deck: [[-1.2, 6.4, 15, 17.8], [-1.2, 0, 9.4, 15]],
+    win: { back: [[1, 2.5, 1.4, 2.3], [4.2, 5.4, 1.4, 2.3]], left: [[7.2, 9, 1.3, 2.3], [9.8, 11.8, 0.45, 2.45], [12.7, 14.6, 1.25, 2.3]], right: [[7, 9, 1.3, 2.3], [11.2, 13.4, 0.75, 2.45]] }
+  },
+  m30: {
+    key: "m30",
+    name: "Ferrow 30",
+    turn: -Math.PI / 2,
+    W: 4.6,
+    L: 8,
+    ox: 5.2,
+    oz: 1.4,
+    HE: FFL + 0.55,
+    pitch: 1.75,
+    clad: "#b6b1a7",
+    roof: "#4b3a2b",
+    door: [0.7, 1.6],
+    deck: [[-0.6, 5.2, 8, 10.8]],
+    win: { back: [[0.95, 1.3, 1.4, 1.9], [2.85, 3.75, 1.35, 2.25]], left: [], right: [] }
+  }
+};
+var ORDER = ["m50", "m80", "m30"];
+var TREES = {
+  m50: [[2.3, 2.6, 8.4, "pine"], [1.5, 7.4, 7, "birch"], [11.7, 2.4, 8.8, "pine"], [12, 7.2, 7.2, "birch"], [12.3, 12.2, 8.2, "pine"], [0.9, 11.6, 6.6, "birch"]],
+  m80: [[12.3, 3.2, 8.6, "pine"], [12.4, 8.4, 7.2, "birch"], [12.2, 13.8, 9.2, "pine"], [0.8, 4, 8.2, "pine"], [7, 0.7, 6.8, "birch"], [0.6, 14.2, 7.8, "pine"]],
+  forest: [[2, 1, 9.4, "pine"], [5, 0.9, 7.4, "birch"], [8.2, 1.3, 9, "pine"], [11.4, 1, 7, "birch"], [3.4, 2.2, 6.8, "birch"], [6.8, 2, 8.6, "pine"], [10.2, 2.3, 9.6, "pine"]],
+  m30: [[11.5, 2.4, 8.8, "pine"], [11.7, 6.8, 7, "birch"], [4.2, 0.7, 8, "pine"], [3.4, 6.2, 6.6, "birch"], [12.3, 10.6, 8.6, "pine"], [3.3, 9.2, 7, "birch"]]
+};
+var TURN = { m50: 0, m80: Math.PI / 2, m30: -Math.PI / 2, forest: Math.PI };
+function quarter(turn) {
+  const pivot = new THREE2.Group();
+  pivot.position.copy(CORNER);
+  pivot.rotation.y = turn;
+  const inner = new THREE2.Group();
+  inner.position.set(-CORNER.x, 0, -CORNER.z);
+  pivot.add(inner);
+  return { pivot, inner };
+}
+var _a = new THREE2.Vector3();
+var _b = new THREE2.Vector3();
+var _c = new THREE2.Vector3();
+function finish(g) {
+  g = g.index ? g.toNonIndexed() : g;
+  for (const k of Object.keys(g.attributes)) if (k !== "position") g.deleteAttribute(k);
+  const p = g.attributes.position;
+  let vol = 0;
+  for (let i = 0; i < p.count; i += 3) {
+    _a.fromBufferAttribute(p, i);
+    _b.fromBufferAttribute(p, i + 1);
+    _c.fromBufferAttribute(p, i + 2);
+    vol += _a.dot(_b.cross(_c));
+  }
+  if (vol < 0) for (let i = 0; i < p.count; i += 3) {
+    _b.fromBufferAttribute(p, i + 1);
+    _c.fromBufferAttribute(p, i + 2);
+    p.setXYZ(i + 1, _c.x, _c.y, _c.z);
+    p.setXYZ(i + 2, _b.x, _b.y, _b.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+var box = (x0, x1, y0, y1, z0, z1) => new THREE2.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+var pathOf = (pts, P) => {
+  const s = new P();
+  pts.forEach((q, i) => i ? s.lineTo(q[0], q[1]) : s.moveTo(q[0], q[1]));
+  s.closePath();
+  return s;
+};
+function prismZ(pts, z0, z1, holes = []) {
+  const s = pathOf(pts, THREE2.Shape);
+  holes.forEach((h) => s.holes.push(pathOf(h, THREE2.Path)));
+  return new THREE2.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0);
+}
+function prismX(pts, x0, x1, holes = []) {
+  const g = prismZ(pts, x0, x1, holes), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i);
+    p.setX(i, p.getZ(i));
+    p.setZ(i, a);
+  }
+  return g;
+}
+var rect = (u0, u1, y0, y1) => [[u0, y0], [u1, y0], [u1, y1], [u0, y1]];
+function grooves(period, depth, along) {
+  return (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vObj; varying vec3 vObjN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position; vObjN = normal;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vObj; varying vec3 vObjN;
+      float gHash(float n){ return fract(sin(n * 91.345) * 47453.53); }`).replace("#include <color_fragment>", `#include <color_fragment>
+      { float u = ${along === "z" ? "vObj.z" : "(abs(vObjN.x) > 0.5 ? vObj.z : vObj.x)"} / ${period.toFixed(3)};
+        float x = fract(u), d = min(x, 1.0 - x), aw = fwidth(u);
+        float g = 1.0 - smoothstep(0.045, 0.045 + aw * 1.5, d);
+        diffuseColor.rgb *= (1.0 - ${depth.toFixed(2)} * g) * (0.95 + 0.1 * gHash(floor(u))); }`);
+  };
+}
+function cabinMats(S, scan) {
+  const std = (o) => new THREE2.MeshStandardMaterial({ side: THREE2.DoubleSide, ...o });
+  return {
+    clad: scanMaterial(std({ color: S.clad, roughness: 0.86 }), scan, grooves(0.13, 0.38, "boards")),
+    roof: scanMaterial(std({ color: S.roof, roughness: 0.5, metalness: 0.35 }), scan, grooves(0.5, 0.3, "z")),
+    metal: scanMaterial(std({ color: "#1b1b1c", roughness: 0.42, metalness: 0.6 }), scan),
+    glass: scanMaterial(std({ color: "#26302f", roughness: 0.1, metalness: 0, envMapIntensity: 1.6 }), scan),
+    wood: scanMaterial(std({ color: "#b98656", roughness: 0.72 }), scan),
+    oak: scanMaterial(std({ color: "#8a5a32", roughness: 0.6 }), scan),
+    dark: scanMaterial(std({ color: "#2c2b29", roughness: 0.9 }), scan)
+  };
+}
+function buildCabin(S) {
+  const { W, L, HE, pitch } = S, ru = (lx) => HE + (W / 2 - Math.abs(lx - W / 2)) * pitch, RU = ru(W / 2), RIDGE = RU + 0.3;
+  const parts = { clad: [], roof: [], metal: [], glass: [], wood: [], oak: [], dark: [] };
+  const add = (kind, g) => parts[kind].push(finish(g));
+  add("dark", box(0.15, W - 0.15, 0, Y0, 0.15, L - 0.15));
+  add("dark", box(0, W, Y0, FFL, 0, L));
+  add("clad", prismZ([[0, FFL], [W, FFL], [W, HE], [W / 2, RU], [0, HE]], 0, T, S.win.back.map((w) => rect(...w))));
+  for (const [side, x0] of [["left", 0], ["right", W - T]]) add("clad", prismX(rect(T, L - 0.18, FFL, HE), x0, x0 + T, S.win[side].map((w) => rect(...w))));
+  const glaze = (side, u0, u1, y0, y1) => {
+    const f = 0.05;
+    if (side === "back") {
+      add("metal", box(u0, u1, y0, y1, 0.09, 0.15));
+      add("glass", box(u0 + f, u1 - f, y0 + f, y1 - f, 0.04, 0.09));
+      return;
+    }
+    const xi = side === "left" ? 0.09 : W - 0.15;
+    add("metal", box(xi, xi + 0.06, y0, y1, u0, u1));
+    add("glass", box(side === "left" ? 0.04 : W - 0.09, side === "left" ? 0.09 : W - 0.04, y0 + f, y1 - f, u0 + f, u1 - f));
+  };
+  for (const side of ["back", "left", "right"]) for (const w of S.win[side]) glaze(side, ...w);
+  const zg = L - 0.18;
+  add("glass", prismZ([[0.1, FFL], [W - 0.1, FFL], [W - 0.1, HE], [W / 2, RU - 0.08], [0.1, HE]], zg - 0.03, zg));
+  const mull = (x) => add("metal", box(x - 0.035, x + 0.035, FFL, ru(x) - 0.02, zg - 0.08, zg + 0.02));
+  for (let i = 0; i <= 4; i++) mull(0.06 + (W - 0.12) * i / 4);
+  add("metal", box(0.06, W - 0.06, FFL + 2.3, FFL + 2.37, zg - 0.08, zg + 0.02));
+  add("oak", box(S.door[0], S.door[1], FFL, FFL + 2.1, zg - 0.06, zg + 0.03));
+  add("metal", box(S.door[1] - 0.16, S.door[1] - 0.12, FFL + 0.9, FFL + 1.25, zg + 0.03, zg + 0.07));
+  const t = 0.24 / Math.cos(Math.atan(pitch)), zb = -0.3, zf = L + PORCH + 0.08;
+  add("roof", prismZ([[-OV, ru(0) - OV * pitch], [W / 2, RU], [W / 2, RU + t], [-OV, ru(0) - OV * pitch + t]], zb, zf));
+  add("roof", prismZ([[W + OV, ru(W) - OV * pitch], [W / 2, RU], [W / 2, RU + t], [W + OV, ru(W) - OV * pitch + t]], zb, zf));
+  add("metal", box(W / 2 - 0.09, W / 2 + 0.09, RU + t - 0.04, RU + t + 0.05, zb, zf));
+  const fx = W * 0.72, fz = L * 0.42;
+  add("metal", new THREE2.CylinderGeometry(0.11, 0.11, RIDGE + 1 - ru(fx), 14).translate(fx, (ru(fx) + RIDGE + 1) / 2, fz));
+  add("metal", new THREE2.CylinderGeometry(0.2, 0.2, 0.08, 14).translate(fx, RIDGE + 1.05, fz));
+  for (const x of [0.12, W - 0.12]) add("metal", box(x - 0.06, x + 0.06, FFL, ru(x) - 0.02, zf - 0.32, zf - 0.2));
+  for (const [x0, x1, z0, z1] of S.deck) {
+    const across = x1 - x0 >= z1 - z0;
+    add("dark", box(x0 + 0.1, x1 - 0.1, 0.06, FFL - 0.06, z0 + 0.2, z0 + 0.3));
+    add("dark", box(x0 + 0.1, x1 - 0.1, 0.06, FFL - 0.06, z1 - 0.3, z1 - 0.2));
+    const n = Math.floor((across ? z1 - z0 : x1 - x0) / 0.15);
+    for (let i = 0; i < n; i++) {
+      const a = i * 0.15, b = a + 0.135;
+      add("wood", across ? box(x0, x1, FFL - 0.06, FFL - 0.02, z0 + a, z0 + b) : box(x0 + a, x0 + b, FFL - 0.06, FFL - 0.02, z0, z1));
+    }
+  }
+  const zs = S.deck[0][3], sx = (S.door[0] + S.door[1]) / 2;
+  add("wood", box(sx - 0.8, sx + 0.8, 0.12, 0.25, zs, zs + 0.34));
+  add("wood", box(sx - 0.8, sx + 0.8, 0, 0.12, zs + 0.34, zs + 0.68));
+  const out = {};
+  for (const k of Object.keys(parts)) if (parts[k].length) out[k] = mergeGeometries(parts[k]).translate(S.ox, 0, S.oz);
+  return { geoms: out, ridge: RIDGE };
+}
+var PXM = 64;
+function sheetCanvas(w, h, clear = false) {
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(w * PXM);
+  cv.height = Math.round(h * PXM);
+  const c = cv.getContext("2d");
+  c.scale(PXM, PXM);
+  if (!clear) {
+    c.fillStyle = PAL.paper;
+    c.fillRect(0, 0, w, h);
+  }
+  return { cv, c };
+}
+var tex = (cv) => {
+  const t = new THREE2.CanvasTexture(cv);
+  t.colorSpace = THREE2.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
+var caps = (c, size, text, x, y, color = PAL.ink2, track = 0.18, weight = 500) => {
+  c.save();
+  c.fillStyle = color;
+  c.font = `${weight} ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+  c.letterSpacing = `${(size * track).toFixed(3)}px`;
+  c.fillText(text.toUpperCase(), x, y);
+  c.restore();
+};
+function sheetBase(c, title, sub, num) {
+  c.strokeStyle = "rgba(23,22,21,.55)";
+  c.lineWidth = 0.025;
+  c.strokeRect(0.35, 0.35, A - 0.7, B - 0.7);
+  c.lineWidth = 0.012;
+  c.strokeRect(0.5, 0.5, A - 1, B - 1);
+  c.strokeStyle = PAL.red;
+  c.lineWidth = 0.03;
+  c.beginPath();
+  c.moveTo(0.5, B - 2.2);
+  c.lineTo(5.6, B - 2.2);
+  c.stroke();
+  caps(c, 0.42, num, 0.75, B - 1.45, PAL.red, 0.12, 600);
+  caps(c, 0.42, title, 1.55, B - 1.45, PAL.ink, 0.16, 600);
+  caps(c, 0.3, sub, 0.75, B - 0.92, PAL.ink2, 0.2, 500);
+}
+function planInk(c, S) {
+  const { W, L, ox, oz } = S;
+  c.save();
+  c.translate(ox, oz);
+  c.fillStyle = "rgba(23,22,21,.82)";
+  c.fillRect(0, 0, W, T);
+  c.fillRect(0, 0, T, L - 0.18);
+  c.fillRect(W - T, 0, T, L - 0.18);
+  c.strokeStyle = PAL.ink;
+  c.lineWidth = 0.03;
+  c.strokeRect(0, 0, W, L);
+  c.lineWidth = 0.015;
+  c.beginPath();
+  c.moveTo(0, L - 0.18);
+  c.lineTo(W, L - 0.18);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(T, L * 0.36);
+  c.lineTo(W * 0.62, L * 0.36);
+  c.moveTo(W * 0.62, T);
+  c.lineTo(W * 0.62, L * 0.36);
+  c.stroke();
+  c.beginPath();
+  c.arc(S.door[0], L - 0.18, S.door[1] - S.door[0], -Math.PI / 2, 0);
+  c.stroke();
+  c.strokeStyle = "rgba(23,22,21,.45)";
+  c.lineWidth = 0.01;
+  for (const [x0, x1, z0, z1] of S.deck) {
+    c.strokeRect(x0, z0, x1 - x0, z1 - z0);
+    for (let z = z0 + 0.3; z < z1; z += 0.3) {
+      c.beginPath();
+      c.moveTo(x0, z);
+      c.lineTo(x1, z);
+      c.stroke();
+    }
+  }
+  c.strokeStyle = PAL.red;
+  c.fillStyle = PAL.red;
+  c.lineWidth = 0.014;
+  c.beginPath();
+  c.moveTo(0, -0.7);
+  c.lineTo(W, -0.7);
+  c.moveTo(0, -0.85);
+  c.lineTo(0, -0.55);
+  c.moveTo(W, -0.85);
+  c.lineTo(W, -0.55);
+  c.stroke();
+  caps(c, 0.28, `${Math.round(W * 1e3)}`, W / 2 - 0.45, -0.85, PAL.red, 0.1, 500);
+  c.restore();
+}
+function trees2d(c, list) {
+  c.strokeStyle = "rgba(23,22,21,.5)";
+  c.lineWidth = 0.014;
+  for (const [x, z, h] of list) {
+    c.beginPath();
+    c.arc(x, z, 0.35 + h * 0.06, 0, Math.PI * 2);
+    c.stroke();
+    c.beginPath();
+    c.arc(x, z, 0.05, 0, Math.PI * 2);
+    c.stroke();
+  }
+}
+function forestSheet(c) {
+  c.save();
+  c.fillStyle = PAL.ink;
+  c.font = '300 1.25px Barlow, "Helvetica Neue", Arial, sans-serif';
+  c.letterSpacing = "-0.02px";
+  c.fillText("One way of building.", 0.9, 6.1);
+  c.restore();
+  caps(c, 0.32, "Ferrow 30 \xB7 50 \xB7 80 \xB7 sleeps two to eight", 0.95, 7, PAL.ink2, 0.2);
+  let x = 0.95;
+  for (const key of ["m30", "m50", "m80"]) {
+    const S = SPECS[key], k = 0.32;
+    c.strokeStyle = PAL.ink;
+    c.lineWidth = 0.02;
+    c.strokeRect(x, 8, S.W * k, S.L * k);
+    c.fillStyle = "rgba(23,22,21,.12)";
+    c.fillRect(x, 8, S.W * k, S.L * k);
+    caps(c, 0.3, S.name, x, 8 + S.L * k + 0.55, PAL.ink, 0.16, 600);
+    x += Math.max(S.W * k, 1.9) + 1.3;
+  }
+}
+function elevation(c, S, u0, view, groundY) {
+  const { W, L, HE, pitch } = S, ru = (lx) => HE + (W / 2 - Math.abs(lx - W / 2)) * pitch, gy = (y) => groundY - y;
+  c.strokeStyle = PAL.ink;
+  c.lineWidth = 0.035;
+  c.lineJoin = "round";
+  c.beginPath();
+  if (view === "gable") {
+    c.moveTo(u0 - OV, gy(ru(0) - OV * pitch));
+    c.lineTo(u0 + W / 2, gy(ru(W / 2) + 0.24));
+    c.lineTo(u0 + W + OV, gy(ru(W) - OV * pitch));
+    c.moveTo(u0, gy(FFL));
+    c.lineTo(u0, gy(HE));
+    c.moveTo(u0 + W, gy(FFL));
+    c.lineTo(u0 + W, gy(HE));
+    c.moveTo(u0 - 1.2, gy(FFL));
+    c.lineTo(u0 + W + 1.2, gy(FFL));
+    for (let i = 0; i <= 4; i++) {
+      const x = 0.06 + (W - 0.12) * i / 4;
+      c.moveTo(u0 + x, gy(FFL));
+      c.lineTo(u0 + x, gy(ru(x) - 0.05));
+    }
+  } else {
+    c.moveTo(u0 - 0.3, gy(HE + 0.1));
+    c.lineTo(u0 + L + PORCH, gy(HE + 0.1));
+    c.lineTo(u0 + L + PORCH, gy(ru(W / 2) + 0.24));
+    c.lineTo(u0 - 0.3, gy(ru(W / 2) + 0.24));
+    c.closePath();
+    c.moveTo(u0, gy(FFL));
+    c.lineTo(u0 + L, gy(FFL));
+    c.lineTo(u0 + L, gy(HE));
+    c.moveTo(u0, gy(FFL));
+    c.lineTo(u0, gy(HE));
+    for (const [a, b, s, h] of S.win.left) c.rect(u0 + a, gy(h), b - a, h - s);
+  }
+  c.stroke();
+  c.strokeStyle = PAL.red;
+  c.lineWidth = 0.016;
+  c.setLineDash([0.18, 0.12]);
+  c.beginPath();
+  c.moveTo(u0 - 1.4, gy(ru(W / 2) + 0.3));
+  c.lineTo(u0 + (view === "gable" ? W : L) + 1.4, gy(ru(W / 2) + 0.3));
+  c.stroke();
+  c.setLineDash([]);
+}
+function wallSheet(w, title, num, draw, clear = false) {
+  const { cv, c } = sheetCanvas(w, H, clear);
+  if (!clear) {
+    c.strokeStyle = "rgba(23,22,21,.4)";
+    c.lineWidth = 0.02;
+    c.strokeRect(0.35, 0.35, w - 0.7, H - 0.7);
+  }
+  caps(c, 0.42, num, 0.8, 1.25, PAL.red, 0.12, 600);
+  caps(c, 0.42, title, 1.65, 1.25, PAL.ink, 0.16, 600);
+  draw(c);
+  return cv;
+}
+function buildMaquette() {
+  const root = new THREE2.Group();
+  root.name = "maquette";
+  const cabins = {};
+  for (const key of ORDER) {
+    const S = SPECS[key], { pivot, inner } = quarter(S.turn);
+    pivot.name = `cabin-${key.slice(1)}`;
+    const scan = { value: key === "m50" ? 9e3 : -1 }, mats = cabinMats(S, scan), depth = scanDepthMaterial(scan);
+    const { geoms, ridge } = buildCabin(S);
+    const meshes = [];
+    for (const [kind, g] of Object.entries(geoms)) {
+      const m = new THREE2.Mesh(g, mats[kind]);
+      m.castShadow = kind !== "glass";
+      m.receiveShadow = true;
+      m.customDepthMaterial = depth;
+      m.userData = { cabin: key, kind };
+      inner.add(m);
+      meshes.push(m);
+    }
+    root.add(pivot);
+    const xs = [], zs = [];
+    for (const [lx, lz] of [[-1.8, -0.4], [S.W + 0.8, -0.4], [-1.8, S.L + PORCH + APRON + 0.9], [S.W + 0.8, S.L + PORCH + APRON + 0.9]]) {
+      const p = new THREE2.Vector3(S.ox + lx, 0, S.oz + lz).sub(CORNER).applyAxisAngle(new THREE2.Vector3(0, 1, 0), S.turn).add(CORNER);
+      xs.push(p.x);
+      zs.push(p.z);
+    }
+    const bx = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+    const plane = scanPlane(bx[2] - bx[0], bx[3] - bx[1], PAL.red);
+    plane.position.set((bx[0] + bx[2]) / 2, 0, (bx[1] + bx[3]) / 2);
+    root.add(plane);
+    cabins[key] = { S, pivot, inner, meshes, scan, depth, plane, box: bx, ridge, top: ridge + 1.3, centre: new THREE2.Vector3((bx[0] + bx[2]) / 2, 0, (bx[1] + bx[3]) / 2) };
+  }
+  const sheets = {};
+  const up = new THREE2.Vector3(0, 1, 0);
+  for (const key of ["m50", "m80", "forest", "m30"]) {
+    const { pivot, inner } = quarter(TURN[key]);
+    root.add(pivot);
+    const { cv, c } = sheetCanvas(A, B);
+    if (key === "forest") {
+      sheetBase(c, "Three cabins", "Sheet 04 / 04 \xB7 scale 1:50", "04");
+      forestSheet(c);
+      trees2d(c, TREES.forest);
+    } else {
+      const S = SPECS[key];
+      sheetBase(c, `Plan \xB7 ${S.name}`, `${key === "m50" ? "Sheet 03" : "Sheet 03 turned"} \xB7 scale 1:50`, "03");
+      trees2d(c, TREES[key]);
+    }
+    const geo = new THREE2.PlaneGeometry(A, B), mat2 = new THREE2.MeshStandardMaterial({ map: tex(cv), color: PAPER_TINT, roughness: 0.95, envMapIntensity: 0.4 });
+    const mesh = new THREE2.Mesh(geo, mat2);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(A / 2, 4e-3, B / 2);
+    mesh.receiveShadow = true;
+    inner.add(mesh);
+    let ink = null, wipe = null;
+    if (SPECS[key]) {
+      const ic = sheetCanvas(A, B, true);
+      planInk(ic.c, SPECS[key]);
+      const dirZ = new THREE2.Vector3(0, 0, 1).applyAxisAngle(up, TURN[key]);
+      wipe = new THREE2.Plane(dirZ.clone().negate(), 0);
+      ink = new THREE2.Mesh(geo, new THREE2.MeshStandardMaterial({
+        map: tex(ic.cv),
+        color: PAPER_TINT,
+        transparent: true,
+        depthWrite: false,
+        roughness: 0.95,
+        envMapIntensity: 0.4,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -4,
+        clippingPlanes: key === "m50" ? [] : [wipe]
+      }));
+      ink.rotation.x = -Math.PI / 2;
+      ink.position.set(A / 2, 8e-3, B / 2);
+      ink.receiveShadow = true;
+      ink.renderOrder = 2;
+      inner.add(ink);
+      sheets[key] = { mesh, ink, wipe, dirZ, offset: dirZ.dot(CORNER) };
+    }
+  }
+  const wallMat = new THREE2.MeshStandardMaterial({ color: WALL_TINT, roughness: 0.95, envMapIntensity: 0.4 });
+  const elev = new THREE2.Mesh(new THREE2.BoxGeometry(A, H, 0.05).translate(A / 2, H / 2, -0.025), wallMat);
+  const sect = new THREE2.Mesh(new THREE2.BoxGeometry(0.05, H, B).translate(A + 0.025, H / 2, B / 2), wallMat);
+  for (const w of [elev, sect]) {
+    w.castShadow = w.receiveShadow = true;
+    w.userData.wall = true;
+    w.name = "wall";
+    root.add(w);
+  }
+  const drawing = (cv, transparent = false, clip = null) => new THREE2.MeshStandardMaterial({
+    map: tex(cv),
+    color: WALL_TINT,
+    roughness: 0.95,
+    envMapIntensity: 0.4,
+    transparent,
+    depthWrite: !transparent,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+    clippingPlanes: clip ? [clip] : []
+  });
+  const S50 = SPECS.m50, S80 = SPECS.m80, S30 = SPECS.m30;
+  const fElev = new THREE2.Mesh(new THREE2.PlaneGeometry(A, H), drawing(wallSheet(A, "Front elevation", "01", (c) => elevation(c, S50, S50.ox, "gable", H))));
+  fElev.position.set(A / 2, H / 2, 6e-3);
+  const fSect = new THREE2.Mesh(new THREE2.PlaneGeometry(B, H), drawing(wallSheet(B, "Long section", "02", (c) => elevation(c, S50, S50.oz, "side", H))));
+  fSect.position.set(A - 6e-3, H / 2, B / 2);
+  fSect.rotation.y = -Math.PI / 2;
+  const cut80 = new THREE2.Plane(new THREE2.Vector3(0, -1, 0), 0), cut30 = new THREE2.Plane(new THREE2.Vector3(0, -1, 0), 0);
+  const bSect = new THREE2.Mesh(new THREE2.PlaneGeometry(B, H), drawing(wallSheet(B, "Front elevation \xB7 Ferrow 80", "01", (c) => elevation(c, S80, B - A + S80.ox, "gable", H), true), true, cut80));
+  bSect.position.set(A + 0.056, H / 2, B / 2);
+  bSect.rotation.y = Math.PI / 2;
+  const bElev = new THREE2.Mesh(new THREE2.PlaneGeometry(A, H), drawing(wallSheet(A, "Side elevation \xB7 Ferrow 30", "02", (c) => elevation(c, S30, S30.oz, "side", H), true), true, cut30));
+  bElev.position.set(A / 2, H / 2, -0.056);
+  bElev.rotation.y = Math.PI;
+  for (const m of [fElev, fSect, bSect, bElev]) {
+    m.receiveShadow = true;
+    m.renderOrder = 2;
+    root.add(m);
+  }
+  bSect.visible = bElev.visible = false;
+  const pine = mergeGeometries([
+    colour(new THREE2.CylinderGeometry(0.011, 0.015, 0.24, 10).translate(0, 0.12, 0), "#4a3a2c"),
+    colour(new THREE2.ConeGeometry(0.105, 0.42, 24, 1, true).translate(0, 0.33, 0), "#2a4230"),
+    colour(new THREE2.ConeGeometry(0.088, 0.38, 24, 1, true).translate(0, 0.52, 0), "#2f4934"),
+    colour(new THREE2.ConeGeometry(0.07, 0.34, 24, 1, true).translate(0, 0.7, 0), "#34503a"),
+    colour(new THREE2.ConeGeometry(0.048, 0.28, 24, 1, true).translate(0, 0.86, 0), "#3a5740")
+  ]);
+  const birch = mergeGeometries([
+    colour(new THREE2.CylinderGeometry(9e-3, 0.013, 0.8, 10).translate(0, 0.4, 0), "#e4dfd3"),
+    colour(new THREE2.CapsuleGeometry(0.075, 0.3, 8, 18).translate(0, 0.7, 0), "#9aab76"),
+    colour(new THREE2.IcosahedronGeometry(0.062, 3).translate(0.045, 0.62, 0.02), "#93a470")
+  ]);
+  const treeMat = new THREE2.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE2.DoubleSide });
+  const list = [];
+  for (const grp of ["m50", "m80", "forest", "m30"]) TREES[grp].forEach(([x, z, h, kind], rank) => {
+    const p = new THREE2.Vector3(x, 0, z).sub(CORNER).applyAxisAngle(up, TURN[grp]).add(CORNER);
+    list.push({ p, h, kind, grp, rank, n: TREES[grp].length });
+  });
+  const inst = {};
+  for (const kind of ["pine", "birch"]) {
+    const these = list.filter((t) => t.kind === kind);
+    const im = new THREE2.InstancedMesh(kind === "pine" ? pine : birch, treeMat, these.length);
+    im.castShadow = im.receiveShadow = true;
+    im.frustumCulled = false;
+    im.userData.trees = these;
+    root.add(im);
+    inst[kind] = im;
+  }
+  const _m = new THREE2.Matrix4(), _s = new THREE2.Vector3(), _q2 = new THREE2.Quaternion();
+  const growTrees = (grow) => {
+    for (const im of Object.values(inst)) {
+      im.userData.trees.forEach((t, i) => {
+        const g = Math.max(1e-4, grow(t));
+        _s.setScalar(t.h * g);
+        _m.compose(t.p, _q2, _s);
+        im.setMatrixAt(i, _m);
+      });
+      im.instanceMatrix.needsUpdate = true;
+    }
+  };
+  const mat = new THREE2.Mesh(new THREE2.PlaneGeometry(240, 240), new THREE2.MeshStandardMaterial({ map: matTexture(), roughness: 0.92, envMapIntensity: 0.25 }));
+  mat.rotation.x = -Math.PI / 2;
+  mat.position.set(A, -0.01, 0);
+  mat.receiveShadow = true;
+  root.add(mat);
+  return { root, cabins, sheets, walls: { elev, sect }, backs: { m80: { mesh: bSect, cut: cut80 }, m30: { mesh: bElev, cut: cut30 } }, growTrees, trees: inst };
+}
+function colour(g, hex) {
+  g = g.index ? g.toNonIndexed() : g;
+  g.deleteAttribute("uv");
+  const c = new THREE2.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute("color", new THREE2.BufferAttribute(a, 3));
+  return g;
+}
+function matTexture() {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 320;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#22251f";
+  c.fillRect(0, 0, 320, 320);
+  for (let i = 0; i <= 5; i++) {
+    const x = i * 64 + 0.5;
+    c.strokeStyle = i % 5 === 0 ? "rgba(236,232,221,.14)" : "rgba(236,232,221,.06)";
+    c.lineWidth = i % 5 === 0 ? 1.6 : 1;
+    c.beginPath();
+    c.moveTo(x, 0);
+    c.lineTo(x, 320);
+    c.moveTo(0, x);
+    c.lineTo(320, x);
+    c.stroke();
+  }
+  const t = tex(cv);
+  t.wrapS = t.wrapT = THREE2.RepeatWrapping;
+  t.repeat.set(48, 48);
+  return t;
+}
+
+// agent-skills/3d/quarter-turn-maquette/demo/src/turn.js
+var clamp2 = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+var lerp2 = (a, b, t) => a + (b - a) * t;
+var ss = (a, b, v) => {
+  const t = clamp2((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+var ss5 = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+var TURN_KEYS = [[0, 0], [0.2, 90], [0.3, 90], [0.43, 180], [0.57, 270], [0.67, 270], [0.88, 360], [1, 360]];
+function turnAt(f) {
+  f = clamp2(f);
+  let i = 0;
+  while (i < TURN_KEYS.length - 2 && f >= TURN_KEYS[i + 1][0]) i++;
+  const a = TURN_KEYS[i], b = TURN_KEYS[i + 1];
+  return a[1] + (b[1] - a[1]) * ss5(clamp2((f - a[0]) / (b[0] - a[0])));
+}
+var REVEAL = {
+  m80: { plan: [0.02, 0.08], scan: [0.08, 0.2], trees: [0.12, 0.27] },
+  forest: { trees: [0.27, 0.43] },
+  m30: { plan: [0.38, 0.45], scan: [0.46, 0.6], trees: [0.52, 0.66] }
+};
+var scanK = (key, f) => REVEAL[key] ? ss(...REVEAL[key].scan, f) : 1;
+var scanY = (k, top) => k >= 0.999 ? 9e3 : k <= 1e-3 ? -1 : lerp2(-0.05, top, k);
+var scanAlpha = (k) => ss(0, 0.05, k) * (1 - ss(0.93, 1, k));
+var planK = (key, f) => REVEAL[key] ? ss(...REVEAL[key].plan, f) : 1;
+var backOut = (t) => {
+  const c = 1.4;
+  t = clamp2(t);
+  return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+};
+function treeGrow(key, rank, n, f) {
+  if (!REVEAL[key]) return 1;
+  if (f >= 1) return 1;
+  const [a, b] = REVEAL[key].trees, u = (f - a) / (b - a) - rank / n * 0.55;
+  return backOut(u / 0.45);
+}
+var dolly = (phi, phone2 = false) => 1 + (phone2 ? 0.4 : 0.17) * Math.max(0, Math.sin(phi)) ** 2 - 0.1 * Math.max(0, -Math.sin(phi)) ** 2;
+var CAPTIONS = [
+  { at: 90, key: "m80", k: "Ferrow 80", t: "For a group of eight.", n: "A long, low gable in natural larch. Two bedrooms, a loft for four and a table for eight.", c: ["82 m\xB2", "8"] },
+  { at: 270, key: "m30", k: "Ferrow 30", t: "For one or two.", n: "An A-frame in silvered larch. One room under the roof, the bed facing the glass.", c: ["31 m\xB2", "2"] },
+  { at: 360, key: "m50", k: "Ferrow 50", t: "For a family of four.", n: "The vaulted room, a bedroom, a loft for two, the sauna on the side deck.", c: ["50 m\xB2", "4"] }
+];
+function captionAt(deg) {
+  let best = -1, o = 0;
+  CAPTIONS.forEach((c, i) => {
+    const oo = (1 - ss(22, 38, Math.abs(deg - c.at))) * ss(16, 30, deg);
+    if (oo > o) {
+      o = oo;
+      best = i;
+    }
+  });
+  return { i: best, o };
+}
+var RESTS = [
+  { deg: 0, f: [0, 0], mid: 0 },
+  { deg: 90, f: [0.2, 0.3], mid: 0.25 },
+  { deg: 270, f: [0.57, 0.67], mid: 0.62 },
+  { deg: 360, f: [0.88, 1], mid: 0.94 }
+];
+var nearestRest = (f) => RESTS.reduce((a, r) => Math.abs(r.mid - f) < Math.abs(a.mid - f) ? r : a, RESTS[0]);
+
+// agent-skills/3d/quarter-turn-maquette/demo/src/main.js
+var params = new URLSearchParams(location.search);
+var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+var $ = (s) => document.querySelector(s);
+var note = $("#note");
+var say = (t) => {
+  note.textContent = t;
+};
+var isPhone = () => innerWidth < 760 && innerHeight > innerWidth;
+var Y = new THREE3.Vector3(0, 1, 0);
+var canvas = $("#gl");
+var renderer = new THREE3.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE3.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE3.PCFShadowMap;
+renderer.localClippingEnabled = true;
+var scene = new THREE3.Scene();
+scene.background = new THREE3.Color(PAL.desk);
+var FOG = new THREE3.Fog(PAL.desk, 80, 210);
+scene.fog = FOG;
+var camera = new THREE3.PerspectiveCamera(26, innerWidth / innerHeight, 1, 900);
+var director = new THREE3.PerspectiveCamera(30, innerWidth / innerHeight, 1, 1200);
+var SUN_DIR = new THREE3.Vector3(-0.84, 0.3, 0.45).normalize();
+{
+  const sky = new THREE3.Scene();
+  sky.add(new THREE3.Mesh(new THREE3.SphereGeometry(50, 32, 16), new THREE3.ShaderMaterial({
+    side: THREE3.BackSide,
+    uniforms: { sun: { value: SUN_DIR.clone() } },
+    vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec3 d; uniform vec3 sun; void main(){ vec3 n = normalize(d); float h = n.y;
+      vec3 zen = vec3(0.56, 0.63, 0.76), hor = vec3(1.0, 0.94, 0.86) * 1.15, gnd = vec3(0.46, 0.44, 0.41);
+      vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.5)) : mix(hor * 0.45, gnd, pow(-h, 0.35));
+      float s = max(dot(n, sun), 0.0); c += vec3(1.0, 0.84, 0.64) * (pow(s, 18.0) * 1.2 + pow(s, 300.0) * 14.0);
+      gl_FragColor = vec4(c, 1.0); }`
+  })));
+  const pm = new THREE3.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(sky, 0.03).texture;
+  pm.dispose();
+}
+var sun = new THREE3.DirectionalLight(16765600, 5);
+sun.castShadow = true;
+{
+  const c = sun.shadow.camera;
+  c.left = c.bottom = -16;
+  c.right = c.top = 16;
+  c.near = 30;
+  c.far = 130;
+  c.updateProjectionMatrix();
+  sun.shadow.mapSize.setScalar(2048);
+  sun.shadow.bias = -4e-4;
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.radius = 3;
+}
+var hemi = new THREE3.HemisphereLight(14674165, 13616824, 0.16);
+scene.add(sun, sun.target, hemi);
+await Promise.race([
+  Promise.all(['500 1em "Barlow Condensed"', '600 1em "Barlow Condensed"', "300 1em Barlow"].map((f) => document.fonts.load(f))),
+  new Promise((r) => setTimeout(r, 2500))
+]).catch(() => {
+});
+var t0 = performance.now();
+var M = buildMaquette();
+scene.add(M.root);
+var buildMs = performance.now() - t0;
+var KEYS = {
+  desk: { tgt: [6.6, 2.5, 10.4], dir: [0.52, -0.25, -0.82], fov: 26, fit: [21, 16.2], shift: [0, 0.05] },
+  // Ferrow: fit 18.5 x 14.2, shift 0.05, -0.03 (no panel there)
+  phone: { tgt: [6.6, 2.7, 10.4], dir: [0.5, -0.3, -0.81], fov: 26, fit: [11.5, 16], shift: [0, 0.06] }
+};
+var BASE = null;
+var phone = false;
+function frameBase() {
+  phone = isPhone();
+  const k = phone ? KEYS.phone : KEYS.desk, asp = innerWidth / innerHeight;
+  const d = new THREE3.Vector3(...k.dir).normalize(), t = Math.tan(k.fov * Math.PI / 360);
+  const dist = Math.max(k.fit[1] / 2 / t, k.fit[0] / 2 / (t * asp));
+  const z = d.clone().negate(), x = new THREE3.Vector3().crossVectors(Y, z).normalize(), y = new THREE3.Vector3().crossVectors(z, x);
+  const fh = 2 * dist * t, fw = fh * asp;
+  const look = new THREE3.Vector3(...k.tgt).addScaledVector(x, -k.shift[0] * fw).addScaledVector(y, -k.shift[1] * fh);
+  BASE = { look, dir: d, dist, fov: k.fov, quat: new THREE3.Quaternion().setFromRotationMatrix(new THREE3.Matrix4().makeBasis(x, y, z)) };
+}
+var _q = new THREE3.Quaternion();
+var _p = new THREE3.Vector3();
+function placeCamera(phi) {
+  const k = dolly(phi, phone);
+  camera.fov = BASE.fov;
+  camera.aspect = innerWidth / innerHeight;
+  camera.position.copy(BASE.look).addScaledVector(BASE.dir, -BASE.dist * k).sub(CORNER).applyAxisAngle(Y, phi).add(CORNER);
+  camera.quaternion.copy(BASE.quat).premultiply(_q.setFromAxisAngle(Y, phi));
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+var sunDir = new THREE3.Vector3();
+var turnedSC = new THREE3.Vector3();
+function placeSun(phi) {
+  const sp = st.mode === "sunfixed" ? 0 : phi;
+  sunDir.copy(SUN_DIR).applyAxisAngle(Y, sp);
+  turnedSC.copy(SC).sub(CORNER).applyAxisAngle(Y, phi).add(CORNER);
+  sun.position.copy(turnedSC).addScaledVector(sunDir, 70);
+  sun.target.position.copy(turnedSC);
+  sun.target.updateMatrixWorld();
+  scene.environmentRotation.y = sp;
+}
+var st = { f: 0, deg: 0, sD: 0, auto: false, autoS: 0, k: 1, xray: false, mode: "turn", clock: 0, pin: null, pinY: 0 };
+function revealAt(f) {
+  const first = st.mode === "first";
+  for (const key of ["m80", "m30"]) {
+    const c = M.cabins[key], k = first ? 1 : scanK(key, f);
+    c.k = k;
+    c.scan.value = scanY(k, c.top);
+    const on = k > 1e-3 && k < 0.999;
+    c.plane.visible = on;
+    if (on) {
+      c.plane.position.y = c.scan.value;
+      c.plane.material.uniforms.uA.value = scanAlpha(k);
+    }
+    const sh = M.sheets[key], w = first ? 1 : planK(key, f);
+    sh.ink.visible = w > 1e-3;
+    sh.wipe.constant = 0.6 + w * (B + 0.4) + sh.offset;
+    const bk = M.backs[key];
+    bk.mesh.visible = k > 1e-3;
+    bk.cut.constant = k * (H + 0.1);
+  }
+  M.growTrees((t) => t.grp === "m50" || first ? 1 : treeGrow(t.grp, t.rank, t.n, f));
+}
+function apply(f) {
+  st.f = f;
+  st.deg = turnAt(f);
+  const phi = st.deg * Math.PI / 180;
+  placeCamera(phi);
+  placeSun(phi);
+  revealAt(f);
+}
+var X = new THREE3.Group();
+X.visible = false;
+scene.add(X);
+var lineMat = (color, opacity = 1, dashed = false) => dashed ? new THREE3.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 0.9, gapSize: 0.6, fog: false, depthTest: false }) : new THREE3.LineBasicMaterial({ color, transparent: true, opacity, fog: false, depthTest: false });
+var poly = (pts, mat, closed = false) => {
+  const g = new THREE3.BufferGeometry().setFromPoints(closed ? [...pts, pts[0]] : pts);
+  const l = new THREE3.Line(g, mat);
+  l.computeLineDistances();
+  l.renderOrder = 20;
+  X.add(l);
+  return l;
+};
+var circle = (r, y, n = 128) => Array.from({ length: n }, (_, i) => new THREE3.Vector3(CORNER.x + r * Math.sin(i / n * Math.PI * 2), y, CORNER.z + r * Math.cos(i / n * Math.PI * 2)));
+poly([CORNER.clone(), CORNER.clone().setY(16)], lineMat(PAL.red));
+var boxes = {};
+for (const key of ORDER) {
+  const [x0, z0, x1, z1] = M.cabins[key].box, top = M.cabins[key].top;
+  poly([new THREE3.Vector3(x0, 0.06, z0), new THREE3.Vector3(x1, 0.06, z0), new THREE3.Vector3(x1, 0.06, z1), new THREE3.Vector3(x0, 0.06, z1)], lineMat(PAL.red, 0.95, true), true);
+  boxes[key] = new THREE3.Box3Helper(new THREE3.Box3(new THREE3.Vector3(x0, 0, z0), new THREE3.Vector3(x1, top, z1)), new THREE3.Color(PAL.red));
+  boxes[key].material = lineMat(PAL.red, 0.3);
+  boxes[key].renderOrder = 19;
+  X.add(boxes[key]);
+}
+var camOrbit = poly(circle(1, 0), lineMat(PAL.paper, 0.6, true), true);
+var sunOrbit = poly(circle(1, 0), lineMat("#f0b46a", 0.7, true), true);
+var sight = poly([new THREE3.Vector3(), new THREE3.Vector3()], lineMat(PAL.paper, 0.85));
+var sunRay = poly([new THREE3.Vector3(), new THREE3.Vector3()], lineMat("#f0b46a", 0.9));
+var sunBall = new THREE3.Mesh(new THREE3.SphereGeometry(1.3, 20, 12), new THREE3.MeshBasicMaterial({ color: "#ffcf8a", fog: false, depthTest: false }));
+sunBall.renderOrder = 21;
+X.add(sunBall);
+var frustum = new THREE3.LineSegments(new THREE3.BufferGeometry(), lineMat(PAL.paper, 0.95));
+frustum.matrixAutoUpdate = false;
+frustum.renderOrder = 21;
+X.add(frustum);
+function buildFrustum() {
+  const d = 5, h = Math.tan(BASE.fov * Math.PI / 360) * d, w = h * innerWidth / innerHeight, o = [0, 0, 0];
+  const c = [[-w, -h, -d], [w, -h, -d], [w, h, -d], [-w, h, -d]], s = [];
+  for (let i = 0; i < 4; i++) s.push(o, c[i], c[i], c[(i + 1) % 4]);
+  frustum.geometry.setFromPoints(s.map((p) => new THREE3.Vector3(...p)));
+}
+var SUN_R = 30;
+var CAM_S = 0.45;
+function frameDirector() {
+  const r = SUN_R * Math.cos(Math.asin(SUN_DIR.y)) + 5;
+  director.aspect = innerWidth / innerHeight;
+  const half = Math.min(15, Math.atan(Math.tan(15 * Math.PI / 180) * director.aspect) * 180 / Math.PI) * Math.PI / 180;
+  const dist = r / Math.sin(half);
+  director.position.copy(CORNER).addScaledVector(new THREE3.Vector3(-0.22, 0.93, 0.28).normalize(), dist);
+  director.up.set(0, 1, 0);
+  director.lookAt(CORNER);
+  const d = phone || innerWidth < 1e3 ? 0 : 190;
+  if (d) director.setViewOffset(innerWidth, innerHeight, d, 0, innerWidth, innerHeight);
+  else director.clearViewOffset();
+  director.updateProjectionMatrix();
+  director.updateMatrixWorld();
+}
+var tagsHost = $("#tags");
+var tag = (cls, html) => {
+  const el = document.createElement("div");
+  el.className = `tag ${cls}`;
+  el.innerHTML = html;
+  tagsHost.append(el);
+  return el;
+};
+var QTAGS = [
+  { el: tag("", "<b>50</b>0\xB0"), at: M.cabins.m50.centre },
+  { el: tag("", "<b>80</b>turned +90\xB0"), at: M.cabins.m80.centre },
+  { el: tag("", "<b>Trees</b>180\xB0"), at: new THREE3.Vector3(A, 0, 0).add(new THREE3.Vector3(6.6, 0, -8.6)) },
+  { el: tag("", "<b>30</b>turned \u221290\xB0"), at: M.cabins.m30.centre }
+];
+var camTag = tag("cam", "<b>Camera</b>");
+var sunTag = tag("sun", "<b>Sun</b>");
+var _v = new THREE3.Vector3();
+function putTag(el, at2, text) {
+  _v.copy(at2).project(director);
+  if (_v.z > 1) {
+    el.style.visibility = "hidden";
+    return;
+  }
+  el.style.visibility = "visible";
+  el.style.transform = `translate3d(${((_v.x * 0.5 + 0.5) * innerWidth + 10).toFixed(1)}px, ${((-_v.y * 0.5 + 0.5) * innerHeight - 10).toFixed(1)}px, 0)`;
+  if (text !== void 0 && el.lastChild.nodeValue !== text) el.lastChild.nodeValue = text;
+}
+var ONE = new THREE3.Vector3(1, 1, 1);
+function xrayUpdate() {
+  const look = new THREE3.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(BASE.dist * dolly(st.deg * Math.PI / 180, phone)).add(camera.position);
+  const mk = look.clone().lerp(camera.position, CAM_S), r = Math.hypot(mk.x - CORNER.x, mk.z - CORNER.z), rs = SUN_R * Math.cos(Math.asin(SUN_DIR.y));
+  camOrbit.geometry.setFromPoints([...circle(r, mk.y), circle(r, mk.y)[0]]);
+  camOrbit.computeLineDistances();
+  sunOrbit.geometry.setFromPoints([...circle(rs, SUN_R * SUN_DIR.y + 1), circle(rs, SUN_R * SUN_DIR.y + 1)[0]]);
+  sunOrbit.computeLineDistances();
+  frustum.matrix.compose(mk, camera.quaternion, ONE);
+  frustum.matrixWorldNeedsUpdate = true;
+  sight.geometry.setFromPoints([mk, look]);
+  const sp = CORNER.clone().addScaledVector(new THREE3.Vector3(sunDir.x, 0, sunDir.z).normalize(), SUN_R * Math.cos(Math.asin(SUN_DIR.y))).setY(SUN_R * SUN_DIR.y + 1);
+  sunBall.position.copy(sp);
+  sunRay.geometry.setFromPoints([sp, turnedSC.clone()]);
+  QTAGS.forEach((q) => putTag(q.el, q.at));
+  const sunDeg = Math.round(st.mode === "sunfixed" ? 0 : st.deg);
+  putTag(camTag, mk, `${Math.round(st.deg)}\xB0`);
+  putTag(sunTag, sp, `${sunDeg}\xB0`);
+}
+function hideTags() {
+  for (const el of tagsHost.children) el.style.visibility = "hidden";
+}
+var cap = $("#cap");
+var capK = $("#cap .k");
+var capT = $("#cap h2");
+var capN = $("#cap .n");
+var chip = $("#chip");
+var scrub = $("#scrub");
+var where = $("#where");
+var lastCap = -2;
+var lastWhere = "";
+var FACING = [[0, "50"], [90, "80"], [180, "Trees"], [270, "30"], [360, "50"]];
+function render() {
+  X.visible = st.xray;
+  if (st.xray) {
+    scene.fog = null;
+    xrayUpdate();
+    renderer.render(scene, director);
+  } else {
+    scene.fog = FOG;
+    hideTags();
+    renderer.render(scene, camera);
+  }
+  const c = captionAt(st.deg);
+  if (c.i !== lastCap && c.i >= 0) {
+    const d = CAPTIONS[c.i];
+    capK.textContent = d.k;
+    capT.textContent = d.t;
+    capN.textContent = d.n;
+    chip.innerHTML = `<span><b>${d.k}</b>${d.c[0]}</span><span><b>Sleeps</b>${d.c[1]}</span>`;
+    lastCap = c.i;
+  }
+  cap.style.opacity = c.o.toFixed(3);
+  cap.style.translate = `0 ${((1 - c.o) * 14).toFixed(1)}px`;
+  if (document.activeElement !== scrub) scrub.value = String(Math.round(st.sD / TRACK * 1e3));
+  const near = FACING.reduce((a, b) => Math.abs(b[0] - st.deg) < Math.abs(a[0] - st.deg) ? b : a);
+  const w = Math.abs(near[0] - st.deg) < 0.5 ? `${near[1]} \xB7 ${Math.round(st.deg % 360 === 0 && st.deg > 0 ? 360 : st.deg)}\xB0` : `Turning \xB7 ${Math.round(st.deg)}\xB0`;
+  if (w !== lastWhere) {
+    where.textContent = w;
+    lastWhere = w;
+  }
+}
+var LEAD = 12;
+var TURN_VH = 200;
+var TAIL = 10;
+var TRACK = LEAD + TURN_VH + TAIL;
+var fOf = (s) => clamp2((s - LEAD) / TURN_VH);
+var sOf = (f) => LEAD + f * TURN_VH;
+var lenis = reduced ? null : new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9, autoRaf: false });
+var vh = () => innerHeight / 100;
+var scrollVh = () => scrollY / vh();
+function scrollToVh(v) {
+  const px = Math.max(0, v) * vh();
+  if (lenis) lenis.scrollTo(px, { immediate: true, force: true });
+  else scrollTo(0, px);
+}
+function sizeTrack() {
+  $("#track").style.height = `${Math.round((TRACK + 100) * vh())}px`;
+}
+var AUTO_VH = 18;
+var AUTO_DELAY = 0.5;
+function takeOver() {
+  st.pin = null;
+  if (st.auto) {
+    st.auto = false;
+    say(NOTES.takeover);
+  }
+}
+addEventListener("wheel", takeOver, { passive: true, capture: true });
+addEventListener("touchstart", (e) => {
+  if (!e.target.closest(".panel")) takeOver();
+}, { passive: true, capture: true });
+addEventListener("keydown", (e) => {
+  if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "Home", "End"].includes(e.key) && !e.target.closest("input, button")) takeOver();
+});
+var NOTES = {
+  start: "Playing the turn. Scroll, or drag the Turn slider, to take over.",
+  still: "Reduced motion: no turning. The scroll cuts from one cabin to the next, each already built and in the same light.",
+  takeover: "Your scroll now. The turn takes 200 vh: out to the 80, past the trees, to the 30, back to the 50. Each cabin rests about 20 vh.",
+  replay: "From the 50 again. The 80 is built as the camera comes round to it, the 30 as it leaves the trees.",
+  slow: (on) => on ? "A quarter speed: the autoplay and the weight on the scroll." : "Full speed.",
+  xray: (on) => on ? "X-ray, from above. The camera (white) and the sun (amber), drawn closer than they stand, ride round the corner on one angle. Each cabin waits in its dashed box a quarter turn from the 50, and its scan rises as the camera arrives." : "Back in the camera.",
+  turn: "Quarter turn: the camera and the sun turn by the same angle, so each cabin is seen the way the 50 is, in the same light.",
+  sunfixed: "Sun fixed: only the camera turns. The low sun stays where it was for the 50, so the 80 comes round in the section wall's shadow and the 30 turns its shaded side to the camera.",
+  first: (n) => `The first try (Ferrow v5, 23 November): the 30 and the 80 built with the 50, out of sight behind the walls. Not quite out of sight: ${n} px of them show past the wall ends at the first view.`
+};
+function setSlow(on) {
+  st.k = on ? 0.25 : 1;
+  $("#slow").setAttribute("aria-pressed", String(on));
+}
+function setXray(on) {
+  st.xray = on;
+  document.documentElement.classList.toggle("xray", on);
+  $("#xray").setAttribute("aria-pressed", String(on));
+  if (on) frameDirector();
+}
+function setMode(m) {
+  st.mode = m;
+  document.querySelector(`input[name="mode"][value="${m}"]`).checked = true;
+  apply(st.f);
+}
+function replay() {
+  st.pin = null;
+  st.sD = 0;
+  st.autoS = 0;
+  scrollToVh(0);
+  st.auto = !reduced;
+  apply(0);
+}
+$("#replay").addEventListener("click", () => {
+  replay();
+  say(reduced ? NOTES.still : NOTES.replay);
+  if (reduced) showReduced(0.25);
+});
+$("#slow").addEventListener("click", () => {
+  setSlow(st.k === 1);
+  say(NOTES.slow(st.k < 1));
+});
+$("#xray").addEventListener("click", () => {
+  setXray(!st.xray);
+  say(NOTES.xray(st.xray));
+  if (reduced) render();
+});
+document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => {
+  setMode(r.value);
+  say(r.value === "first" ? NOTES.first(peek()) : NOTES[r.value]);
+  if (reduced) render();
+}));
+scrub.addEventListener("input", () => {
+  takeOver();
+  const s = +scrub.value / 1e3 * TRACK;
+  scrollToVh(s);
+  if (reduced) showReduced(fOf(s));
+});
+addEventListener("scroll", () => {
+  if (reduced) showReduced(fOf(scrollVh()));
+}, { passive: true });
+function showReduced(f) {
+  const r = nearestRest(f);
+  st.sD = sOf(r.mid);
+  apply(r.mid);
+  render();
+}
+var maskRT = new THREE3.WebGLRenderTarget(1, 1);
+var FREE = { value: 9e3 };
+var maskMats = /* @__PURE__ */ new Map();
+function maskMat(scan, target) {
+  let byScan = maskMats.get(scan);
+  if (!byScan) maskMats.set(scan, byScan = {});
+  return byScan[target] ||= maskMaterial(scan, target, 0);
+}
+function mask(pick, { hide = true, scale = 0.5, cam = camera } = {}) {
+  const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
+  maskRT.setSize(w, h);
+  const swaps = [];
+  scene.traverse((o) => {
+    if (!(o.isMesh || o.isLine || o.isLineSegments) || !o.visible) return;
+    if (o.isLine || o.isLineSegments || o.material.transparent || o === sunBall) {
+      swaps.push([o, o.material, true]);
+      o.visible = false;
+      return;
+    }
+    const cab = o.userData.cabin, scan = cab && hide ? M.cabins[cab].scan : FREE;
+    swaps.push([o, o.material, false]);
+    o.material = maskMat(scan, pick(o));
+  });
+  const bg = scene.background, fog = scene.fog, auto = renderer.shadowMap.autoUpdate;
+  scene.background = new THREE3.Color(0);
+  scene.fog = null;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(maskRT);
+  renderer.render(scene, cam);
+  renderer.setRenderTarget(null);
+  scene.background = bg;
+  scene.fog = fog;
+  renderer.shadowMap.autoUpdate = auto;
+  for (const [o, m, hid] of swaps) {
+    o.material = m;
+    if (hid) o.visible = true;
+  }
+  const buf = new Uint8Array(w * h * 4);
+  renderer.readRenderTargetPixels(maskRT, 0, 0, w, h, buf);
+  let px = 0, x0 = w, y0 = h, x1 = -1, y1 = -1, top = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (buf[i] > 127) {
+      px++;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      const yy = h - 1 - y;
+      if (yy < y0) y0 = yy;
+      if (yy > y1) y1 = yy;
+      if (buf[i + 1] > top) top = buf[i + 1];
+    }
+  }
+  return { px, frac: px / (w * h), box: px ? [x0 / scale, y0 / scale, (x1 + 1) / scale, (y1 + 1) / scale] : null, top: px ? top / 255 * 12 : null, w, h, buf };
+}
+function lum(pick) {
+  const dpr = renderer.getPixelRatio(), m = mask(pick, { scale: dpr });
+  renderer.render(scene, camera);
+  const gl = renderer.getContext(), W = gl.drawingBufferWidth, Hh = gl.drawingBufferHeight, px = new Uint8Array(W * Hh * 4);
+  gl.readPixels(0, 0, W, Hh, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const vals = [];
+  for (let y = 0; y < Math.min(Hh, m.h); y++) for (let x = 0; x < Math.min(W, m.w); x++) {
+    const i = (y * m.w + x) * 4, j = (y * W + x) * 4;
+    if (m.buf[i] > 127) vals.push(0.2126 * px[j] + 0.7152 * px[j + 1] + 0.0722 * px[j + 2]);
+  }
+  vals.sort((a, b) => a - b);
+  return { n: vals.length, median: vals.length ? vals[vals.length >> 1] : null };
+}
+var isCabin = (key, kind) => (o) => o.userData.cabin === key && (!kind || o.userData.kind === kind);
+function peek() {
+  const keep = st.f;
+  apply(0);
+  const n = mask(isCabin("m80"), { hide: false, scale: 1 }).px + mask(isCabin("m30"), { hide: false, scale: 1 }).px;
+  apply(keep);
+  render();
+  return n;
+}
+var resizing = 0;
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  frameBase();
+  buildFrustum();
+  sizeTrack();
+  lenis?.resize();
+  document.documentElement.style.setProperty("--panel-h", `${Math.round($(".panel").getBoundingClientRect().height + 12)}px`);
+  apply(st.f);
+  if (st.xray) frameDirector();
+}
+addEventListener("resize", () => {
+  clearTimeout(resizing);
+  resizing = setTimeout(() => {
+    const keep = st.sD;
+    resize();
+    scrollToVh(keep);
+    render();
+  }, 150);
+});
+resize();
+if (params.get("slow")) setSlow(true);
+var m0 = params.get("mode");
+if (m0 && ["turn", "sunfixed", "first"].includes(m0)) setMode(m0);
+var at = params.get("at");
+if (reduced) {
+  scrollToVh(sOf(0.25));
+  showReduced(0.25);
+  say(NOTES.still);
+} else if (at !== null) {
+  st.sD = sOf(clamp2(+at));
+  scrollToVh(st.sD);
+  apply(fOf(st.sD));
+  say(NOTES.takeover);
+} else {
+  st.auto = true;
+  st.autoS = 0;
+  say(NOTES.start);
+  apply(0);
+}
+if (params.get("xray")) setXray(true);
+render();
+document.documentElement.classList.add("is-built");
+var last = performance.now();
+var started = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.25, Math.max(0, (now - last) / 1e3));
+  last = now;
+  st.clock += dt;
+  lenis?.raf(now);
+  if (st.auto) {
+    started += dt;
+    if (started > AUTO_DELAY) {
+      st.autoS = Math.min(TRACK, st.autoS + AUTO_VH * dt * st.k);
+      scrollToVh(st.autoS);
+      if (st.autoS >= TRACK) st.auto = false;
+    }
+  } else started = 0;
+  if (st.pin !== null) {
+    if (Math.abs(scrollY - st.pinY) < 1.5) {
+      apply(st.pin);
+      render();
+      return;
+    }
+    st.pin = null;
+  }
+  const target = scrollVh();
+  st.sD += (target - st.sD) * (1 - Math.exp(-7 * dt * st.k));
+  if (Math.abs(target - st.sD) < 1e-3) st.sD = target;
+  apply(fOf(st.sD));
+  render();
+}
+if (!reduced) requestAnimationFrame(frame);
+var az = (x, z) => Math.atan2(x, z) * 180 / Math.PI;
+window.__demo = {
+  ready: performance.now(),
+  buildMs,
+  reduced,
+  phone,
+  corner: CORNER.toArray(),
+  products: [{ name: "cabin-50", turn: 0 }, { name: "cabin-80", turn: 90 }, { name: "cabin-30", turn: -90 }],
+  scene,
+  camera,
+  renderer,
+  /** Put the turn at progress f (0 to 1) at once, no weight, no autoplay, and draw it. It holds there exactly until the
+   *  page is scrolled (or Replay), so measurements made over several calls see the same frame. */
+  setTurn(f) {
+    st.auto = false;
+    st.sD = sOf(clamp2(f));
+    scrollToVh(st.sD);
+    st.pin = clamp2(f);
+    st.pinY = scrollY;
+    apply(st.pin);
+    render();
+    return this.state();
+  },
+  state() {
+    return {
+      f: st.f,
+      clock: st.clock,
+      turnDeg: st.deg,
+      sunDeg: st.mode === "sunfixed" ? 0 : st.deg,
+      s: st.sD,
+      auto: st.auto,
+      k: st.k,
+      xray: st.xray,
+      mode: st.mode,
+      camera: camera.position.toArray(),
+      sun: sunDir.toArray(),
+      scan: Object.fromEntries(ORDER.map((key) => [`cabin-${key.slice(1)}`, M.cabins[key].scan.value])),
+      planes: Object.fromEntries(["m80", "m30"].map((key) => [key, { on: M.cabins[key].plane.visible, y: M.cabins[key].plane.position.y, a: M.cabins[key].plane.material.uniforms.uA.value }]))
+    };
+  },
+  /** Pixels of a cabin (or one part of it: 'wood' is its deck) that reach the screen now, its screen box and the
+   *  highest world height among them. hide: false ignores the scan (what the walls alone would hide). */
+  pixels(key, opts = {}) {
+    const m = mask(isCabin(key, opts.kind), opts);
+    delete m.buf;
+    return m;
+  },
+  /** The median brightness of a cabin part, or of a quarter's paper sheet ('sheet'), as drawn now. */
+  lum(key, kind) {
+    return lum(kind === "sheet" ? (o) => sheetOf(o) === key : isCabin(key, kind));
+  },
+  /** The camera, seen from a cabin's own frame (its pivot): where it stands and where it looks. */
+  view(key) {
+    const inv = M.cabins[key].inner.matrixWorld.clone().invert(), S = SPECS[key];
+    const c = camera.position.clone().applyMatrix4(inv), mid = new THREE3.Vector3(S.ox + S.W / 2, 0, S.oz + S.L / 2);
+    const fwd = new THREE3.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).transformDirection(inv);
+    return { dir: c.clone().sub(mid).normalize().toArray(), dist: c.distanceTo(mid), fwd: fwd.toArray() };
+  },
+  /** The sun direction in a cabin's own frame. */
+  localSun(key) {
+    const inv = M.cabins[key].inner.matrixWorld.clone().invert();
+    return sunDir.clone().transformDirection(inv).toArray();
+  },
+  /** The turn against the scroll, sampled: [scroll vh, degrees, f]. */
+  track(n = 400) {
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const s = i / n * TRACK;
+      return [s, turnAt(fOf(s)), fOf(s)];
+    });
+  },
+  /** The camera's heading (where it looks, on the ground plane) and the sun's bearing, across the turn. They turn
+   *  together when the difference stays put. (The camera's bearing from the corner drifts a little with the dolly.) */
+  together(n = 60) {
+    const keep = st.f, out = [], fwd = new THREE3.Vector3();
+    for (let i = 0; i <= n; i++) {
+      apply(i / n);
+      fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      out.push([st.deg, az(fwd.x, fwd.z), az(sunDir.x, sunDir.z)]);
+    }
+    apply(keep);
+    return out;
+  },
+  keys: TURN_KEYS,
+  track_vh: { LEAD, TURN_VH, TAIL, TRACK },
+  hold() {
+    st.auto = false;
+  },
+  setMode,
+  setXray,
+  setSlow,
+  replay,
+  peek,
+  xrayInfo: () => ({ visible: X.visible, tags: [...tagsHost.children].filter((e) => e.style.visibility === "visible").length, sunBall: sunBall.position.toArray(), director: director.position.toArray() })
+};
+function sheetOf(o) {
+  for (const [k, s] of Object.entries(M.sheets)) if (s.mesh === o) return k;
+  return null;
+}
+</script>
+</body>
+</html>

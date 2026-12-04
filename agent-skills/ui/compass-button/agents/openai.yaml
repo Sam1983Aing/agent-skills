@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compass Button"
+  short_description: "A spring-driven compass needle that settles in a button"
+  default_prompt: "Use $compass-button to put a compass in this button whose needle settles on north and points into the button on hover."

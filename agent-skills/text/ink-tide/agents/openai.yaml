@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ink Tide and Wind"
+  short_description: "A headline that idles: a band of light ink, swaying letters"
+  default_prompt: "Use $ink-tide to keep this hero headline alive once it has set: a band of light ink through the capitals and wind in the accent line."

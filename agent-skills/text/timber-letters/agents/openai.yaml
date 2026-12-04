@@ -1,0 +1,4 @@
+interface:
+  display_name: "Timber Letters"
+  short_description: "The page's own type, traced and extruded in 3D"
+  default_prompt: "Use $timber-letters to give this headline depth: trace it from the page's own webfont and stand it on its HTML text in timber or card letters."

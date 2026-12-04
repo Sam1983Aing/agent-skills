@@ -1,0 +1,4 @@
+interface:
+  display_name: "Honest Loader"
+  short_description: "Boot screen with real progress, alive through a blocked build"
+  default_prompt: "Use $honest-loader to give this page a boot screen that paints first, fills with real progress and keeps moving while the 3D is built."

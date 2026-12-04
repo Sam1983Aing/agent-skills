@@ -1,0 +1,1790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From Flat to 3D · Three.js · where three drawings agree</title>
+<meta name="description" content="A plan, an elevation and a section stand in a corner. Each pushes a red front into the room, and the cabin appears only where all three have passed, in ink first. Then a sweep turns it into charred larch, black steel and pale oak, and the trees on the plan stand up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Barlow+Condensed:wght@400;500;600&display=swap">
+<style>
+/* ---------- Staging: Ferrow's story HUD (paper, ink, one red). Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --desk: #1b1a19;
+  --dim: rgba(244, 241, 233, .62); --rule: rgba(244, 241, 233, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pad: clamp(16px, 2.6vw, 44px); --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { background: var(--desk) }
+body { color: var(--paper); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block }
+.track { height: 440vh }
+.scrim { position: fixed; left: 0; bottom: 0; width: min(62vw, 700px); height: min(48vh, 440px); pointer-events: none;
+  background: radial-gradient(100% 100% at 0% 100%, rgb(27 26 25 / .88) 0%, rgb(27 26 25 / .78) 38%, rgb(27 26 25 / .4) 62%, rgb(27 26 25 / .12) 80%, transparent 100%) }
+
+.top { position: fixed; z-index: 4; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 18px; padding: calc(var(--pad) * .6) var(--pad);
+  font-family: var(--caps); letter-spacing: .16em; text-transform: uppercase; font-size: 13px; pointer-events: none;
+  background: linear-gradient(rgb(27 26 25 / .6), rgb(27 26 25 / 0)) }
+.brand { display: flex; align-items: center; gap: 10px }
+.brand svg { width: 22px; height: 22px }
+.brand b { font-weight: 600; font-size: 18px; letter-spacing: .22em }
+.brand span { opacity: .62; font-size: 12px; margin-left: 6px }
+
+.kick { font-family: var(--caps); text-transform: uppercase; letter-spacing: .2em; font-size: 13px; color: var(--paper); display: flex; align-items: center; gap: 10px }
+.kick::before { content: ""; width: 22px; height: 1px; background: var(--red) }
+.caps { position: fixed; z-index: 3; left: var(--pad); bottom: calc(var(--pad) + 40px); width: min(430px, 40vw); display: grid; pointer-events: none }
+.cap { grid-area: 1 / 1; align-self: end; text-shadow: 0 1px 2px rgb(15 14 13 / .35), 0 2px 24px rgb(15 14 13 / .5) }
+.cap .h { font-weight: 300; font-size: clamp(27px, 2.5vw, 40px); line-height: 1.04; letter-spacing: -.015em; margin: 12px 0 10px; text-wrap: balance }
+.cap .h b { font-family: var(--caps); font-weight: 600; text-transform: uppercase; letter-spacing: .01em; font-size: 1.08em; display: block }
+.cap .n { font-size: 16px; line-height: 1.45; color: rgb(244 241 233 / .82); max-width: 26em }
+#capM { opacity: 0 }
+
+.chip { position: fixed; z-index: 3; right: var(--pad); bottom: calc(var(--pad) + 40px); font-family: var(--caps); letter-spacing: .14em; text-transform: uppercase;
+  font-size: 13px; color: var(--paper); background: rgb(23 22 21 / .72); border: 1px solid rgb(244 241 233 / .18); padding: 9px 13px 8px; display: flex; gap: 16px;
+  white-space: nowrap; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-variant-numeric: tabular-nums }
+.chip b { font-weight: 600; color: var(--red-lt); margin-right: 6px }
+.rail { position: fixed; z-index: 3; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) * .7); display: flex; list-style: none; font-family: var(--caps);
+  letter-spacing: .18em; text-transform: uppercase; font-size: 11px; color: rgb(244 241 233 / .4); border-top: 1px solid var(--rule) }
+.rail li { flex: var(--w, 1); padding-top: 7px; transition: color .3s }
+.rail li.on { color: var(--paper) }
+.rail::after { content: ""; position: absolute; left: 0; top: -1px; height: 1px; width: 100%; background: var(--red); transform-origin: left; transform: scaleX(var(--p, 0)) }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { position: fixed; z-index: 5; right: var(--pad); top: 70px; width: 344px; padding: 15px 17px 13px; color: var(--paper);
+  background: rgb(23 22 21 / .8); border: 1px solid rgb(244 241 233 / .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.panel .kicker, .panel legend, .panel label.lab, .stats { font-family: var(--caps); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; color: var(--dim) }
+.panel h2 { font-weight: 300; font-size: 25px; letter-spacing: -.01em; margin: 6px 0 6px }
+.panel .about { font-size: 13.5px; line-height: 1.45; color: rgb(244 241 233 / .78); margin: 0 0 11px }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; margin-top: 3px }
+.controls legend { float: left; margin-right: 6px; min-width: 52px }
+.btn { font: 500 12px var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--paper); background: transparent;
+  border: 1px solid rgb(244 241 233 / .32); padding: 7px 12px 6px; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease), border-color .25s }
+.btn:hover { border-color: var(--paper) }
+.btn--main { border-color: var(--red-lt) }
+.btn[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper) }
+.btn:focus-visible, .seg input:focus-visible + span, input[type=range]:focus-visible { outline: 1px solid var(--red-lt); outline-offset: 3px }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 500 12px var(--caps); letter-spacing: .1em; text-transform: uppercase; color: var(--paper); border: 1px solid rgb(244 241 233 / .22); padding: 6px 10px 5px }
+.seg input:checked + span { border-color: var(--red-lt); background: rgb(227 89 75 / .14) }
+.scrub { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 10px }
+.scrub output { font-family: var(--caps); letter-spacing: .12em; text-transform: uppercase; font-size: 11px; color: var(--paper); min-width: 9.5em; text-align: right; font-variant-numeric: tabular-nums }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer }
+input[type=range]::-webkit-slider-runnable-track { height: 1px; background: rgb(244 241 233 / .3) }
+input[type=range]::-moz-range-track { height: 1px; background: rgb(244 241 233 / .3) }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; background: var(--red-lt); border: 0; border-radius: 0 }
+input[type=range]::-moz-range-thumb { width: 11px; height: 11px; background: var(--red-lt); border: 0; border-radius: 0 }
+.note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: rgb(244 241 233 / .74); min-height: 4.5em }
+.stats { margin: 7px 0 0; letter-spacing: .06em; text-transform: none; font-family: var(--sans); font-size: 11px; line-height: 1.4; color: rgb(244 241 233 / .5) }
+
+/* X-ray labels, placed on the fronts each frame */
+#xr { position: fixed; inset: 0; pointer-events: none; z-index: 2 }
+.lb { position: absolute; left: 0; top: 0; opacity: 0; font-family: var(--caps); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; white-space: nowrap;
+  color: var(--paper); background: rgb(200 55 45 / .88); padding: 4px 7px 3px; display: flex; gap: 8px }
+.lb > * { translate: var(--ax, -50%) -50% }
+.lb { --ax: 0 } .lb b, .lb span { translate: none }
+#lbPlan { margin: -10px 0 0 -60px } #lbElev { margin: -10px 0 0 10px } #lbSec { margin: -10px 0 0 -10px; transform-origin: right } #lbSec.lb { flex-direction: row }
+#lbBox { margin: -34px 0 0 -40px } #lbSweep { margin: -10px 0 0 -60px }
+.lb b { font-weight: 600 }
+.lb.box { background: var(--ink); border: 1px solid var(--red-lt) }
+
+.loading { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--desk); transition: opacity .3s ease, visibility 0s .3s }
+.loading p { font-family: var(--caps); text-transform: uppercase; letter-spacing: .3em; font-size: 12px; color: var(--dim); padding-bottom: 12px;
+  background: linear-gradient(var(--red), var(--red)) left bottom / 40% 1px no-repeat; animation: load 1.3s ease-in-out infinite alternate }
+@keyframes load { to { background-position: right bottom } }
+.is-built .loading { opacity: 0; visibility: hidden }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+@media (max-width: 1100px) and (min-width: 760px) { .caps { width: min(380px, 44vw) } .panel { width: 310px } }
+@media (max-width: 759px) {
+  .top { padding: 12px 16px } .brand span { display: none }
+  .panel { left: 10px; right: 10px; bottom: 10px; top: auto; width: auto; padding: 11px 13px 10px }
+  .panel .about, .stats { display: none }
+  .panel h2 { font-size: 20px; margin: 3px 0 7px }
+  .note { min-height: 3em; font-size: 12px; margin-top: 7px }
+  .caps { left: 16px; right: 16px; width: auto; bottom: calc(var(--panel-h, 230px) + 22px) }
+  .cap .h { font-size: 24px; margin: 8px 0 6px } .cap .n { font-size: 14px }
+  .chip, .rail { display: none }
+  .scrim { width: 100%; height: 70vh; background: linear-gradient(0deg, rgb(27 26 25 / .9) 0%, rgb(27 26 25 / .6) 55%, transparent 100%) }
+}
+@media (prefers-reduced-motion: reduce) { .loading { transition: none } .loading p { animation: none } .btn { transition: none } }
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.180.0/build/three.module.min.js","three/addons/":"https://unpkg.com/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="A drawing sheet folded into a corner: a floor plan on the floor, a front elevation and a long section standing as two walls. Red fronts leave the three drawings and a cabin appears in the space where all three have passed, first in ink, then in charred larch, black steel and oak, with trees standing up out of their plan symbols."></canvas>
+<div class="scrim" aria-hidden="true"></div>
+<div id="xr" aria-hidden="true">
+  <div class="lb" id="lbPlan"><b>Plan front</b><span></span></div>
+  <div class="lb" id="lbElev"><b>Elevation front</b><span></span></div>
+  <div class="lb" id="lbSec"><b>Section front</b><span></span></div>
+  <div class="lb box" id="lbBox"><b>Drawn only here</b><span>all three have passed</span></div>
+  <div class="lb" id="lbSweep"><b>Sweep</b><span>ink ahead, material behind</span></div>
+</div>
+<div class="loading" aria-hidden="true"><p>Drawing the three views</p></div>
+
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="9" width="12" height="12" fill="none" stroke="#f4f1e9" stroke-width="1.4"/><rect x="9" y="1" width="12" height="12" fill="none" stroke="#c8372d" stroke-width="1.4"/></svg><b>Ferrow</b><span>Cabins for wild places</span></div>
+</header>
+
+<main>
+<div class="caps">
+  <div class="cap" id="capP">
+    <p class="kick">Projection</p>
+    <h1 class="h">Where three drawings agree, <b>there is a cabin.</b></h1>
+    <p class="n">Each view pushes its lines into the room. Nothing appears until all three have passed.</p>
+  </div>
+  <div class="cap" id="capM">
+    <p class="kick">Material</p>
+    <p class="h">Charred larch, black steel, <b>pale oak.</b></p>
+    <p class="n">The trees on the plan stand up as the sweep reaches them.</p>
+  </div>
+</div>
+<div class="chip" id="chip" aria-hidden="true"></div>
+<ol class="rail" aria-hidden="true"><li>Sheet</li><li>Projection</li><li>Material</li></ol>
+
+<aside class="panel" aria-label="About this demo">
+  <p class="kicker">Three.js r180 · onBeforeCompile · three fronts, one box test</p>
+  <h2>From Flat to 3D</h2>
+  <p class="about">The plan, the elevation and the section are renders of one model. Each front leaves its drawing, and a fragment of the cabin is drawn only once all three have passed it.</p>
+  <div class="controls">
+    <button class="btn btn--main" id="replay" type="button">Replay</button>
+    <button class="btn" id="slow" type="button" aria-pressed="false">Slow motion</button>
+    <button class="btn" id="xray" type="button" aria-pressed="false">X-ray</button>
+    <fieldset>
+      <legend>Cut fill</legend>
+      <label class="seg"><input type="radio" name="cut" value="grey" checked><span>Warm grey</span></label>
+      <label class="seg"><input type="radio" name="cut" value="black"><span>Black, the first try</span></label>
+    </fieldset>
+  </div>
+  <div class="scrub"><label class="lab" for="story">Story</label><input id="story" type="range" min="0" max="1000" step="1" value="0"><output id="storyOut" for="story">Projection 0%</output></div>
+  <p class="note" id="note" aria-live="polite"></p>
+  <p class="stats" id="stats"></p>
+</aside>
+</main>
+<div class="track" aria-hidden="true"></div>
+<script type="module">
+// agent-skills/3d/flat-to-3d/demo/src/main.js
+import * as THREE6 from "three";
+import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
+
+// agent-skills/3d/flat-to-3d/assets/flat-to-3d.js
+import * as THREE from "three";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+var V3 = (a) => a.isVector3 ? a.clone() : new THREE.Vector3(...a);
+var hexSRGB = (hex) => {
+  const c = new THREE.Color(hex);
+  return new THREE.Vector3(...c.clone().convertLinearToSRGB().toArray());
+};
+var clamp01 = (x) => Math.min(Math.max(x, 0), 1);
+var ss = (a, b, v) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+var OPEN = 1e4;
+var COMMON = (
+  /* glsl */
+  `
+uniform vec3 uFtCorner; uniform mat3 uFtAxes; uniform vec3 uFtFront;
+uniform vec3 uFtSwN; uniform float uFtSweep, uFtSweepOn, uFtFrontOn, uFtDraw, uFtCutBlack, uFtProbe, uFtSkin;
+uniform vec3 uFtPaper, uFtInk, uFtRed, uFtSun;
+varying vec3 vFtP;
+// how far p stands in front of each drawing (plan, elevation, section)
+vec3 ftDist(vec3 p) { return (p - uFtCorner) * uFtAxes; }
+// true until all three fronts have passed p
+bool ftOutside(vec3 p) { return any(greaterThan(ftDist(p), uFtFront)); }
+// a hairline every unit of x, about a pixel wide, faded once the lines crowd closer than a few pixels
+float ftLines(float x) { float w = fwidth(x); float g = abs(fract(x - 0.5) - 0.5) / max(w, 1e-5); return (1.0 - min(g, 1.0)) * smoothstep(0.45, 0.12, w); }
+`
+);
+function cornerSheet({ A: A3, B: B3, H: H3, section = "right", names = ["plan", "elevation", "section"] }) {
+  return [
+    { name: names[0], origin: [0, 0, B3], u: [1, 0, 0], v: [0, 0, -1], size: [A3, B3] },
+    { name: names[1], origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], size: [A3, H3] },
+    section === "left" ? { name: names[2], origin: [0, 0, B3], u: [0, 0, -1], v: [0, 1, 0], size: [B3, H3] } : { name: names[2], origin: [A3, 0, 0], u: [0, 0, 1], v: [0, 1, 0], size: [B3, H3] }
+  ];
+}
+function flatTo3D({ drawings: drawings2, reach, sweep = {}, colors = {}, skin }) {
+  const D = drawings2.map((d) => {
+    const o = V3(d.origin), u = V3(d.u).normalize(), v = V3(d.v).normalize(), n = new THREE.Vector3().crossVectors(u, v).normalize();
+    const [w, h] = d.size, center = o.clone().addScaledVector(u, w / 2).addScaledVector(v, h / 2);
+    return { name: d.name, o, u, v, n, w, h, center };
+  });
+  const M = new THREE.Matrix3().set(D[0].n.x, D[0].n.y, D[0].n.z, D[1].n.x, D[1].n.y, D[1].n.z, D[2].n.x, D[2].n.y, D[2].n.z);
+  const rhs = new THREE.Vector3(D[0].n.dot(D[0].o), D[1].n.dot(D[1].o), D[2].n.dot(D[2].o));
+  const corner = rhs.applyMatrix3(M.clone().invert());
+  const axes = new THREE.Matrix3().set(D[0].n.x, D[1].n.x, D[2].n.x, D[0].n.y, D[1].n.y, D[2].n.y, D[0].n.z, D[1].n.z, D[2].n.z);
+  const R = new THREE.Vector3(...reach);
+  const swN = V3(sweep.normal || [0.62, 0.2, -0.76]).normalize();
+  const swRange = sweep.range || [-10, 10];
+  const uniforms = {
+    uFtCorner: { value: corner },
+    uFtAxes: { value: axes },
+    uFtFront: { value: new THREE.Vector3(-1, -1, -1) },
+    uFtSwN: { value: swN },
+    uFtSweep: { value: -OPEN },
+    uFtSweepOn: { value: 0 },
+    uFtFrontOn: { value: 0 },
+    uFtDraw: { value: 0 },
+    uFtCutBlack: { value: 0 },
+    uFtProbe: { value: 0 },
+    uFtSkin: { value: skin ?? colors.skin ?? 0.4 },
+    uFtPaper: { value: hexSRGB(colors.paper || "#f4f1e9") },
+    uFtInk: { value: hexSRGB(colors.ink || "#171615") },
+    uFtRed: { value: hexSRGB(colors.red || "#c8372d") },
+    uFtSun: { value: V3(colors.sun || [-0.8, 0.5, 0.3]).normalize() }
+  };
+  const state = { projection: 0, material: 0, travelled: [0, 0, 0], sweep: -OPEN };
+  const dist = (p) => {
+    const q = V3(p).sub(corner);
+    return D.map((d) => q.dot(d.n));
+  };
+  const cutAt = (i, p) => dist(p)[i];
+  const appearsAt = (box2) => {
+    const near = [Infinity, Infinity, Infinity];
+    for (const x of [box2.min.x, box2.max.x]) for (const y of [box2.min.y, box2.max.y]) for (const z of [box2.min.z, box2.max.z]) dist([x, y, z]).forEach((d, i) => {
+      near[i] = Math.min(near[i], d);
+    });
+    return Math.max(0, near[0] / R.x, near[1] / R.y, near[2] / R.z);
+  };
+  const inside = (p, front = state.travelled) => dist(p).every((d, i) => d <= front[i]);
+  function patchSolid(material2, opts = {}) {
+    const prev = material2.onBeforeCompile?.bind(material2);
+    material2.side = THREE.DoubleSide;
+    material2.shadowSide = THREE.BackSide;
+    material2.defines = { ...material2.defines || {}, FT_SHELL: opts.shell === false ? 0 : 1 };
+    const key = `ft|${opts.shell === false ? 0 : 1}|${opts.key || ""}|${opts.hair || ""}|${opts.albedo || ""}|${opts.surface || ""}`;
+    material2.customProgramCacheKey = () => key;
+    material2.onBeforeCompile = (s, r) => {
+      prev?.(s, r);
+      Object.assign(s.uniforms, uniforms);
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFtP; varying vec3 vFtN;").replace("#include <project_vertex>", `#include <project_vertex>
+          { vec4 ftW = vec4(transformed, 1.0); vec3 ftN = objectNormal;
+            #ifdef USE_INSTANCING
+            ftW = instanceMatrix * ftW; ftN = mat3(instanceMatrix) * ftN;
+            #endif
+            vFtP = (modelMatrix * ftW).xyz; vFtN = normalize(mat3(modelMatrix) * ftN); }`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+${COMMON}
+varying vec3 vFtN;
+float ftHair(vec3 p, vec3 n) {
+  ${opts.hair || "return 0.0;"}
+}
+float ftM = 0.0, ftSw = 0.0;`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+  if (ftOutside(vFtP)) discard;                          // THE TEST: drawn only where all three fronts have passed
+  ftSw = dot(uFtSwN, vFtP) - uFtSweep; ftM = step(ftSw, 0.0);   // 1 behind the material sweep`).replace("#include <color_fragment>", `#include <color_fragment>
+  { vec3 p = vFtP, n = normalize(vFtN);
+  ${opts.albedo || ""}
+  }`).replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>
+  { vec3 p = vFtP, n = normalize(vFtN);
+  ${opts.surface || ""}
+  }`).replace("#include <dithering_fragment>", `#include <dithering_fragment>
+{
+  vec3 n = normalize(vFtN);
+  float hair = clamp(ftHair(vFtP, n), 0.0, 1.0);
+  // the ink stage: paper white with a faint shade and the drawing's hairlines, after tone mapping so the white is exact
+  float shade = 0.9 + 0.1 * dot(n, uFtSun);
+  vec3 c = mix(mix(uFtPaper * shade, uFtInk, hair), gl_FragColor.rgb, ftM);
+  float a = mix(${(opts.inkAlpha ?? 1).toFixed(3)}, gl_FragColor.a, ftM);
+  float px = fwidth(ftSw);
+  c = mix(c, uFtRed, uFtSweepOn * (1.0 - smoothstep(px * 0.9, px * 2.4, abs(ftSw))));   // the sweep's red line
+  vec3 d = ftDist(vFtP), toFront = uFtFront - d;
+  bool cutOn = any(lessThan(uFtFront, vec3(1000.0)));
+  if (!gl_FrontFacing && cutOn) {
+    #if FT_SHELL == 1
+    // A cut solid shows its far faces from inside, filled. A far face that lies along the front that cut it, within
+    // a wall's thickness, is the other skin of a wall sliced lengthwise: show it as the wall, not as a filled slab.
+    vec3 an = abs(n * uFtAxes);
+    float sk = 0.0;
+    for (int i = 0; i < 3; i++) sk = max(sk, step(0.9, an[i]) * (1.0 - smoothstep(uFtSkin, uFtSkin * 1.3, toFront[i])));
+    // while the fronts move, a warm grey: black turned every cut rafter into a flickering bar (the first try)
+    vec3 poche = mix(uFtInk, uFtPaper * 0.86, uFtFrontOn * (1.0 - uFtCutBlack));
+    c = mix(poche, c, sk);
+    #else
+    c = mix(uFtPaper, c, ftM);
+    #endif
+    a = 1.0;
+  }
+  float dF = min(min(toFront.x, toFront.y), toFront.z), pf = fwidth(dF);
+  c = mix(c, uFtRed, uFtFrontOn * (1.0 - smoothstep(pf * 0.9, pf * 2.2, dF)));             // the red line where a front cuts
+  gl_FragColor = vec4(c, a);
+  if (uFtDraw > 0.5) gl_FragColor = vec4(vec3(gl_FrontFacing ? 1.0 - hair : float(1 - FT_SHELL)), 1.0);   // ink values for the drawings
+  if (uFtProbe > 0.5) gl_FragColor = vec4(vFtP, 1.0);   // checks read world positions back
+}`);
+    };
+    material2.needsUpdate = true;
+    return material2;
+  }
+  function depthMaterial() {
+    const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, uniforms);
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFtP;").replace("#include <project_vertex>", "#include <project_vertex>\nvFtP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + COMMON).replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (ftOutside(vFtP)) discard;");
+    };
+    m.customProgramCacheKey = () => "ft-depth";
+    return m;
+  }
+  function patchLines(material2, { ghost: ghost2 = false } = {}) {
+    const g = { value: ghost2 ? 1 : 0 };
+    material2.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, uniforms, { uFtGhost: g });
+      s.vertexShader = s.vertexShader.replace("void main() {", `varying vec3 vFtP;
+void main() {
+  vFtP = (modelMatrix * vec4(position.y < 0.5 ? instanceStart : instanceEnd, 1.0)).xyz;`);
+      s.fragmentShader = s.fragmentShader.replace("void main() {", `${COMMON}
+uniform float uFtGhost;
+void main() {
+  if (ftOutside(vFtP) != (uFtGhost > 0.5)) discard;
+  if (uFtGhost < 0.5 && dot(uFtSwN, vFtP) < uFtSweep) discard;`);
+    };
+    material2.customProgramCacheKey = () => "ft-lines";
+    material2.userData.ftGhost = g;
+    return material2;
+  }
+  function inkLines2(segments, { color = colors.ink || "#171615", width = 1, ghost: ghost2 = false, opacity = 1 } = {}) {
+    const geo = new LineSegmentsGeometry();
+    geo.setPositions(segments);
+    const mat = patchLines(new LineMaterial({ color: new THREE.Color(color), linewidth: width, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }), { ghost: ghost2 });
+    const l = new LineSegments2(geo, mat);
+    l.frustumCulled = false;
+    return l;
+  }
+  const red = new THREE.Color(colors.red || "#c8372d");
+  const frontMat = () => new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { uA: { value: 0 }, uFill: { value: 0.035 }, uSize: { value: new THREE.Vector2(1, 1) }, uC: { value: red } },
+    vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec2 v; uniform float uA, uFill; uniform vec2 uSize; uniform vec3 uC;
+      void main(){ vec2 d = min(v, 1.0 - v) * uSize; float e = min(d.x, d.y); float w = fwidth(e) * 1.4;
+        float ln = 1.0 - smoothstep(w * 0.5, w * 1.5, e); gl_FragColor = vec4(uC, uA * (uFill + 0.85 * ln)); }`
+  });
+  const frontGroup = new THREE.Group();
+  frontGroup.name = "fronts";
+  const fronts = D.map((d, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), frontMat());
+    m.matrixAutoUpdate = false;
+    m.renderOrder = 8;
+    m.frustumCulled = false;
+    m.visible = false;
+    m.name = d.name + " front";
+    frontGroup.add(m);
+    return m;
+  });
+  function placeFronts(t, alpha) {
+    D.forEach((d, i) => {
+      const j = (i + 1) % 3, k = (i + 2) % 3, a = D[j].n.clone().multiplyScalar(Math.max(t[j], 1e-4)), b = D[k].n.clone().multiplyScalar(Math.max(t[k], 1e-4));
+      const c = corner.clone().addScaledVector(d.n, t[i]).addScaledVector(a, 0.5).addScaledVector(b, 0.5);
+      const m = fronts[i];
+      m.matrix.makeBasis(a, b, d.n).setPosition(c);
+      m.matrixWorldNeedsUpdate = true;
+      m.material.uniforms.uSize.value.set(Math.max(t[j], 1e-4), Math.max(t[k], 1e-4));
+      m.material.uniforms.uA.value = alpha;
+    });
+  }
+  function projectors(points2, { width = 1.05, nodeSize = 7 } = {}) {
+    const P = points2.map(V3), N = P.length;
+    const geo = new LineSegmentsGeometry();
+    geo.setPositions(new Float32Array(N * 18));
+    const mat = new LineMaterial({ color: red, linewidth: width, transparent: true, opacity: 0.85, depthWrite: false });
+    const lines = new LineSegments2(geo, mat);
+    lines.frustumCulled = false;
+    lines.renderOrder = 7;
+    const ng = new THREE.BufferGeometry();
+    ng.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    const nm = new THREE.ShaderMaterial({
+      transparent: true,
+      depthTest: false,
+      uniforms: { uS: { value: nodeSize }, uA: { value: 1 }, uC: { value: red } },
+      vertexShader: "uniform float uS; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uS; }",
+      fragmentShader: `uniform float uA; uniform vec3 uC; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+        float ring = smoothstep(0.5, 0.42, d) * smoothstep(0.2, 0.3, d); gl_FragColor = vec4(uC, uA * max(ring, step(d, 0.14))); }`
+    });
+    const nodes = new THREE.Points(ng, nm);
+    nodes.frustumCulled = false;
+    nodes.renderOrder = 9;
+    const group = new THREE.Group();
+    group.name = "projectors";
+    group.add(lines, nodes);
+    const arr = geo.attributes.instanceStart.data.array, np = ng.attributes.position.array;
+    const foot = new THREE.Vector3(), end = new THREE.Vector3();
+    function update(t, alpha) {
+      group.visible = alpha > 2e-3;
+      if (!group.visible) return 0;
+      let n = 0;
+      P.forEach((p, i) => {
+        const dd = dist(p);
+        D.forEach((d, k) => {
+          foot.copy(p).addScaledVector(d.n, -dd[k]);
+          end.copy(foot).addScaledVector(d.n, Math.min(Math.max(t[k], 0), dd[k]));
+          arr.set([foot.x, foot.y, foot.z, end.x, end.y, end.z], i * 18 + k * 6);
+        });
+        if (dd.every((x, k) => x <= t[k])) {
+          np.set([p.x, p.y, p.z], n * 3);
+          n++;
+        }
+      });
+      geo.attributes.instanceStart.data.needsUpdate = true;
+      ng.attributes.position.needsUpdate = true;
+      ng.setDrawRange(0, n);
+      mat.opacity = 0.85 * alpha;
+      nm.uniforms.uA.value = alpha;
+      return n;
+    }
+    return { group, update, lineMaterial: mat, nodeMaterial: nm, points: P };
+  }
+  function set({ projection = state.projection, material: material2 = state.material } = {}) {
+    const f = clamp01(projection), m = clamp01(material2);
+    state.projection = f;
+    state.material = m;
+    const t = f <= 5e-4 ? [-1, -1, -1] : f >= 0.9995 ? [OPEN, OPEN, OPEN] : [f * R.x, f * R.y, f * R.z];
+    state.travelled = t;
+    uniforms.uFtFront.value.set(...t);
+    const mid = f > 5e-4 && f < 0.9995;
+    uniforms.uFtFrontOn.value = mid ? 1 : 0;
+    state.sweep = m <= 0 ? -OPEN : m >= 1 ? OPEN : swRange[0] + (swRange[1] - swRange[0]) * m;
+    uniforms.uFtSweep.value = state.sweep;
+    uniforms.uFtSweepOn.value = m > 1e-3 && m < 0.999 ? 1 : 0;
+    fronts.forEach((fm) => {
+      fm.visible = mid;
+    });
+    if (mid) placeFronts([f * R.x, f * R.y, f * R.z], ss(0, 0.04, f) * (1 - ss(0.96, 1, f)));
+    return state;
+  }
+  function camera2(i, depth = 200) {
+    const d = D[i];
+    const cam = new THREE.OrthographicCamera(-d.w / 2, d.w / 2, d.h / 2, -d.h / 2, 0.05, depth);
+    cam.position.copy(d.center).addScaledVector(d.n, depth / 2);
+    cam.up.copy(d.v);
+    cam.lookAt(d.center);
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
+    return cam;
+  }
+  const panelMatrix = (i, lift = 0) => {
+    const d = D[i];
+    return new THREE.Matrix4().makeBasis(d.u.clone().multiplyScalar(d.w), d.v.clone().multiplyScalar(d.h), d.n).setPosition(d.center.clone().addScaledVector(d.n, lift));
+  };
+  const toSheet = (i, p) => {
+    const d = D[i], q = V3(p).sub(d.o);
+    return [q.dot(d.u) / d.w, q.dot(d.v) / d.h];
+  };
+  function renderDrawing(renderer2, root, i, { ppm = 160, cut = [OPEN, OPEN, OPEN], lines = [], samples = 4 } = {}) {
+    const d = D[i], w = Math.round(d.w * ppm), h = Math.round(d.h * ppm);
+    const rt = new THREE.WebGLRenderTarget(w, h, { samples, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
+    const keep = {
+      front: uniforms.uFtFront.value.clone(),
+      frontOn: uniforms.uFtFrontOn.value,
+      sweep: uniforms.uFtSweep.value,
+      sweepOn: uniforms.uFtSweepOn.value,
+      width: lines.map((l) => l.material.linewidth),
+      clear: renderer2.getClearColor(new THREE.Color()),
+      alpha: renderer2.getClearAlpha(),
+      target: renderer2.getRenderTarget(),
+      viewport: renderer2.getViewport(new THREE.Vector4())
+    };
+    uniforms.uFtFront.value.set(...cut);
+    uniforms.uFtFrontOn.value = 0;
+    uniforms.uFtSweep.value = -OPEN;
+    uniforms.uFtSweepOn.value = 0;
+    uniforms.uFtDraw.value = 1;
+    lines.forEach((l) => {
+      l.material.linewidth = l.width;
+    });
+    renderer2.setViewport(0, 0, w, h);
+    renderer2.setClearColor(16777215, 1);
+    renderer2.setRenderTarget(rt);
+    renderer2.clear();
+    renderer2.render(root, camera2(i));
+    renderer2.setRenderTarget(keep.target);
+    renderer2.setViewport(keep.viewport);
+    renderer2.setClearColor(keep.clear, keep.alpha);
+    uniforms.uFtFront.value.copy(keep.front);
+    uniforms.uFtFrontOn.value = keep.frontOn;
+    uniforms.uFtSweep.value = keep.sweep;
+    uniforms.uFtSweepOn.value = keep.sweepOn;
+    uniforms.uFtDraw.value = 0;
+    lines.forEach((l, k) => {
+      l.material.linewidth = keep.width[k];
+    });
+    return rt;
+  }
+  const PAPER_GLSL = COMMON.replace("varying vec3 vFtP;", "") + /* glsl */
+  `
+float ftOutline(vec3 p, int panel) {
+  vec3 d = ftDist(p), e = abs(d - uFtFront), w = fwidth(e) * 1.3 + 1e-5;
+  vec3 ln = 1.0 - smoothstep(w * 0.6, w * 1.6, e), inside = step(d, uFtFront + 0.01);
+  float l = 0.0;
+  for (int j = 0; j < 3; j++) { if (j == panel) continue; float k = ln[j];
+    for (int i = 0; i < 3; i++) if (i != j && i != panel) k *= inside[i];
+    l = max(l, k); }
+  return l * uFtFrontOn;
+}`;
+  return {
+    drawings: D,
+    corner,
+    axes,
+    reach: R,
+    uniforms,
+    state,
+    set,
+    dist,
+    inside,
+    cutAt,
+    appearsAt,
+    patchSolid,
+    depthMaterial,
+    patchLines,
+    inkLines: inkLines2,
+    frontGroup,
+    fronts,
+    projectors,
+    camera: camera2,
+    panelMatrix,
+    toSheet,
+    renderDrawing,
+    PAPER_GLSL,
+    sweepNormal: swN,
+    sweepRange: swRange
+  };
+}
+
+// agent-skills/3d/flat-to-3d/assets/cabin.js
+import * as THREE2 from "three";
+var SHEET = { A: 12, B: 14, H: 8 };
+var x0 = 4.2;
+var z0 = 2.2;
+var W = 4.8;
+var L = 7.2;
+var T = 0.22;
+var FFL = 0.45;
+var HE = 2.75;
+var OVH = 0.45;
+var ROOF_T = 0.26;
+var Rx = x0 + W / 2;
+var V = ROOF_T * Math.SQRT2;
+var ridgeU = HE + W / 2;
+var zf = z0 + L;
+var zd = zf + 1.8;
+var CH = { x0: x0 + 3.14, x1: x0 + 3.56, z0: z0 + 3.16, z1: z0 + 3.58, top: 5.85 };
+var CAB = {
+  x0,
+  z0,
+  W,
+  L,
+  T,
+  FFL,
+  HE,
+  OVH,
+  Rx,
+  ridgeTop: ridgeU + V,
+  ridgeU,
+  zf,
+  zd,
+  chimney: CH,
+  // where the drawings cut the model: the plan 1.2 m above the floor, the long section just short of the ridge
+  cutPlan: FFL + 1.2,
+  cutSec: Rx - 0.25,
+  partition: z0 + 2.9
+};
+var KIND = { CHAR: "char", ROOF: "roof", OAK: "oak", DECK: "deck", GLASS: "glass", STEEL: "steel", PLINTH: "plinth", SPRUCE: "spruce", LINEN: "linen" };
+var box = (a0, a1, b0, b1, c0, c1) => {
+  const g = new THREE2.BoxGeometry(a1 - a0, b1 - b0, c1 - c0);
+  g.translate((a0 + a1) / 2, (b0 + b1) / 2, (c0 + c1) / 2);
+  return g;
+};
+var rect = (a0, a1, b0, b1) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
+function shape(pts, holes = []) {
+  const s = new THREE2.Shape(pts.map((p) => new THREE2.Vector2(p[0], p[1])));
+  for (const h of holes) s.holes.push(new THREE2.Path(h.map((p) => new THREE2.Vector2(p[0], p[1]))));
+  return s;
+}
+function prismZ(pts, za, zb, holes = []) {
+  const g = new THREE2.ExtrudeGeometry(shape(pts, holes), { depth: zb - za, bevelEnabled: false, curveSegments: 1 });
+  g.translate(0, 0, za);
+  return g;
+}
+function prismX(pts, xa, xb, holes = []) {
+  const flip = (p) => [-p[0], p[1]];
+  const g = new THREE2.ExtrudeGeometry(shape(pts.map(flip), holes.map((h) => h.map(flip))), { depth: xb - xa, bevelEnabled: false, curveSegments: 1 });
+  g.rotateY(Math.PI / 2);
+  g.translate(xa, 0, 0);
+  return g;
+}
+function buildCabin() {
+  const parts = [];
+  const add = (name, geo, kind, shell = true, pen = 1) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.computeVertexNormals();
+    parts.push({ name, geo: g, kind, shell, pen });
+  };
+  const yb = FFL - 0.12;
+  const gable = [[x0, yb], [x0 + W, yb], [x0 + W, HE - 0.02], [Rx, ridgeU - 0.02], [x0, HE - 0.02]];
+  add("back gable", prismZ(gable, z0, z0 + T, [rect(x0 + 1.6, x0 + 3.2, FFL + 0.9, FFL + 1.9)]), KIND.CHAR, true, 0);
+  add("front gable", prismZ(gable, zf - T, zf, [rect(x0 + 1, x0 + 2, FFL, FFL + 2.15), rect(x0 + 2.6, x0 + 3.9, FFL + 0.5, FFL + 2.15)]), KIND.CHAR, true, 0);
+  add("left wall", prismX(rect(z0 + T, zf - T, yb, HE + T), x0, x0 + T, [rect(z0 + 3, z0 + 6.4, FFL + 0.85, FFL + 1.95)]), KIND.CHAR, true, 0);
+  add("right wall", prismX(rect(z0 + T, zf - T, yb, HE + T), x0 + W - T, x0 + W, [rect(z0 + 5, z0 + 6.4, FFL + 1, FFL + 1.9)]), KIND.CHAR, true, 0);
+  add("roof", prismZ([[x0 - OVH, HE - OVH], [Rx, ridgeU], [x0 + W + OVH, HE - OVH], [x0 + W + OVH, HE - OVH + V], [Rx, ridgeU + V], [x0 - OVH, HE - OVH + V]], z0 - OVH, zf + OVH), KIND.ROOF, true, 0);
+  for (let z = z0 - 0.3; z <= zf + 0.31; z += 0.6) {
+    const e = 5e-3, a = OVH - 0.04;
+    add("rafter tail", prismZ([[x0 - a, HE - a - 0.16 - e], [x0, HE - 0.16 - e], [x0, HE - e], [x0 - a, HE - a - e]], z - 0.035, z + 0.035), KIND.OAK, true, 2);
+    add("rafter tail", prismZ([[x0 + W, HE - 0.16 - e], [x0 + W + a, HE - a - 0.16 - e], [x0 + W + a, HE - a - e], [x0 + W, HE - e]], z - 0.035, z + 0.035), KIND.OAK, true, 2);
+  }
+  for (const zc of [z0 + 1.6, z0 + 4, z0 + 6.2]) add("collar", box(x0 + 1.16, x0 + 3.64, 3.72, 3.88, zc - 0.04, zc + 0.04), KIND.OAK, true, 2);
+  add("ridge beam", box(Rx - 0.09, Rx + 0.09, ridgeU - 0.42, ridgeU - 0.1, z0 + T, zf - T), KIND.OAK, true, 2);
+  add("plinth", box(x0 + 0.15, x0 + W - 0.15, 0, yb, z0 + 0.15, zf - 0.15), KIND.PLINTH, true, 1);
+  add("floor", box(x0 + T, x0 + W - T, yb, FFL, z0 + T, zf - T), KIND.DECK, true, 2);
+  const pz0 = z0 + 2.9, pz1 = pz0 + 0.12, ptop = HE + 0.35;
+  add("partition", box(x0 + T, x0 + 3.3, FFL, ptop, pz0, pz1), KIND.SPRUCE, true, 1);
+  add("partition", box(x0 + 4.2, x0 + W - T, FFL, ptop, pz0, pz1), KIND.SPRUCE, true, 1);
+  add("partition", box(x0 + 3.3, x0 + 4.2, FFL + 2.05, ptop, pz0, pz1), KIND.SPRUCE, true, 1);
+  add("door", box(x0 + 1, x0 + 2, FFL, FFL + 2.15, zf - T / 2 - 0.025, zf - T / 2 + 0.025), KIND.OAK, false, 1);
+  add("front window", box(x0 + 2.6, x0 + 3.9, FFL + 0.5, FFL + 2.15, zf - T / 2 - 0.01, zf - T / 2 + 0.01), KIND.GLASS, false, 2);
+  add("mullion", box(x0 + 3.22, x0 + 3.28, FFL + 0.5, FFL + 2.15, zf - T / 2 - 0.03, zf - T / 2 + 0.03), KIND.OAK, false, 2);
+  add("window band", box(x0 + T / 2 - 0.01, x0 + T / 2 + 0.01, FFL + 0.85, FFL + 1.95, z0 + 3, z0 + 6.4), KIND.GLASS, false, 2);
+  for (const zm of [z0 + 3.85, z0 + 4.7, z0 + 5.55]) add("mullion", box(x0 + T / 2 - 0.03, x0 + T / 2 + 0.03, FFL + 0.85, FFL + 1.95, zm - 0.03, zm + 0.03), KIND.OAK, false, 2);
+  add("back window", box(x0 + 1.6, x0 + 3.2, FFL + 0.9, FFL + 1.9, z0 + T / 2 - 0.01, z0 + T / 2 + 0.01), KIND.GLASS, false, 2);
+  add("kitchen window", box(x0 + W - T / 2 - 0.01, x0 + W - T / 2 + 0.01, FFL + 1, FFL + 1.9, z0 + 5, z0 + 6.4), KIND.GLASS, false, 2);
+  add("deck", box(x0, x0 + W, FFL - 0.13, FFL - 0.03, zf, zd), KIND.DECK, true, 1);
+  add("deck frame", box(x0 + 0.2, x0 + W - 0.2, 0, FFL - 0.13, zf + 0.1, zd - 0.15), KIND.PLINTH, true, 2);
+  add("step", box(x0 + 0.75, x0 + 2.25, 0, 0.29, zd, zd + 0.3), KIND.DECK, true, 2);
+  add("step", box(x0 + 0.75, x0 + 2.25, 0, 0.15, zd + 0.3, zd + 0.6), KIND.DECK, true, 2);
+  add("stove", box(CH.x0 + 0.04, CH.x1 - 0.04, FFL, FFL + 0.95, CH.z0 + 0.04, CH.z1 + 0.04), KIND.STEEL, true, 1);
+  add("flue", box(x0 + 3.25, x0 + 3.45, FFL + 0.95, 4, z0 + 3.27, z0 + 3.47), KIND.STEEL, true, 2);
+  add("chimney", box(CH.x0, CH.x1, 3.9, CH.top, CH.z0, CH.z1), KIND.STEEL, true, 1);
+  add("chimney cap", box(CH.x0 - 0.05, CH.x1 + 0.05, CH.top, CH.top + 0.06, CH.z0 - 0.05, CH.z1 + 0.05), KIND.STEEL, true, 2);
+  add("bed", box(x0 + 0.9, x0 + 2.5, FFL, FFL + 0.5, z0 + T + 0.03, z0 + T + 2.03), KIND.LINEN, false, 2);
+  add("counter", box(x0 + W - T - 0.62, x0 + W - T, FFL, FFL + 0.86, z0 + 4.9, z0 + 6.9), KIND.SPRUCE, false, 2);
+  add("worktop", box(x0 + W - T - 0.64, x0 + W - T, FFL + 0.86, FFL + 0.9, z0 + 4.88, z0 + 6.92), KIND.OAK, false, 2);
+  add("bench", box(x0 + T, x0 + T + 0.45, FFL, FFL + 0.45, z0 + 3.1, z0 + 6.3), KIND.OAK, false, 2);
+  const keyPoints = [
+    [x0, HE, z0],
+    [x0 + W, HE, z0],
+    [x0, HE, zf],
+    [x0 + W, HE, zf],
+    [Rx, ridgeU + V, z0 - OVH],
+    [Rx, ridgeU + V, zf + OVH],
+    [(CH.x0 + CH.x1) / 2, CH.top + 0.06, (CH.z0 + CH.z1) / 2],
+    [x0, FFL - 0.03, zd],
+    [x0, FFL + 1.95, z0 + 6.4]
+  ].map((p) => new THREE2.Vector3(...p));
+  const edges = [[], [], []];
+  for (const p of parts) {
+    const e = new THREE2.EdgesGeometry(p.geo, 20).attributes.position.array;
+    for (let i = 0; i < e.length; i++) edges[p.pen].push(e[i]);
+  }
+  const bounds = new THREE2.Box3();
+  parts.forEach((p) => {
+    p.geo.computeBoundingBox();
+    bounds.union(p.geo.boundingBox);
+  });
+  return { parts, edges: edges.map((e) => new Float32Array(e)), keyPoints, bounds };
+}
+var TREES = [
+  { x: 10.75, z: 1.35, h: 6.4, r: 1, kind: "pine", seed: 3 },
+  { x: 11, z: 5.9, h: 7.2, r: 0.95, kind: "pine", seed: 8 },
+  { x: 2.7, z: 0.95, h: 5.6, r: 0.9, kind: "birch", seed: 5 },
+  { x: 10.95, z: 10.3, h: 5.4, r: 0.8, kind: "birch", seed: 13 },
+  { x: 1.6, z: 3.1, h: 5, r: 0.85, kind: "pine", seed: 21 },
+  { x: 11.15, z: 12.7, h: 4.8, r: 0.7, kind: "birch", seed: 34 }
+];
+function silhouettes() {
+  const chimE = rect(CH.x0 - 0.05, CH.x1 + 0.05, 0, CH.top + 0.06);
+  const elev = [[[x0 - OVH, 0], [x0 + W + OVH, 0], [x0 + W + OVH, HE - OVH + V], [Rx, ridgeU + V], [x0 - OVH, HE - OVH + V]], chimE];
+  const top = ridgeU + V;
+  const sec = [[[z0 - OVH, 0], [zd + 0.6, 0], [zd + 0.6, 0.15], [zd + 0.3, 0.15], [zd + 0.3, 0.29], [zd, 0.29], [zd, FFL], [zf + OVH, FFL], [zf + OVH, top], [z0 - OVH, top]], rect(CH.z0 - 0.05, CH.z1 + 0.05, 0, CH.top + 0.06)];
+  return { elev, sec };
+}
+
+// agent-skills/3d/flat-to-3d/demo/src/look.js
+import * as THREE3 from "three";
+var lin = (hex) => {
+  const c = new THREE3.Color(hex);
+  return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+};
+var hash = (x) => `fract(sin((${x}) * 127.1 + 3.7) * 43758.5453)`;
+function makeMaterials(ft2, CAB2) {
+  const { x0: x02, z0: z02, W: W2, L: L2, T: T2 } = CAB2;
+  const f = (v) => v.toFixed(3);
+  const inside = `(p.x > ${f(x02 + T2 - 0.02)} && p.x < ${f(x02 + W2 - T2 + 0.02)} && p.z > ${f(z02 + T2 - 0.02)} && p.z < ${f(z02 + L2 - T2 + 0.02)})`;
+  const along = "(abs(n.z) > abs(n.x) ? p.x : p.z)";
+  const SPRUCE = lin("#e2d0ad"), OAK = lin("#c49a6c");
+  const looks = {
+    [KIND.CHAR]: {
+      color: "#332c27",
+      roughness: 0.84,
+      hair: `if (abs(n.y) > 0.5) return 0.0; return 0.5 * ftLines(${along} / 0.16);`,
+      albedo: `float bc = ${along}, r = ${hash("floor(bc / 0.16)")};
+        if (${inside}) diffuseColor.rgb = ${SPRUCE} * (0.93 + 0.1 * r);
+        else diffuseColor.rgb *= 0.74 + 0.5 * r;
+        diffuseColor.rgb *= 1.0 - 0.5 * ftLines(bc / 0.16) * step(abs(n.y), 0.5);`,
+      surface: `if (${inside}) roughnessFactor = 0.72;`
+    },
+    [KIND.ROOF]: {
+      color: "#2c2e30",
+      roughness: 0.42,
+      metalness: 0.55,
+      hair: "if (n.y < 0.3) return 0.0; return 0.55 * ftLines(p.z / 0.5);",
+      albedo: `float seam = ftLines(p.z / 0.5) * step(0.3, n.y);
+        diffuseColor.rgb *= 1.0 + 1.4 * seam;
+        if (n.y < -0.3) diffuseColor.rgb = ${inside} ? ${SPRUCE} : ${OAK} * 0.85;   // the ceiling inside, a larch soffit outside`,
+      surface: "if (n.y < -0.3) { metalnessFactor = 0.0; roughnessFactor = 0.75; }"
+    },
+    [KIND.OAK]: { color: "#c49a6c", roughness: 0.62, albedo: `diffuseColor.rgb *= 0.92 + 0.12 * ${hash("floor(p.x * 9.0) + floor(p.z * 9.0) * 3.1 + floor(p.y * 9.0) * 7.3")};` },
+    [KIND.DECK]: {
+      color: "#b78e62",
+      roughness: 0.7,
+      hair: "if (n.y < 0.9) return 0.0; return 0.45 * ftLines(p.z / 0.145);",
+      albedo: `float r = ${hash("floor(p.z / 0.145)")}; diffuseColor.rgb *= (0.84 + 0.26 * r) * (1.0 - 0.45 * ftLines(p.z / 0.145) * step(0.9, n.y));`
+    },
+    [KIND.GLASS]: { color: "#24323b", roughness: 0.05, metalness: 0, transparent: true, opacity: 0.45, envMapIntensity: 1.8, inkAlpha: 0.3 },
+    [KIND.STEEL]: { color: "#1e1f21", roughness: 0.5, metalness: 0.55 },
+    [KIND.PLINTH]: { color: "#4d4a46", roughness: 0.95 },
+    [KIND.SPRUCE]: { color: "#e2d0ad", roughness: 0.72, hair: `if (abs(n.y) > 0.5) return 0.0; return 0.3 * ftLines(${along} / 0.12);` },
+    [KIND.LINEN]: { color: "#ebe5d8", roughness: 0.95 }
+  };
+  const cache = /* @__PURE__ */ new Map();
+  return function material2(kind, shell) {
+    const k = kind + "|" + shell;
+    if (cache.has(k)) return cache.get(k);
+    const L3 = looks[kind];
+    const m = new THREE3.MeshStandardMaterial({
+      color: new THREE3.Color(L3.color),
+      roughness: L3.roughness,
+      metalness: L3.metalness ?? 0,
+      transparent: !!L3.transparent,
+      opacity: L3.opacity ?? 1,
+      envMapIntensity: L3.envMapIntensity ?? 1
+    });
+    ft2.patchSolid(m, { key: kind, shell, hair: L3.hair, albedo: L3.albedo, surface: L3.surface, inkAlpha: L3.inkAlpha });
+    cache.set(k, m);
+    return m;
+  };
+}
+
+// agent-skills/3d/flat-to-3d/demo/src/sheet.js
+import * as THREE4 from "three";
+var INK = "#171615";
+var RED = "#c8372d";
+var { A, B, H } = SHEET;
+function board(w, h, ppm) {
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(w * ppm);
+  cv.height = Math.round(h * ppm);
+  const c = cv.getContext("2d"), X = (s) => s * ppm, Y = (t) => (h - t) * ppm;
+  return {
+    cv,
+    c,
+    ppm,
+    w,
+    h,
+    line(s0, t02, s1, t1, wm = 0.012, col = INK, a = 1, dash = null) {
+      c.save();
+      c.globalAlpha = a;
+      c.strokeStyle = col;
+      c.lineWidth = Math.max(wm * ppm, 0.8);
+      if (dash) c.setLineDash(dash.map((d) => d * ppm));
+      c.beginPath();
+      c.moveTo(X(s0), Y(t02));
+      c.lineTo(X(s1), Y(t1));
+      c.stroke();
+      c.restore();
+    },
+    poly(pts, wm = 0.01, col = INK, a = 1, fill = false, close = false) {
+      c.save();
+      c.globalAlpha = a;
+      c.strokeStyle = col;
+      c.fillStyle = col;
+      c.lineWidth = Math.max(wm * ppm, 0.8);
+      c.lineJoin = "round";
+      c.beginPath();
+      pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])));
+      if (close || fill) c.closePath();
+      fill ? c.fill() : c.stroke();
+      c.restore();
+    },
+    dot(s, t, r, col = INK) {
+      c.save();
+      c.fillStyle = col;
+      c.beginPath();
+      c.arc(X(s), Y(t), r * ppm, 0, 7);
+      c.fill();
+      c.restore();
+    },
+    text(str, s, t, size = 0.2, o = {}) {
+      c.save();
+      c.globalAlpha = o.a ?? 1;
+      c.fillStyle = o.col || INK;
+      c.font = `${o.weight || 500} ${size * ppm}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+      c.textAlign = o.align || "left";
+      c.textBaseline = "alphabetic";
+      try {
+        c.letterSpacing = `${size * ppm * (o.track ?? 0.12)}px`;
+      } catch {
+      }
+      c.translate(X(s), Y(t));
+      if (o.rot) c.rotate(o.rot);
+      c.fillText(str, 0, 0);
+      c.restore();
+    },
+    // cut away everything painted so far inside these outlines (trees behind the cabin)
+    knock(polys) {
+      c.save();
+      c.globalCompositeOperation = "destination-out";
+      for (const p of polys) {
+        c.beginPath();
+        p.forEach((q, i) => i ? c.lineTo(X(q[0]), Y(q[1])) : c.moveTo(X(q[0]), Y(q[1])));
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+  };
+}
+function title(b, n, name, scale, s, t) {
+  b.text(n, s, t, 0.62, { weight: 600, track: 0.02 });
+  b.text(name, s + 0.95, t + 0.3, 0.27, { weight: 600, track: 0.16 });
+  b.text(scale, s + 0.95, t + 0.02, 0.16, { a: 0.72, track: 0.2 });
+  b.line(s, t - 0.22, s + 4.2, t - 0.22, 0.012);
+}
+function level(b, s, t, label, name, right = true) {
+  const k = right ? 1 : -1;
+  b.line(s, t, s + k * 1, t, 9e-3, INK, 0.9);
+  b.poly([[s + k * 0.12, t], [s + k * 0.24, t + 0.14], [s + k * 0.36, t]], 8e-3, INK, 1, true);
+  b.text(label, s + k * 0.44, t + 0.06, 0.17, { weight: 600, align: right ? "left" : "right" });
+  if (name) b.text(name, s + k * 0.44, t - 0.17, 0.11, { a: 0.72, align: right ? "left" : "right", track: 0.16 });
+}
+function dimension(b, s0, s1, t, label) {
+  b.line(s0, t, s1, t, 8e-3);
+  for (const s of [s0, s1]) {
+    b.line(s, t - 0.18, s, t + 0.18, 8e-3);
+    b.line(s - 0.09, t - 0.09, s + 0.09, t + 0.09, 0.016);
+  }
+  b.text(label, (s0 + s1) / 2, t + 0.1, 0.17, { align: "center", weight: 500, track: 0.1 });
+}
+var seed = 1;
+var rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function treePlan(b, tr, s, t) {
+  seed = tr.seed * 31 + 7;
+  const r = tr.r * 0.92;
+  if (tr.kind === "pine") {
+    for (let i = 0; i < 22; i++) {
+      const a = i / 22 * Math.PI * 2 + rnd() * 0.15, r0 = r * (0.3 + rnd() * 0.25), r1 = r * (0.86 + rnd() * 0.16);
+      b.line(s + Math.cos(a) * r0, t + Math.sin(a) * r0, s + Math.cos(a) * r1, t + Math.sin(a) * r1, 7e-3);
+    }
+    const pts = [];
+    for (let i = 0; i <= 44; i++) {
+      const a = i / 44 * Math.PI * 2, rr = r * (i % 2 ? 0.86 : 1);
+      pts.push([s + Math.cos(a) * rr, t + Math.sin(a) * rr]);
+    }
+    b.poly(pts, 7e-3, INK, 0.85);
+  } else {
+    const pts = [];
+    for (let i = 0; i < 11; i++) {
+      const a0 = i / 11 * Math.PI * 2, a1 = (i + 1) / 11 * Math.PI * 2, rr = r * (0.88 + rnd() * 0.14);
+      for (let k = 0; k <= 6; k++) {
+        const u = k / 6, a = a0 + (a1 - a0) * u, bump = rr + Math.sin(u * Math.PI) * r * 0.1;
+        pts.push([s + Math.cos(a) * bump, t + Math.sin(a) * bump]);
+      }
+    }
+    b.poly(pts, 8e-3, INK, 0.9, false, true);
+    for (let i = 0; i < 5; i++) {
+      const a = rnd() * 6.28;
+      b.line(s + Math.cos(a) * r * 0.25, t + Math.sin(a) * r * 0.25, s + Math.cos(a) * r * (0.45 + rnd() * 0.25), t + Math.sin(a) * r * (0.45 + rnd() * 0.25), 6e-3, INK, 0.7);
+    }
+  }
+  b.dot(s, t, 0.05);
+}
+function treeSide(b, tr, u) {
+  seed = tr.seed * 53 + 3;
+  const h = tr.h, r = tr.r, w = 8e-3;
+  if (tr.kind === "pine") {
+    const y0 = h * 0.16;
+    b.line(u - 0.08, 0, u - 0.03, y0 + 0.4, w);
+    b.line(u + 0.08, 0, u + 0.03, y0 + 0.4, w);
+    for (const sd of [-1, 1]) {
+      const pts = [];
+      for (let y = y0; y < h - 0.3; y += 0.42) {
+        const t = (y - y0) / (h - y0), t2 = (y + 0.42 - y0) / (h - y0);
+        pts.push([u + sd * (r * Math.pow(1 - t, 0.9) * (0.88 + rnd() * 0.18) + 0.1), y - 0.05], [u + sd * (r * Math.pow(Math.max(1 - t2, 0), 0.9) * 0.7 + 0.06), y + 0.3]);
+      }
+      pts.push([u, h]);
+      b.poly(pts, w);
+    }
+  } else {
+    const yc = h * 0.66, ry = h * 0.34;
+    b.line(u - 0.07, 0, u - 0.025, h * 0.8, w);
+    b.line(u + 0.07, 0, u + 0.025, h * 0.8, w);
+    for (let y = 0.5; y < h * 0.4; y += 0.35 + rnd() * 0.3) b.line(u - 0.06, y, u - 0.01 + rnd() * 0.05, y, w * 0.8);
+    const pts = [];
+    for (let i = 0; i < 15; i++) {
+      const a0 = i / 15 * Math.PI * 2, a1 = (i + 1) / 15 * Math.PI * 2, k = 0.86 + rnd() * 0.2;
+      for (let j = 0; j <= 5; j++) {
+        const t = j / 5, a = a0 + (a1 - a0) * t, bump = k + Math.sin(t * Math.PI) * 0.08;
+        pts.push([u + Math.cos(a) * r * bump, yc + Math.sin(a) * ry * bump]);
+      }
+    }
+    b.poly(pts, w, INK, 1, false, true);
+  }
+}
+function paintNotes(ppm) {
+  const { x0: x02, z0: z02, W: W2, L: L2, T: T2, FFL: FFL2, HE: HE2, OVH: OVH2, Rx: Rx2, ridgeTop, zf: zf2, zd: zd2, cutSec, partition } = CAB;
+  const sil = silhouettes();
+  const lv = [[0, "\xB10.00", "PAPER"], [FFL2, "+" + FFL2.toFixed(2), "FLOOR"], [HE2, "+" + HE2.toFixed(2), "EAVES"], [ridgeTop, "+" + ridgeTop.toFixed(2), "RIDGE"]];
+  const P = board(A, B, ppm), pz = (z) => B - z;
+  P.line(0.3, 0.3, A - 0.02, 0.3, 0.014);
+  P.line(0.3, 0.3, 0.3, B - 0.02, 0.014);
+  for (const tr of TREES) treePlan(P, tr, tr.x, pz(tr.z));
+  for (const x of [x02, x02 + W2, Rx2]) P.line(x, pz(z02 - OVH2 - 0.1), x, B, 8e-3, RED, 0.75);
+  for (const z of [z02, zf2, zd2]) P.line(x02 + W2 + OVH2 + 0.1, pz(z), A, pz(z), 8e-3, RED, 0.75);
+  const bedA = (W2 - 2 * T2) * (partition - z02 - T2), livA = (W2 - 2 * T2) * (zf2 - T2 - partition - 0.12);
+  P.text("BED", Rx2 - 0.95, pz(z02 + 1.45), 0.15, { weight: 600, align: "center", track: 0.16 });
+  P.text(bedA.toFixed(1) + " M\xB2", Rx2 - 0.95, pz(z02 + 1.45) - 0.21, 0.12, { align: "center", a: 0.72 });
+  P.text("LIVING", Rx2 - 0.3, pz(z02 + 4.6), 0.15, { weight: 600, align: "center", track: 0.16 });
+  P.text(livA.toFixed(1) + " M\xB2", Rx2 - 0.3, pz(z02 + 4.6) - 0.21, 0.12, { align: "center", a: 0.72 });
+  P.text("PORCH", x02 + 3.5, pz(zf2 + 1), 0.13, { align: "center", a: 0.85, track: 0.2 });
+  P.line(cutSec, pz(z02 - 0.75), cutSec, pz(zd2 + 1), 9e-3, INK, 0.7, [0.32, 0.08, 0.05, 0.08]);
+  for (const z of [z02 - 0.97, zd2 + 1.25]) {
+    P.c.save();
+    P.c.strokeStyle = INK;
+    P.c.lineWidth = 0.012 * ppm;
+    P.c.beginPath();
+    P.c.arc(cutSec * ppm, (B - pz(z)) * ppm, 0.22 * ppm, 0, 7);
+    P.c.stroke();
+    P.c.restore();
+    P.text("A", cutSec, pz(z) - 0.07, 0.2, { align: "center", weight: 600, track: 0 });
+  }
+  dimension(P, x02, x02 + W2, pz(0.62), (W2 * 1e3).toFixed(0).replace(/(\d)(\d{3})$/, "$1 $2"));
+  {
+    const s = 11.15, t = pz(8.2);
+    P.poly([[s, t + 0.5], [s - 0.2, t - 0.25], [s, t - 0.1], [s + 0.2, t - 0.25]], 9e-3, INK, 1, true);
+    P.text("N", s, t + 0.7, 0.2, { align: "center", weight: 600, track: 0 });
+  }
+  title(P, "03", "FLOOR PLAN", "SCALE 1:50 \xB7 CUT AT +" + CAB.cutPlan.toFixed(2), 0.75, 0.9);
+  const E = board(A, H, ppm);
+  for (const [y] of lv.slice(1)) E.line(0, y, A, y, 8e-3, RED, 0.7);
+  for (const x of [x02, x02 + W2]) E.line(x, 0, x, HE2, 8e-3, RED, 0.5);
+  {
+    const tb = board(A, H, ppm);
+    for (const tr of TREES) treeSide(tb, tr, tr.x);
+    tb.knock(sil.elev);
+    E.c.drawImage(tb.cv, 0, 0);
+  }
+  E.line(0.2, 0, A - 0.02, 0, 0.03);
+  for (const [y, lab, name] of lv) level(E, x02 + W2 + OVH2 + 0.45, y, lab, name);
+  dimension(E, x02, x02 + W2, ridgeTop + 0.9, (W2 * 1e3).toFixed(0).replace(/(\d)(\d{3})$/, "$1 $2"));
+  title(E, "01", "FRONT ELEVATION", "SCALE 1:50", 0.75, H - 1);
+  E.line(0.3, 0.3, 0.3, H - 0.3, 0.012);
+  E.line(0.3, H - 0.3, A, H - 0.3, 0.012);
+  const S = board(B, H, ppm);
+  for (const [y] of lv.slice(1)) S.line(0, y, B, y, 8e-3, RED, 0.7);
+  for (const z of [z02, zf2, zd2]) S.line(z, 0, z, FFL2 + 0.2, 8e-3, RED, 0.5);
+  {
+    const tb = board(B, H, ppm);
+    for (const tr of TREES) if (tr.x >= cutSec) treeSide(tb, tr, tr.z);
+    tb.knock(sil.sec);
+    S.c.drawImage(tb.cv, 0, 0);
+  }
+  S.line(0, 0, B - 0.2, 0, 0.03);
+  for (const [y, lab, name] of lv) level(S, z02 - OVH2 - 0.45, y, lab, name, false);
+  dimension(S, z02, zf2, ridgeTop + 0.9, (L2 * 1e3).toFixed(0).replace(/(\d)(\d{3})$/, "$1 $2"));
+  S.text("BED", z02 + 1.45, FFL2 + 1.1, 0.13, { align: "center", weight: 600, track: 0.16, a: 0.85 });
+  S.text("LIVING", z02 + 5.2, FFL2 + 1.6, 0.13, { align: "center", weight: 600, track: 0.16, a: 0.85 });
+  title(S, "02", "LONG SECTION A", "SCALE 1:50", B - 5.6, H - 1);
+  S.line(0.02, H - 0.3, B - 0.3, H - 0.3, 0.012);
+  S.line(B - 0.3, 0.3, B - 0.3, H - 0.3, 0.012);
+  return [P.cv, E.cv, S.cv];
+}
+function paperMaterial(ft2, i, drawTex, notesCanvas, aniso2) {
+  const notes2 = new THREE4.CanvasTexture(notesCanvas);
+  notes2.colorSpace = THREE4.SRGBColorSpace;
+  notes2.anisotropy = aniso2;
+  drawTex.anisotropy = aniso2;
+  const m = new THREE4.MeshStandardMaterial({ color: 16777215, roughness: 0.93, metalness: 0, map: notes2 });
+  const paper = new THREE4.Color("#f4f1e9"), ink2 = new THREE4.Color("#171615");
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, ft2.uniforms, { uDrawTex: { value: drawTex }, uPaperL: { value: paper }, uInkL: { value: ink2 } });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;").replace("#include <project_vertex>", "#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+${ft2.PAPER_GLSL}
+uniform sampler2D uDrawTex; uniform vec3 uPaperL, uInkL; varying vec3 vWp;
+float pHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(pHash(i), pHash(i + vec2(1, 0)), f.x), mix(pHash(i + vec2(0, 1)), pHash(i + vec2(1, 1)), f.x), f.y); }`).replace("#include <map_fragment>", `{
+  vec2 q = vMapUv * vec2(${ft2.drawings[i].w.toFixed(2)}, ${ft2.drawings[i].h.toFixed(2)});
+  float fib = mix(0.5, pNoise(q * vec2(260.0, 34.0)), 1.0 - smoothstep(0.1, 0.4, fwidth(q.x * 260.0)));
+  vec3 col = uPaperL * (0.975 + 0.035 * fib);
+  float inkV = 1.0 - texture2D(uDrawTex, vMapUv).r;
+  col = mix(col, uInkL, inkV);
+  vec4 nt = texture2D(map, vMapUv);
+  col = mix(col, nt.rgb, nt.a);
+  diffuseColor.rgb = col;
+}`).replace("#include <dithering_fragment>", `#include <dithering_fragment>
+gl_FragColor.rgb = mix(gl_FragColor.rgb, uFtRed, ftOutline(vWp, ${i}));`);
+  };
+  m.customProgramCacheKey = () => "paper" + i;
+  return m;
+}
+
+// agent-skills/3d/flat-to-3d/demo/src/trees.js
+import * as THREE5 from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+var seed2 = 1;
+var rnd2 = () => (seed2 = seed2 * 16807 % 2147483647) / 2147483647;
+var tint = (g, hex) => {
+  const c = new THREE5.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  g.setAttribute("color", new THREE5.BufferAttribute(a, 3));
+  return g;
+};
+function pine(tr) {
+  seed2 = tr.seed * 97 + 1;
+  const { h, r } = tr, parts = [];
+  parts.push(tint(new THREE5.CylinderGeometry(0.06, 0.13, h * 0.42, 7).translate(0, h * 0.21, 0), "#5b4636"));
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), y = h * (0.17 + 0.66 * t), rr = r * Math.pow(1 - t * 0.86, 0.9) * (0.88 + rnd2() * 0.22), hh = h * (0.24 - 0.09 * t);
+    const g = new THREE5.ConeGeometry(rr, hh, 8, 1).translate((rnd2() - 0.5) * 0.08, y + hh / 2, (rnd2() - 0.5) * 0.08);
+    g.rotateY(rnd2() * 3);
+    parts.push(tint(g.toNonIndexed(), ["#2c4430", "#33503a", "#2f4934"][i % 3]));
+  }
+  return mergeGeometries(parts.map((g) => g.index ? g.toNonIndexed() : g));
+}
+function birch(tr) {
+  seed2 = tr.seed * 89 + 5;
+  const { h, r } = tr, parts = [];
+  parts.push(tint(new THREE5.CylinderGeometry(0.04, 0.09, h * 0.9, 7).translate(0, h * 0.45, 0).toNonIndexed(), "#ebe7dd"));
+  for (let i = 0; i < 9; i++) {
+    const a = rnd2() * 6.28, y = h * (0.42 + 0.5 * (i / 8)) + (rnd2() - 0.5) * 0.3, d = r * (0.55 - 0.35 * (i / 8)) * (0.4 + rnd2() * 0.6);
+    const g = new THREE5.IcosahedronGeometry(r * (0.3 + rnd2() * 0.16) * (1 - 0.35 * (i / 8)), 0);
+    g.scale(1, 1.25, 1).translate(Math.cos(a) * d, y, Math.sin(a) * d);
+    parts.push(tint(g, rnd2() < 0.2 ? "#b3a35a" : ["#7f9150", "#8c9c58", "#74874a"][i % 3]));
+  }
+  return mergeGeometries(parts);
+}
+function buildTrees() {
+  const mat = new THREE5.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
+  return TREES.map((tr) => {
+    const g = tr.kind === "pine" ? pine(tr) : birch(tr);
+    g.computeVertexNormals();
+    const m = new THREE5.Mesh(g, mat);
+    m.position.set(tr.x, 0, tr.z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.visible = false;
+    m.userData.tree = tr;
+    return m;
+  });
+}
+var backOut = (t) => {
+  const c = 1.4;
+  t = Math.min(Math.max(t, 0), 1);
+  return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+};
+
+// agent-skills/3d/flat-to-3d/demo/src/main.js
+var Q = new URLSearchParams(location.search);
+var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+var STEP = Q.has("step");
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+var $ = (s) => document.querySelector(s);
+var clamp012 = (x) => Math.min(Math.max(x, 0), 1);
+var DEG = Math.PI / 180;
+var phone = () => innerWidth < 760;
+window.__demo = { ready: null };
+var SCREENS = { lead: 0.3, projection: 1.56, gap: 0.23, material: 0.88, tail: 0.43 };
+var TOTAL = Object.values(SCREENS).reduce((a, b) => a + b, 0);
+var U = { p0: SCREENS.lead / TOTAL };
+U.p1 = U.p0 + SCREENS.projection / TOTAL;
+U.m0 = U.p1 + SCREENS.gap / TOTAL;
+U.m1 = U.m0 + SCREENS.material / TOTAL;
+var AUTO = TOTAL * (4 / SCREENS.projection);
+var STILL = U.p0 + (U.p1 - U.p0) * 0.62;
+var storyAt = (u) => ({ f: ss(U.p0, U.p1, u), m: ss(U.m0, U.m1, u) });
+$(".track").style.height = `${(1 + TOTAL) * 100}vh`;
+await document.fonts.load('600 20px "Barlow Condensed"').catch(() => {
+});
+await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
+await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+var t0 = performance.now();
+var canvas = $("#gl");
+var renderer = new THREE6.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+var DPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+renderer.toneMapping = THREE6.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE6.PCFSoftShadowMap;
+var scene = new THREE6.Scene();
+var DESK = new THREE6.Color("#1b1a19");
+scene.background = DESK;
+var camera = new THREE6.PerspectiveCamera(30, 1, 0.1, 300);
+var SUN = new THREE6.Vector3(-0.8, 0.5, 0.3).normalize();
+{
+  const sky = new THREE6.Scene();
+  sky.add(new THREE6.Mesh(new THREE6.SphereGeometry(50, 32, 16), new THREE6.ShaderMaterial({
+    side: THREE6.BackSide,
+    uniforms: { sun: { value: SUN.clone() } },
+    vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec3 d; uniform vec3 sun; void main(){ vec3 n = normalize(d); float h = n.y;
+      vec3 zen = vec3(0.56, 0.63, 0.76), hor = vec3(1.0, 0.94, 0.86) * 1.15, gnd = vec3(0.46, 0.44, 0.41);
+      vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.5)) : mix(hor * 0.45, gnd, pow(-h, 0.35));
+      float s = max(dot(n, sun), 0.0); c += vec3(1.0, 0.84, 0.64) * (pow(s, 18.0) * 1.2 + pow(s, 300.0) * 14.0);
+      gl_FragColor = vec4(c, 1.0); }`
+  })));
+  const pm = new THREE6.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(sky, 0.03).texture;
+  pm.dispose();
+  scene.environmentIntensity = 0.6;
+}
+var sun = new THREE6.DirectionalLight(16773599, 2.3);
+var SC = new THREE6.Vector3(6.5, 0, 7);
+sun.position.copy(SC).addScaledVector(SUN, 40);
+sun.target.position.copy(SC);
+sun.castShadow = true;
+{
+  const c = sun.shadow.camera;
+  c.left = -13;
+  c.right = 13;
+  c.top = 13;
+  c.bottom = -13;
+  c.near = 15;
+  c.far = 75;
+  sun.shadow.mapSize.setScalar(phone() ? 2048 : 4096);
+  sun.shadow.bias = -4e-4;
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 3;
+}
+scene.add(sun, sun.target, new THREE6.HemisphereLight(14674165, 13616824, 0.45));
+var { A: A2, B: B2, H: H2 } = SHEET;
+var cabin = buildCabin();
+var SWN = new THREE6.Vector3(0.62, 0.2, -0.76).normalize();
+var sweepRange = (() => {
+  const b = cabin.bounds, lo = b.min.clone().add(new THREE6.Vector3(-0.8, 0, -0.8)), hi = b.max.clone().add(new THREE6.Vector3(0.8, 1, 0.8));
+  let a = 1e9, z = -1e9;
+  for (const x of [lo.x, hi.x]) for (const y of [lo.y, hi.y]) for (const w of [lo.z, hi.z]) {
+    const d = SWN.x * x + SWN.y * y + SWN.z * w;
+    a = Math.min(a, d);
+    z = Math.max(z, d);
+  }
+  return [a - 0.2, z + 0.2];
+})();
+var ft = flatTo3D({
+  drawings: cornerSheet({ A: A2, B: B2, H: H2, section: "right" }),
+  // Ferrow's layout: the long section on the right wall
+  // how far each front travels: past the ridge and chimney, past the steps, almost across the plan (Ferrow's rule)
+  reach: [CAB.ridgeTop + 1.1, CAB.zd + 0.6 + 1, A2 - 0.6],
+  sweep: { normal: SWN.toArray(), range: sweepRange },
+  colors: { sun: SUN.toArray() }
+});
+var material = makeMaterials(ft, CAB);
+var depthMat = ft.depthMaterial();
+var model = new THREE6.Group();
+model.name = "cabin";
+var groups = /* @__PURE__ */ new Map();
+for (const p of cabin.parts) {
+  const k = p.kind + "|" + p.shell;
+  if (!groups.has(k)) groups.set(k, { kind: p.kind, shell: p.shell, geos: [] });
+  groups.get(k).geos.push(p.geo);
+}
+var tris = 0;
+for (const g of groups.values()) {
+  const geo = mergeGeometries2(g.geos);
+  tris += geo.attributes.position.count / 3;
+  const mesh = new THREE6.Mesh(geo, material(g.kind, g.shell));
+  mesh.castShadow = g.kind !== "glass";
+  mesh.receiveShadow = true;
+  mesh.customDepthMaterial = depthMat;
+  mesh.name = g.kind;
+  if (g.kind === "glass") mesh.renderOrder = 2;
+  model.add(mesh);
+}
+var PEN3D = [2.1, 1.3, 0.8];
+var ink = new THREE6.Group();
+ink.name = "ink";
+var inkLines = cabin.edges.map((e, i) => {
+  const l = ft.inkLines(e, { width: PEN3D[i] });
+  ink.add(l);
+  return l;
+});
+var cabinRoot = new THREE6.Group();
+cabinRoot.add(model, ink);
+scene.add(cabinRoot);
+var ghost = new THREE6.Group();
+ghost.visible = false;
+var ghostLines = cabin.edges.map((e) => {
+  const l = ft.inkLines(e, { color: "#e3594b", width: 1, ghost: true, opacity: 0.38 });
+  ghost.add(l);
+  return l;
+});
+scene.add(ghost, ft.frontGroup);
+var proj = ft.projectors(cabin.keyPoints, { width: 1.05, nodeSize: 7 * DPR });
+scene.add(proj.group);
+var maxTex = renderer.capabilities.maxTextureSize;
+var PPM = Math.min(phone() ? 110 : 160, Math.floor((maxTex - 8) / B2));
+var drawPens = [7, 4.2, 2.4].map((w) => 1.4 * w * PPM / 236);
+var CUTS = [[ft.cutAt(0, [0, CAB.cutPlan, 0]), 1e4, 1e4], [1e4, 1e4, 1e4], [1e4, 1e4, ft.cutAt(2, [CAB.cutSec, 0, 0])]];
+var drawings = [0, 1, 2].map((i) => ft.renderDrawing(renderer, cabinRoot, i, { ppm: PPM, cut: CUTS[i], lines: inkLines.map((l, k) => ({ material: l.material, width: drawPens[k] })) }));
+var notes = paintNotes(phone() ? 100 : 150);
+var aniso = renderer.capabilities.getMaxAnisotropy();
+var panels = [0, 1, 2].map((i) => {
+  const m = new THREE6.Mesh(new THREE6.PlaneGeometry(1, 1), paperMaterial(ft, i, drawings[i].texture, notes[i], aniso));
+  m.matrixAutoUpdate = false;
+  m.matrix.copy(ft.panelMatrix(i));
+  m.receiveShadow = true;
+  m.name = ft.drawings[i].name + " sheet";
+  scene.add(m);
+  return m;
+});
+var desk = new THREE6.Mesh(new THREE6.PlaneGeometry(120, 120), new THREE6.MeshStandardMaterial({ color: new THREE6.Color("#151413"), roughness: 0.92 }));
+desk.rotation.x = -Math.PI / 2;
+desk.position.set(A2 / 2, -4e-3, B2 / 2);
+desk.receiveShadow = true;
+scene.add(desk);
+var trees = buildTrees();
+trees.forEach((t) => scene.add(t));
+var treeD = TREES.map((t) => SWN.x * t.x + SWN.z * t.z);
+var TREE_END = Math.max(sweepRange[1] + 4.5, Math.max(...treeD) + 3.2);
+function growTrees(m) {
+  const sw = m <= 0 ? -1e4 : sweepRange[0] + (TREE_END - sweepRange[0]) * m;
+  let grown = 0;
+  trees.forEach((t, i) => {
+    const g = m <= 0 ? 0 : m >= 1 ? 1 : backOut((sw - treeD[i]) / 3.2), k = 0.55 + 0.45 * clamp012(g);
+    t.visible = g > 1e-3;
+    t.scale.set(k, Math.max(g, 1e-3), k);
+    t.userData.g = g;
+    if (g > 0.98) grown++;
+  });
+  return grown;
+}
+var sweepPlane = new THREE6.Mesh(new THREE6.PlaneGeometry(15, 15), new THREE6.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  side: THREE6.DoubleSide,
+  uniforms: { uC: { value: new THREE6.Color("#e3594b") } },
+  vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `varying vec2 v; uniform vec3 uC; void main(){ vec2 g = abs(fract(v * 15.0) - 0.5) / fwidth(v * 15.0);
+    float grid = 1.0 - min(min(g.x, g.y), 1.0); float fall = 1.0 - smoothstep(0.2, 0.5, length(v - 0.5));
+    gl_FragColor = vec4(uC, (0.05 + 0.2 * grid) * fall); }`
+}));
+sweepPlane.quaternion.setFromUnitVectors(new THREE6.Vector3(0, 0, 1), SWN);
+sweepPlane.visible = false;
+sweepPlane.renderOrder = 9;
+scene.add(sweepPlane);
+var buildMs = performance.now() - t0;
+var TARGET = new THREE6.Vector3(7.3, 2.1, 6.5);
+function placeCamera(u) {
+  const w = innerWidth, h = innerHeight, ph = phone(), aspect = w / h;
+  const fov = ph ? 34 : 30, vf = fov * DEG / 2, hf = Math.atan(Math.tan(vf) * aspect);
+  const R = ph ? 7.4 : 7.5;
+  const dist = R / Math.sin(Math.min(vf, hf * (ph ? 1.08 : 1))) * (1.04 - 0.07 * u);
+  const yaw = (-37 - 5 * u) * DEG, pitch = (31 - 3 * u) * DEG;
+  camera.fov = fov;
+  camera.aspect = aspect;
+  camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(TARGET);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(TARGET);
+  camera.near = Math.max(0.5, dist - 30);
+  camera.far = dist + 60;
+  if (ph) camera.setViewOffset(w, h, 0, h * 0.2, w, h);
+  else camera.setViewOffset(w, h, w * 0.085, -h * 0.01, w, h);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  document.documentElement.style.setProperty("--panel-h", $(".panel").offsetHeight + "px");
+}
+addEventListener("resize", resize);
+resize();
+new ResizeObserver(() => document.documentElement.style.setProperty("--panel-h", $(".panel").offsetHeight + "px")).observe($(".panel"));
+var st = { u: 0, target: 0, playing: false, playT: 0, k: 1, xray: Q.has("xray"), mode: Q.get("mode") === "first" ? "black" : "grey", clock: 0, f: 0, m: 0, grown: 0, nodes: 0 };
+var maxScroll = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
+var scrollU = () => clamp012(scrollY / maxScroll());
+var toScroll = (u) => window.scrollTo(0, Math.round(u * maxScroll()));
+function play() {
+  st.playing = true;
+  st.playT = 0;
+  st.u = st.target = 0;
+  toScroll(0);
+  window.__demo.ready = performance.now();
+}
+function stop() {
+  if (!st.playing) return;
+  st.playing = false;
+  st.target = st.u;
+}
+addEventListener("scroll", () => {
+  if (!st.playing) st.target = scrollU();
+}, { passive: true });
+addEventListener("wheel", stop, { passive: true });
+addEventListener("touchstart", stop, { passive: true });
+addEventListener("keydown", (e) => {
+  if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key) && !e.target.closest("input")) stop();
+});
+canvas.addEventListener("pointerdown", stop);
+var slider = $("#story");
+var out = $("#storyOut");
+var note = $("#note");
+slider.addEventListener("input", () => {
+  stop();
+  st.u = st.target = slider.value / 1e3;
+  toScroll(st.u);
+  apply(st.u);
+});
+$("#replay").addEventListener("click", () => {
+  if (reduced) {
+    st.u = st.target = STILL;
+    toScroll(STILL);
+  } else play();
+});
+$("#slow").addEventListener("click", (e) => {
+  st.k = st.k === 1 ? 0.25 : 1;
+  e.currentTarget.setAttribute("aria-pressed", String(st.k !== 1));
+});
+var xrayBtn = $("#xray");
+function setXray(on) {
+  st.xray = on;
+  xrayBtn.setAttribute("aria-pressed", String(on));
+  document.body.classList.toggle("xray", on);
+}
+xrayBtn.addEventListener("click", () => setXray(!st.xray));
+function setMode(m) {
+  st.mode = m;
+  ft.uniforms.uFtCutBlack.value = m === "black" ? 1 : 0;
+  const r = document.querySelector(`input[name=cut][value=${m}]`);
+  if (r) r.checked = true;
+}
+document.querySelectorAll("input[name=cut]").forEach((r) => r.addEventListener("change", () => setMode(r.value)));
+setMode(st.mode);
+setXray(st.xray);
+if (Q.has("slow")) $("#slow").click();
+var capP = $("#capP");
+var capM = $("#capM");
+var chip = $("#chip");
+var rail = $(".rail");
+var railAt = [U.p0, U.m0, 1.01];
+[...rail.children].forEach((li, i) => li.style.setProperty("--w", (Math.min(railAt[i], 1) - (railAt[i - 1] || 0)).toFixed(3)));
+var fmt = (v) => v.toFixed(2);
+var lastChip = "";
+var lastNote = "";
+var labels = { plan: $("#lbPlan"), elev: $("#lbElev"), sec: $("#lbSec"), box: $("#lbBox"), sweep: $("#lbSweep") };
+var _v = new THREE6.Vector3();
+function placeLabel(el, p, on) {
+  el.style.opacity = on ? 1 : 0;
+  if (!on) return;
+  _v.copy(p).project(camera);
+  el.style.transform = `translate(${((_v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - _v.y) / 2 * innerHeight).toFixed(1)}px)`;
+}
+function page(u, f, m, t) {
+  const mid = (U.p1 + U.m0) / 2;
+  capP.style.opacity = (1 - ss(mid - 0.014, mid + 2e-3, u)).toFixed(3);
+  capM.style.opacity = ss(mid - 4e-3, mid + 0.014, u).toFixed(3);
+  let c = "";
+  if (f <= 5e-4) c = "<span><b>Sheet</b>Plan, elevation, section</span>";
+  else if (f < 0.9995) c = `<span><b>Plan</b>${fmt(t[0])} m up</span><span><b>Elevation</b>${fmt(t[1])} m out</span><span class="wide"><b>Section</b>${fmt(t[2])} m across</span>`;
+  else if (m <= 0) c = "<span><b>Projection</b>All three agree</span>";
+  else c = `<span><b>Material</b>${st.grown >= trees.length ? "The trees stand up" : m < 0.6 ? "The cladding goes on" : "Roof, glass, the spruce inside"}</span>`;
+  if (c !== lastChip) {
+    chip.innerHTML = c;
+    lastChip = c;
+  }
+  rail.style.setProperty("--p", u.toFixed(4));
+  let ri = 0;
+  while (ri < railAt.length - 1 && u > railAt[ri]) ri++;
+  [...rail.children].forEach((li, i) => li.classList.toggle("on", i === ri));
+  if (document.activeElement !== slider) slider.value = Math.round(u * 1e3);
+  out.textContent = f < 0.9995 ? `Projection ${Math.round(f * 100)}%` : m < 0.9995 ? `Material ${Math.round(m * 100)}%` : "Built";
+  let n;
+  if (st.xray && f > 5e-4 && f < 0.9995) n = "X-ray: the three fronts, and in faint red the parts of the cabin they have not all reached yet. A node marks a corner once all three agree on it.";
+  else if (st.xray && m > 0 && m < 1) n = "X-ray: the sweep plane. Ink ahead of it, charred larch, black steel and oak behind it. The trees stand up 4.5 m behind it.";
+  else if (st.mode === "black" && f < 0.9995) n = "The first try: the cut filled black while the fronts move. Every rafter and collar they slice flickers into a black bar.";
+  else if (f <= 5e-4) n = "Three drawings of one cabin, rendered from the model itself. Scroll, drag the slider or press Replay.";
+  else if (f < 0.9995) n = "Each front leaves its drawing at its own speed, so all three arrive together. The cabin is drawn only inside the box where all three have passed.";
+  else if (m <= 0) n = "The whole cabin in ink: paper white, the drawing's own lines, grey where a front cut it.";
+  else n = "One material, two looks: ink ahead of the sweep, the real materials behind it, a red line where it passes.";
+  if (n !== lastNote) {
+    note.textContent = n;
+    lastNote = n;
+  }
+  const on = st.xray && f > 5e-4 && f < 0.9995, C = ft.corner, N = ft.drawings.map((d) => d.n);
+  const at = (a, b, c2) => C.clone().addScaledVector(N[0], t[0] * a).addScaledVector(N[1], t[1] * b).addScaledVector(N[2], t[2] * c2);
+  placeLabel(labels.plan, at(1, 0.55, 0.55), on);
+  placeLabel(labels.elev, at(0.1, 1, 0.45), on);
+  placeLabel(labels.sec, at(0.1, 0.55, 1), on);
+  placeLabel(labels.box, at(1, 1, 1), on);
+  if (on) {
+    labels.plan.lastChild.textContent = `${fmt(t[0])} m up`;
+    labels.elev.lastChild.textContent = `${fmt(t[1])} m out`;
+    labels.sec.lastChild.textContent = `${fmt(t[2])} m across`;
+  }
+  const swOn = st.xray && m > 1e-3 && m < 0.999;
+  sweepPlane.visible = swOn;
+  if (swOn) {
+    sweepPlane.position.copy(TARGET).addScaledVector(SWN, ft.state.sweep - SWN.dot(TARGET));
+  }
+  placeLabel(labels.sweep, sweepPlane.position.clone().add(new THREE6.Vector3(0, 3.2, 0)), swOn);
+}
+function apply(u) {
+  const { f, m } = storyAt(u);
+  st.f = f;
+  st.m = m;
+  ft.set({ projection: f, material: m });
+  cabinRoot.visible = f > 5e-4;
+  const t = [f * ft.reach.x, f * ft.reach.y, f * ft.reach.z];
+  st.nodes = proj.update(t, ss(0, 0.03, f) * (1 - ss(0, 0.33, m)));
+  ghost.visible = st.xray && f < 0.9995;
+  ft.fronts.forEach((fm) => {
+    fm.material.uniforms.uFill.value = st.xray ? 0.1 : 0.035;
+  });
+  st.grown = growTrees(m);
+  placeCamera(u);
+  page(u, f, m, t);
+}
+function advance(ms) {
+  const dt = Math.min(ms, 50) / 1e3;
+  st.clock += dt;
+  if (st.playing) {
+    st.playT += dt * st.k;
+    st.u = st.target = clamp012(st.playT / AUTO);
+    toScroll(st.u);
+    if (st.u >= 1) st.playing = false;
+  } else if (reduced) st.u = st.target;
+  else {
+    st.u += (st.target - st.u) * (1 - Math.exp(-dt * 10 * st.k));
+    if (Math.abs(st.target - st.u) < 1e-4) st.u = st.target;
+  }
+}
+var last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!STEP) advance(now - last);
+  last = now;
+  apply(st.u);
+  renderer.render(scene, camera);
+}
+apply(STILL);
+renderer.compile(scene, camera);
+renderer.render(scene, camera);
+document.body.classList.add("is-built");
+$("#stats").textContent = `${cabin.parts.length} solids in ${model.children.length} meshes, ${Math.round(tris).toLocaleString("en")} triangles. The three drawings are renders of them (${Math.round(buildMs)} ms to build and draw).`;
+if (Q.has("u")) {
+  st.u = st.target = clamp012(parseFloat(Q.get("u")));
+  toScroll(st.u);
+  window.__demo.ready = performance.now();
+} else if (reduced) {
+  st.u = st.target = STILL;
+  toScroll(STILL);
+  window.__demo.ready = performance.now();
+} else play();
+requestAnimationFrame(frame);
+var PW = Math.round(innerWidth / (phone() ? 1 : 2));
+var PH = Math.round(innerHeight / (phone() ? 1 : 2));
+var floatType = THREE6.FloatType;
+var posRT = new THREE6.WebGLRenderTarget(PW, PH, { type: floatType, depthBuffer: true });
+var colRT = new THREE6.WebGLRenderTarget(PW, PH, { depthBuffer: true });
+var hideable = [ink, ghost, ft.frontGroup, proj.group, sweepPlane, desk, ...panels, ...trees];
+function offscreen(rt, fn, { probe = false, keep = [] } = {}) {
+  const vis = hideable.map((o) => o.visible), bg = scene.background;
+  if (probe) {
+    hideable.forEach((o) => {
+      if (!keep.includes(o)) o.visible = false;
+    });
+    scene.background = null;
+    ft.uniforms.uFtProbe.value = 1;
+  } else {
+    [ft.frontGroup, proj.group, sweepPlane, ghost, ...trees].forEach((o) => {
+      if (!keep.includes(o)) o.visible = false;
+    });
+  }
+  const vp = renderer.getViewport(new THREE6.Vector4());
+  renderer.setViewport(0, 0, PW, PH);
+  renderer.setRenderTarget(rt);
+  renderer.setClearColor(0, 0);
+  renderer.clear();
+  fn();
+  renderer.render(scene, camera);
+  const buf = probe ? new Float32Array(PW * PH * 4) : new Uint8Array(PW * PH * 4);
+  renderer.readRenderTargetPixels(rt, 0, 0, PW, PH, buf);
+  renderer.setRenderTarget(null);
+  renderer.setViewport(vp);
+  renderer.setClearColor(0, 1);
+  hideable.forEach((o, i) => {
+    o.visible = vis[i];
+  });
+  scene.background = bg;
+  ft.uniforms.uFtProbe.value = 0;
+  return buf;
+}
+var setFM = (f, m) => () => {
+  ft.set({ projection: f, material: m });
+  cabinRoot.visible = f > 5e-4;
+};
+var positions = (f, m = 0) => offscreen(posRT, setFM(f, m), { probe: true });
+var colours = (f, m) => offscreen(colRT, setFM(f, m));
+var restore = () => apply(st.u);
+var DN = ft.drawings.map((d) => d.n);
+var C0 = ft.corner;
+var distOf = (x, y, z) => DN.map((n) => (x - C0.x) * n.x + (y - C0.y) * n.y + (z - C0.z) * n.z);
+function agreement(fs = [0.25, 0.5, 0.75]) {
+  placeCamera(st.u);
+  const full = positions(1), out2 = [];
+  for (const f of fs) {
+    const p = positions(f), t = [f * ft.reach.x, f * ft.reach.y, f * ft.reach.z];
+    let drawn = 0, outside = 0, maxOut = 0, inFull = 0, matched = 0;
+    for (let i = 0; i < PW * PH; i++) {
+      const o = i * 4;
+      if (p[o + 3] > 0.5) {
+        drawn++;
+        const d = distOf(p[o], p[o + 1], p[o + 2]), over = Math.max(d[0] - t[0], d[1] - t[1], d[2] - t[2]);
+        if (over > 0.01) {
+          outside++;
+          maxOut = Math.max(maxOut, over);
+        }
+      }
+      if (full[o + 3] > 0.5) {
+        const d = distOf(full[o], full[o + 1], full[o + 2]);
+        if (d[0] < t[0] - 0.02 && d[1] < t[1] - 0.02 && d[2] < t[2] - 0.02) {
+          inFull++;
+          if (p[o + 3] > 0.5 && Math.hypot(p[o] - full[o], p[o + 1] - full[o + 1], p[o + 2] - full[o + 2]) < 0.01) matched++;
+        }
+      }
+    }
+    out2.push({ f, drawn, outside, maxOut: +maxOut.toFixed(4), inFull, matched });
+  }
+  restore();
+  return { size: [PW, PH], full: full.filter((v, i) => i % 4 === 3 && v > 0.5).length, frames: out2 };
+}
+function points(n = 300, fs = Array.from({ length: 19 }, (_, i) => 0.05 + i * 0.05)) {
+  placeCamera(st.u);
+  let s = 7;
+  const rnd3 = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const thick = cabin.parts.filter((p) => p.shell && ["char", "roof", "plinth", "deck", "steel"].includes(p.kind) && !/step|cap|flue|floor/.test(p.name));
+  const full = positions(1), cand = [], a = new THREE6.Vector3(), b = new THREE6.Vector3(), c = new THREE6.Vector3(), q = new THREE6.Vector3();
+  for (let k = 0; k < 4e3 && cand.length < n; k++) {
+    const part = thick[Math.floor(rnd3() * thick.length)], pos = part.geo.attributes.position, tri = Math.floor(rnd3() * pos.count / 3);
+    a.fromBufferAttribute(pos, tri * 3);
+    b.fromBufferAttribute(pos, tri * 3 + 1);
+    c.fromBufferAttribute(pos, tri * 3 + 2);
+    let r1 = rnd3(), r2 = rnd3();
+    if (r1 + r2 > 1) {
+      r1 = 1 - r1;
+      r2 = 1 - r2;
+    }
+    const P = a.clone().multiplyScalar(1 - r1 - r2).addScaledVector(b, r1).addScaledVector(c, r2);
+    q.copy(P).project(camera);
+    if (Math.abs(q.x) > 0.98 || Math.abs(q.y) > 0.98) continue;
+    const px = Math.floor((q.x + 1) / 2 * PW), py = Math.floor((q.y + 1) / 2 * PH), o = (py * PW + px) * 4;
+    if (full[o + 3] < 0.5 || Math.hypot(full[o] - P.x, full[o + 1] - P.y, full[o + 2] - P.z) > 0.04) continue;
+    const d = distOf(P.x, P.y, P.z);
+    cand.push({ o, P, fStar: Math.max(d[0] / ft.reach.x, d[1] / ft.reach.y, d[2] / ft.reach.z) });
+  }
+  let early = 0, late = 0, checked = 0;
+  const ex = [];
+  for (const f of fs) {
+    const p = positions(f);
+    for (const pt of cand) {
+      if (Math.abs(f - pt.fStar) < 0.012) continue;
+      const drawn = p[pt.o + 3] > 0.5 && Math.hypot(p[pt.o] - pt.P.x, p[pt.o + 1] - pt.P.y, p[pt.o + 2] - pt.P.z) < 0.04;
+      checked++;
+      if (drawn && f < pt.fStar) {
+        early++;
+        if (ex.length < 4) ex.push({ f, fStar: +pt.fStar.toFixed(3), P: pt.P.toArray().map((v) => +v.toFixed(2)), drawn });
+      }
+      if (!drawn && f > pt.fStar) {
+        late++;
+        if (ex.length < 4) ex.push({ f, fStar: +pt.fStar.toFixed(3), P: pt.P.toArray().map((v) => +v.toFixed(2)), drawn });
+      }
+    }
+  }
+  restore();
+  return { points: cand.length, frames: fs.length, checked, early, late, examples: ex };
+}
+function sweepProbe(m = 0.5) {
+  placeCamera(st.u);
+  const pos = positions(1, m), sw = ft.state.sweep;
+  const ink0 = colours(1, 0), mid = colours(1, m), mat1 = colours(1, 1);
+  let behind = 0, bOK = 0, ahead = 0, aOK = 0, lumInk = 0, lumMat = 0, nI = 0, nM = 0;
+  const lum = (b, o) => (0.2126 * b[o] + 0.7152 * b[o + 1] + 0.0722 * b[o + 2]) / 255;
+  const diff = (x, y, o) => (Math.abs(x[o] - y[o]) + Math.abs(x[o + 1] - y[o + 1]) + Math.abs(x[o + 2] - y[o + 2])) / 3;
+  for (let i = 0; i < PW * PH; i++) {
+    const o = i * 4;
+    if (pos[o + 3] < 0.5) continue;
+    const side = SWN.x * pos[o] + SWN.y * pos[o + 1] + SWN.z * pos[o + 2] - sw;
+    lumInk += lum(ink0, o);
+    nI++;
+    lumMat += lum(mat1, o);
+    nM++;
+    if (Math.abs(side) < 0.15) continue;
+    if (side < 0) {
+      behind++;
+      if (diff(mid, mat1, o) < 4) bOK++;
+    } else {
+      ahead++;
+      if (diff(mid, ink0, o) < 4) aOK++;
+    }
+  }
+  restore();
+  return { m, behind, behindMatch: behind ? bOK / behind : 0, ahead, aheadMatch: ahead ? aOK / ahead : 0, inkLum: lumInk / nI, matLum: lumMat / nM };
+}
+function align() {
+  const { x0: x02, z0: z02, W: W2, T: T2, FFL: FFL2, HE: HE2, OVH: OVH2, Rx: Rx2, ridgeU: ridgeU2, ridgeTop, zf: zf2, zd: zd2, chimney: CH2, cutSec } = CAB, Vr = ridgeTop - ridgeU2;
+  const ro = (x) => HE2 + (x - x02);
+  const pts = [
+    // plan: the walls where the cut passes, the openings, the deck and steps, the flue
+    [0, [[x02, 1, z02], [x02 + W2, 1, z02], [x02, 1, zf2], [x02 + W2, 1, zf2], [x02, 1, z02 + 3], [x02 + 1, 1, zf2], [x02, 0.3, zd2], [x02 + W2, 0.3, zd2], [x02 + 0.75, 0.1, zd2 + 0.6], [x02 + 3.35, 1.65, z02 + 3.37]]],
+    // elevation: the verge, the door and window, the deck, the chimney
+    [1, [[x02 - OVH2, HE2 - OVH2, 20], [x02 - OVH2, HE2 - OVH2 + Vr, 20], [Rx2, ridgeTop, 20], [x02 + W2 + OVH2, HE2 - OVH2 + Vr, 20], [x02 + 1, FFL2, 20], [x02 + 2, FFL2 + 2.15, 20], [x02 + 2.6, FFL2 + 0.5, 20], [x02 + 3.9, FFL2 + 2.15, 20], [x02, FFL2 - 0.03, 20], [CH2.x0 - 0.05, CH2.top + 0.06, 20], [CH2.x1 + 0.05, CH2.top, 20]]],
+    // section: the cut gables, the roof cut and the ridge beyond, the deck, a collar cut across, the chimney
+    [2, [[A2, 2, z02], [A2, 2, zf2], [A2, ro(cutSec), z02 - OVH2], [A2, ridgeTop, z02 - OVH2], [A2, ridgeTop, zf2 + OVH2], [A2, FFL2 - 0.03, zd2], [A2, 0.15, zd2 + 0.6], [A2, 3.8, z02 + 1.6], [A2, CH2.top + 0.06, CH2.z0 - 0.05]]]
+  ];
+  const res = [];
+  let worst = 0;
+  for (const [i, list] of pts) {
+    const rt = drawings[i], w = rt.width, h = rt.height, buf = new Uint8Array(w * h * 4);
+    renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+    const cam = ft.camera(i);
+    const minInk = (uv, r = 3) => {
+      let mn = 255;
+      const cx = Math.round(uv[0] * w - 0.5), cy = Math.round(uv[1] * h - 0.5);
+      for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < w && y < h) mn = Math.min(mn, buf[(y * w + x) * 4]);
+      return mn / 255;
+    };
+    let hit = 0, paper = 0;
+    const centre = ft.toSheet(i, new THREE6.Vector3(Rx2, 2.5, (z02 + zf2) / 2));
+    for (const p of list) {
+      const P = new THREE6.Vector3(...p), uv = ft.toSheet(i, P);
+      const n = P.clone().project(cam), err = Math.hypot((n.x + 1) / 2 - uv[0], (n.y + 1) / 2 - uv[1]) * Math.max(ft.drawings[i].w, ft.drawings[i].h);
+      worst = Math.max(worst, err);
+      if (minInk(uv) < 0.5) hit++;
+      const dx = uv[0] - centre[0], dy = uv[1] - centre[1], l = Math.hypot(dx * ft.drawings[i].w, dy * ft.drawings[i].h) || 1;
+      if (minInk([uv[0] + dx * ft.drawings[i].w / l * 0.35 / ft.drawings[i].w, uv[1] + dy * ft.drawings[i].h / l * 0.35 / ft.drawings[i].h], 1) > 0.85) paper++;
+    }
+    res.push({ drawing: ft.drawings[i].name, points: list.length, onInk: hit, controlsOnPaper: paper, texels: [w, h] });
+  }
+  return { drawings: res, worstMapError: worst };
+}
+function cutFill(f = 0.5) {
+  placeCamera(st.u);
+  const pos = positions(f), pos2 = positions(f + 6e-3), res = {};
+  for (const mode of ["grey", "black"]) {
+    ft.uniforms.uFtCutBlack.value = mode === "black" ? 1 : 0;
+    const a = colours(f, 0), b = colours(f + 6e-3, 0);
+    let n = 0, dark = 0, flips = 0;
+    for (let i = 0; i < PW * PH; i++) {
+      const o = i * 4;
+      if (pos[o + 3] < 0.5 || pos2[o + 3] < 0.5) continue;
+      n++;
+      const la = (0.2126 * a[o] + 0.7152 * a[o + 1] + 0.0722 * a[o + 2]) / 255, lb = (0.2126 * b[o] + 0.7152 * b[o + 1] + 0.0722 * b[o + 2]) / 255;
+      if (la < 0.12) dark++;
+      if (Math.abs(la - lb) > 0.4) flips++;
+    }
+    res[mode] = { pixels: n, dark: dark / n, flips: flips / n };
+  }
+  ft.uniforms.uFtCutBlack.value = st.mode === "black" ? 1 : 0;
+  restore();
+  return res;
+}
+function order(n = 400) {
+  let worst = 0, firstFull = null, firstMat = null;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, { f, m } = storyAt(u);
+    if (f < 0.9995) worst = Math.max(worst, m);
+    if (firstFull === null && f >= 0.9995) firstFull = u;
+    if (firstMat === null && m > 0) firstMat = u;
+  }
+  return { maxMaterialBeforeFull: worst, firstFull, firstMaterial: firstMat, windows: U };
+}
+function treeCheck(ms = [0.2, 0.4, 0.6, 0.8]) {
+  const out2 = ms.map((m) => {
+    growTrees(m);
+    const sw = sweepRange[0] + (TREE_END - sweepRange[0]) * m;
+    return { m, trees: trees.map((t, i) => ({ up: t.visible, reached: sw > treeD[i] })) };
+  });
+  restore();
+  return out2;
+}
+function perf(frames = 30) {
+  const gl = renderer.getContext(), px = new Uint8Array(4), times = [];
+  for (let i = 0; i < frames; i++) {
+    const a = performance.now();
+    renderer.render(scene, camera);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    times.push(performance.now() - a);
+  }
+  times.sort((a, b) => a - b);
+  return { median: +times[frames >> 1].toFixed(2) };
+}
+function drawingImage(i, max = 1600) {
+  const rt = drawings[i], w = rt.width, h = rt.height, buf = new Uint8Array(w * h * 4);
+  renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const x = c.getContext("2d"), img = x.createImageData(w, h);
+  for (let y = 0; y < h; y++) img.data.set(buf.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+  x.putImageData(img, 0, 0);
+  const k = Math.min(1, max / Math.max(w, h)), o = document.createElement("canvas");
+  o.width = Math.round(w * k);
+  o.height = Math.round(h * k);
+  o.getContext("2d").drawImage(c, 0, 0, o.width, o.height);
+  return o.toDataURL("image/png");
+}
+function seek(u) {
+  st.playing = false;
+  st.u = st.target = clamp012(u);
+  toScroll(st.u);
+  apply(st.u);
+  renderer.render(scene, camera);
+  return window.__demo.state;
+}
+window.__demo = {
+  // a new object, not Object.assign: assign would copy the state getter's value once
+  ready: window.__demo.ready,
+  get state() {
+    return { u: st.u, target: st.target, projection: st.f, material: st.m, travelled: [...ft.state.travelled], sweep: ft.state.sweep, playing: st.playing, k: st.k, xray: st.xray, mode: st.mode, grown: st.grown, nodes: st.nodes, clock: st.clock, windows: U, still: STILL };
+  },
+  THREE: THREE6,
+  renderer,
+  scene,
+  camera,
+  model,
+  ft,
+  ink,
+  cabinRoot,
+  drawings,
+  fronts: () => ({ corner: ft.corner.toArray(), axes: DN.map((n) => n.toArray()), travelled: [...ft.state.travelled], reach: ft.reach.toArray() }),
+  sweep: () => ({ normal: SWN.toArray(), offset: ft.state.sweep }),
+  seek,
+  replay: () => $("#replay").click(),
+  setMode,
+  setXray,
+  step: (ms) => {
+    advance(ms);
+    apply(st.u);
+    renderer.render(scene, camera);
+  },
+  agreement,
+  points,
+  sweepProbe,
+  align,
+  cutFill,
+  order,
+  trees: treeCheck,
+  perf,
+  drawingImage,
+  appearsAt: ft.appearsAt(cabin.bounds),
+  probeSize: [PW, PH],
+  floatType
+};
+</script>
+</body>
+</html>

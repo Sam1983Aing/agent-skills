@@ -1,0 +1,4 @@
+interface:
+  display_name: "Scene Film"
+  short_description: "A film drawn by the page's own 3D, frame by frame"
+  default_prompt: "Use $scene-film to render a film of this page's 3D scene, frame by frame through a view hook, and play it on phones in place of the live scene."

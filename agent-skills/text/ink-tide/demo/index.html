@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ink Tide and Wind · Vanilla JavaScript · DOM and CSS masks</title>
+<meta name="description" content="A headline that keeps living once it has set: every seven seconds a soft band of light ink runs through the capitals, line after line, and the serif accent sways letter by letter about its baseline like grass in slow wind.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Barlow+Condensed:wght@300;500;600&family=EB+Garamond:ital,wght@1,500&display=swap">
+<style>
+/* ---------- Staging: Ferrow's hero on its drafting sheet. Not part of the technique. ---------- */
+:root {
+  --paper: #f4f1e9; --paper2: #ece8dd; --ink: #171615; --ink2: #4a4744; --red: #c8372d; --red-lt: #e3594b; --wild: #2f5a3f;
+  --rule: rgba(23, 22, 21, .16);
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif; --caps: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pad: clamp(18px, 2.6vw, 44px);
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html { background: var(--paper) }
+body { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  background: var(--paper);
+  background-image: linear-gradient(rgba(23, 22, 21, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(23, 22, 21, .04) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px }
+a { color: inherit }
+.sheet { position: fixed; inset: clamp(10px, 2vw, 26px); border: 1px solid var(--rule); pointer-events: none }
+.sheet span { position: absolute; font: 500 11px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2); opacity: .8 }
+.sheet .tl { left: 14px; top: 14px } .sheet .tr { right: 14px; top: 14px } .sheet .bl { left: 14px; bottom: 14px }
+.sheet .tl b { font: 500 22px/1 var(--caps); letter-spacing: 0; margin-right: 10px; vertical-align: -5px }
+.sheet i { position: absolute; left: 14px; top: 44px; width: 120px; height: 1px; background: var(--red) }
+
+main { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 24px;
+  padding: clamp(56px, 10vh, 110px) var(--pad) clamp(28px, 5vh, 56px) }
+.hero { text-align: center; justify-self: center; max-width: 900px }
+.kick { display: inline-flex; align-items: center; gap: 12px; margin: 0; font: 500 13px/1 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: rgb(23 22 21 / .68) }
+.kick b { width: 7px; height: 7px; background: var(--red); box-shadow: 0 0 14px 4px rgb(200 55 45 / .25) }
+.kick i { width: 1px; height: 14px; background: rgb(23 22 21 / .3) }
+.kick s { display: inline-flex; gap: 3px; text-decoration: none } .kick s u { width: 5px; height: 5px; background: var(--red) } .kick s u:last-child { background: none; box-shadow: inset 0 0 0 1px var(--red) }
+/* Ferrow's hero headline, Ink set: two lines of condensed capitals, then "in" light and "wild places." in the serif. */
+.h { position: relative; margin: 24px 0 26px; font-weight: 300; font-size: clamp(46px, 6vw, 100px); line-height: 1; letter-spacing: -.02em }   /* 86 px at 1440, as measured on Ferrow */
+.h .ln { display: block; padding-bottom: .08em }
+.h .caps { font: 600 .96em/1 var(--caps); text-transform: uppercase; letter-spacing: .005em }
+.h em { font: italic 500 1.06em/.9 "EB Garamond", Georgia, serif; color: var(--wild); letter-spacing: -.005em }
+.sub { margin: 0 auto; max-width: 33em; font-size: clamp(16px, 1.15vw, 19px); line-height: 1.5; color: rgb(23 22 21 / .82) }
+.btns { display: flex; justify-content: center; align-items: center; gap: 28px; margin: 30px 0 0 }
+.btn { position: relative; display: inline-flex; align-items: center; padding: 15px 22px 14px; background: var(--ink); color: var(--paper); text-decoration: none;
+  font: 500 14px/1 var(--caps); letter-spacing: .16em; text-transform: uppercase }
+.btn::before { content: ""; position: absolute; left: 0; top: 0; width: 8px; height: 8px; background: var(--red) }
+.lnk { font: 500 14px/1 var(--caps); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; padding: 8px 0; border-bottom: 1px solid currentColor }
+:is(.btn, .lnk):focus-visible { outline: 2px solid var(--red); outline-offset: 4px }
+.fade { animation: fade .6s ease both }
+@keyframes fade { from { opacity: 0 } }
+
+/* ---------- The technique, part 1: Ink tide. Each capital word is two copies, the heavy weight on top and the light
+   weight under it, every light letter centred on the heavy letter it stands for. ---------- */
+.h .w { display: inline-block; position: relative }   /* the word: the light copy is laid out inside it */
+.h .hv { display: inline-block; position: relative; z-index: 1 }
+.h .lt { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0 }
+.h .lt > span { position: absolute; top: 0; transform: translateX(-50%); font-weight: 300; letter-spacing: 0; white-space: pre }
+
+/* ---------- Part 2: Wind. "wild places." keeps its own kerned text for the layout (hidden), with a copy of each
+   letter on top at its real place, so each letter can turn about its own baseline. ---------- */
+.h em.cl { position: relative; display: inline-block }
+.h em.cl .et { opacity: 0 }
+.h .lc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }
+.h .lc > span { position: absolute; top: 0; white-space: pre }
+
+/* X-ray: where the band is on each line, the light letters, and the pivot each letter of the accent turns about. */
+.xr-band { position: absolute; z-index: 3; pointer-events: none; display: none;
+  background: linear-gradient(90deg, transparent, rgb(200 55 45 / .1) 50%, transparent) }
+.xr-band::after { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--red) }
+.xray .xr-band.on { display: block }
+.xray .h .lt { opacity: 1 !important }
+.xray .h .lt > span { color: var(--red); outline: 1px dashed rgb(200 55 45 / .45) }
+.xray .h .lc > span { outline: 1px dashed rgb(47 90 63 / .55) }
+.xray .h .lc > span::after { content: ""; position: absolute; left: calc(50% - 2.5px); top: calc(var(--base) - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--red) }
+
+/* The panel names the technique and its stack, and holds the controls. */
+.panel { width: min(100%, 390px); justify-self: center; padding: 18px 20px 16px; border: 1px solid var(--rule); background: rgb(236 232 221 / .94) }
+.label { margin: 0; font: 500 11px/1.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.panel h2 { margin: 8px 0 8px; font: 600 26px/1 var(--caps); letter-spacing: .04em; text-transform: uppercase }
+.panel p.about { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--ink2) }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; font: 500 11px/2.4 var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink2) }
+.chip, .seg span { font: 500 12px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: transparent;
+  border: 1px solid rgb(23 22 21 / .4); padding: 8px 11px 7px; cursor: pointer; border-radius: 0 }
+.chip:hover, .seg:hover span { border-color: var(--ink) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 3px }
+.chip[aria-pressed="true"], .seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.note { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); min-height: 2.9em }
+.readout { margin: 8px 0 0; font: 400 12px/1.4 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink2); display: none }
+.xray .readout { display: block }
+
+@media (min-width: 1100px) {
+  main { grid-template-columns: minmax(0, 1fr) 390px; gap: 40px }
+  .panel { align-self: end; justify-self: end }
+}
+@media (max-width: 760px) {
+  .h { font-size: clamp(36px, 10.5vw, 50px) }
+  .btns { gap: 18px; flex-wrap: wrap }
+  .sheet span.tr, .sheet span.bl { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade { animation: none }
+  .h .hv { -webkit-mask-image: none !important; mask-image: none !important }
+  .h .lc > span { transform: none !important }
+}
+</style>
+</head>
+<body>
+<div class="sheet" aria-hidden="true"><span class="tl"><b>01</b>Front elevation</span><i></i><span class="tr">Ferrow 80</span><span class="bl">Scale 1:50 · Sheet 3 of 12</span></div>
+<main>
+  <section class="hero fade" aria-label="Introduction">
+    <p class="kick"><b></b><span>Ferrow</span><i></i><span>Four sites, three cabins</span><s aria-hidden="true"><u></u><u></u><u></u><u></u></s></p>
+    <h1 class="h" id="h"><span class="ln caps">We design, build</span> <span class="ln caps">and run cabins</span> <span class="ln">in <em>wild places.</em></span></h1>
+    <p class="sub">Stay in one of ours, in a pine forest or by a lake.<br>Or pick a cabin and we build it on your land.</p>
+    <p class="btns"><a class="btn" href="#h">Walk through the 50</a><a class="lnk" href="#h">Build with us</a></p>
+  </section>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="label">Vanilla JavaScript · DOM and CSS masks</p>
+    <h2>Ink Tide and Wind</h2>
+    <p class="about">The headline at rest. Every 7 s a soft band runs through the capitals, line after line: under it the heavy ink thins and the light weight beneath shows. "wild places." sways letter by letter about its baseline, each letter a little behind the one before, like grass in slow wind.</p>
+    <div class="controls">
+      <button class="chip" id="replay" type="button">Replay</button>
+      <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+      <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+      <fieldset>
+        <legend>Idle</legend>
+        <label class="seg"><input type="radio" name="idle" value="both" checked><span>Both</span></label>
+        <label class="seg"><input type="radio" name="idle" value="tide"><span>Tide</span></label>
+        <label class="seg"><input type="radio" name="idle" value="wind"><span>Wind</span></label>
+        <label class="seg"><input type="radio" name="idle" value="still"><span>Still</span></label>
+      </fieldset>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <p class="readout" id="readout" aria-hidden="true"></p>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const q = new URLSearchParams(location.search)
+  const h1 = document.getElementById('h'), note = document.getElementById('note'), readout = document.getElementById('readout')
+
+  // Ferrow's numbers. The tide's timings are fractions of its period, the band is in ems of the headline's font size.
+  const TIDE = { period: 7, lag: .07, sweep: .42, band: .55, dip: .72 }    // a line every 0.49 s, 2.94 s to cross
+  const WIND = { amp: 1.5, vary: .5, speed: 1.3, lag: .45 }               // degrees, rad/s, rad per letter
+  const RAMP = 1.6                                                        // both ease in over 1.6 s when the idle starts
+  const IDLE_AT = Number(q.get('at') ?? .8)                               // here: once the 0.6 s fade is done (Ferrow: 3.4 s after the entrance began)
+
+  const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b)
+  const ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
+  const eio = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 }
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  // Write a style only when it changes: most frames most letters don't.
+  const put = (e, k, v) => { const c = e.__s || (e.__s = {}); if (c[k] !== v) { c[k] = v; e.style.setProperty(k, v) } }
+  const mask = (e, m) => { const c = e.__s || (e.__s = {}); if (c.mask !== m) { c.mask = m; e.style.webkitMaskImage = m; e.style.maskImage = m } }
+
+  /* ---------- Split ---------- */
+  // Each capital word: the heavy text stays real text (screen readers read it as it is), the light copy is aria-hidden.
+  function inkSplit(line) {
+    const words = []
+    line.innerHTML = line.textContent.trim().split(/\s+/).map(w => `<span class="w"><span class="hv">${esc(w)}</span><span class="lt" aria-hidden="true"></span></span>`).join(' ')
+    for (const w of line.querySelectorAll('.w')) words.push({ w, hv: w.querySelector('.hv'), lt: w.querySelector('.lt') })
+    return words
+  }
+  // "wild places.": its own kerned text stays for the layout and for screen readers (hidden), one copy per letter on top.
+  function windSplit(em) {
+    const t = em.textContent.replace(/\s+/g, ' ').trim()
+    em.innerHTML = `<span class="et">${esc(t)}</span><span class="lc" aria-hidden="true">${[...t].filter(c => !/\s/.test(c)).map(c => `<span>${esc(c)}</span>`).join('')}</span>`
+    em.classList.add('cl')
+    return [...em.querySelectorAll('.lc > span')]
+  }
+
+  /* ---------- Measure (at rest, after the webfonts) ---------- */
+  let ink = [], letters = [], lines = [], fs = 16, bands = []
+  function measure() {
+    fs = parseFloat(getComputedStyle(h1).fontSize)
+    // Lines from layout: offsetTop and offsetLeft are relative to the headline (it is the words' offsetParent) and ignore
+    // transforms. Every word knows its line and its distance into it, which is what lets one band cross several words.
+    lines = []
+    let top = -Infinity
+    for (const o of ink) {
+      const t = o.w.offsetTop, x = o.w.offsetLeft
+      if (t > top + o.w.offsetHeight / 2) { lines.push({ x0: Infinity, x1: -Infinity, top: t, h: o.w.offsetHeight }); top = t }
+      const L = lines[lines.length - 1]
+      L.x0 = Math.min(L.x0, x); L.x1 = Math.max(L.x1, x + o.w.offsetWidth)
+      o.x = x; o.line = lines.length - 1
+      // each light letter centred on the heavy letter it stands for (the light weight is narrower)
+      const tn = o.hv.firstChild, wr = o.w.getBoundingClientRect(), r = document.createRange()
+      let html = ''
+      for (let i = 0; i < tn.length; i++) { r.setStart(tn, i); r.setEnd(tn, i + 1); const c = r.getBoundingClientRect(); if (c.width) html += `<span style="left:${(c.left + c.width / 2 - wr.left).toFixed(2)}px">${esc(tn.data[i])}</span>` }
+      o.lt.innerHTML = html
+    }
+    // The accent: each copy at its letter's real kerned place, turning about its own baseline.
+    const em = h1.querySelector('em'), et = em.querySelector('.et'), tn = et.firstChild, er = em.getBoundingClientRect(), r = document.createRange()
+    const probe = document.createElement('i'); probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
+    et.append(probe); const base = probe.getBoundingClientRect().top; probe.remove()
+    let k = 0
+    letters.forEach(l => { l.style.transform = 'none' })
+    for (let i = 0; i < tn.length; i++) {
+      if (/\s/.test(tn.data[i])) continue
+      r.setStart(tn, i); r.setEnd(tn, i + 1)
+      const c = r.getBoundingClientRect(), l = letters[k++]
+      if (!l) break
+      l.style.left = `${(c.left - er.left).toFixed(2)}px`; l.style.top = '0px'
+      const pb = probe.cloneNode(); l.append(pb); const lb = pb.getBoundingClientRect().top; pb.remove()
+      const by = lb - l.getBoundingClientRect().top                      // the copy's own baseline, inside its box
+      l.style.top = `${(base - lb).toFixed(2)}px`                          // shift it so the two baselines meet
+      l.style.transformOrigin = `50% ${by.toFixed(2)}px`; l.style.setProperty('--base', `${by.toFixed(2)}px`)
+      l.__s = {}
+    }
+    ink.forEach(o => { o.hv.__s = {}; o.lt.__s = {} })
+    // X-ray: one band marker per line
+    bands.forEach(b => b.remove())
+    bands = lines.map(L => { const b = document.createElement('i'); b.className = 'xr-band'; b.setAttribute('aria-hidden', 'true')
+      b.style.top = `${L.top}px`; b.style.height = `${L.h}px`; b.style.width = `${(2 * TIDE.band * fs).toFixed(1)}px`; h1.append(b); return b })
+  }
+
+  /* ---------- The idle, one clock for both ---------- */
+  function tide(t, ramp, on) {
+    const bw = TIDE.band * fs, prog = []
+    lines.forEach((L, n) => {
+      const ph = !on || t <= 0 ? 1 : clamp((((t / TIDE.period) - n * TIDE.lag) % 1) / TIDE.sweep)
+      const live = ph > 0 && ph < 1
+      const X = L.x0 - bw + (L.x1 - L.x0 + 2 * bw) * eio(ph)
+      prog.push(live ? { X, ph } : null)
+      const b = bands[n]
+      if (b) { b.classList.toggle('on', live); if (live) b.style.left = `${(X - bw).toFixed(1)}px` }
+    })
+    for (const o of ink) {
+      const p = prog[o.line]
+      if (!p) { mask(o.hv, ''); put(o.lt, 'opacity', '0'); continue }
+      put(o.lt, 'opacity', '1')                                           // the light letters show where the heavy ink thins
+      const lx = p.X - o.x, dip = TIDE.dip * ramp
+      mask(o.hv, `linear-gradient(90deg, #000 ${(lx - bw).toFixed(2)}px, rgba(0,0,0,${(1 - dip).toFixed(3)}) ${lx.toFixed(2)}px, #000 ${(lx + bw).toFixed(2)}px)`)
+    }
+    return prog
+  }
+  function wind(t, ramp, on) {
+    const gust = .5 + .5 * (.5 + .5 * Math.sin(t * .37) * Math.sin(t * .23 + 1.3))   // between 0.5 and 1, the gusts coming and going
+    let most = 0
+    letters.forEach((l, i) => {
+      const a = on && t > 0 ? ramp * gust * (WIND.amp + WIND.vary * Math.sin(i * 1.7)) * Math.sin(t * WIND.speed - i * WIND.lag) : 0
+      most = Math.max(most, Math.abs(a))
+      put(l, 'transform', a ? `rotate(${a.toFixed(2)}deg) skewX(${(-.5 * a).toFixed(2)}deg)` : 'none')
+    })
+    return { gust, most }
+  }
+
+  // The demo's clock: the document timeline (it follows Chrome's animation playback rate, so a slowed recording stays
+  // in step), divided by the Slow motion factor.
+  let k = 1, clockT = 0, last = document.timeline.currentTime ?? performance.now()
+  const clock = () => { const t = document.timeline.currentTime ?? performance.now(); clockT += (t - last) / k; last = t; return clockT }
+  let start = 0, mode = 'both', raf = 0, dirty = true
+  const state = { t: 0, tide: [], wind: { gust: 0, most: 0 } }
+  function frame() {
+    raf = requestAnimationFrame(frame)
+    if (dirty) { measure(); dirty = false }
+    const t = (clock() - start) / 1000 - IDLE_AT, ramp = ss(0, RAMP, t)
+    state.t = t
+    state.tide = tide(t, ramp, mode === 'both' || mode === 'tide')
+    state.wind = wind(t, ramp, mode === 'both' || mode === 'wind')
+    if (root.classList.contains('xray')) {
+      const tl = state.tide.map((p, n) => `line ${n + 1} ${p ? Math.round(p.ph * 100) + '%' : 'rests'}`).join(', ')
+      const next = TIDE.period - ((Math.max(0, t) % TIDE.period))
+      readout.textContent = `Tide: ${tl}, next pass in ${next.toFixed(1)} s. Wind: gust ${state.wind.gust.toFixed(2)}, ${state.wind.most.toFixed(2)}° at most.`
+    }
+  }
+
+  /* ---------- Controls ---------- */
+  const NOTES = {
+    both: 'Both, Sam\'s pick: "I like ink tide, and let\'s apply wind to wild places." The band runs through the capitals while the accent sways.',
+    tide: 'Ink tide alone: the heavy ink dips to 28% inside a band 0.55 em either side of its centre. A line every 0.49 s, 2.94 s to cross, every 7 s.',
+    wind: 'Wind alone: each letter turns up to 2° about its baseline and leans with it, 0.45 rad behind the letter before, while the gusts swell and drop.',
+    still: 'Still, the headline before (Sam: "If the user stares at the hero, it feels too static.").',
+  }
+  const slowBtn = document.getElementById('slow'), xrayBtn = document.getElementById('xray')
+  const replay = () => { start = clock() }
+  const setMode = v => { mode = v; note.textContent = NOTES[v] }
+  const setSlow = on => { const t = clock(); k = on ? 4 : 1; slowBtn.setAttribute('aria-pressed', String(on)); return t }
+  const setXray = on => { root.classList.toggle('xray', on); xrayBtn.setAttribute('aria-pressed', String(on)) }
+  document.getElementById('replay').addEventListener('click', replay)
+  slowBtn.addEventListener('click', () => { setSlow(slowBtn.getAttribute('aria-pressed') !== 'true'); replay() })
+  xrayBtn.addEventListener('click', () => setXray(xrayBtn.getAttribute('aria-pressed') !== 'true'))
+  document.querySelectorAll('input[name=idle]').forEach(r => r.addEventListener('change', () => { setMode(r.value); replay() }))
+  document.querySelectorAll('.btn, .lnk').forEach(a => a.addEventListener('click', e => e.preventDefault()))
+  // Presets for links, checks and recordings: ?idle=tide|wind|still&slow=1&xray=1&at=0.8
+  const qi = q.get('idle')
+  if (['tide', 'wind', 'still'].includes(qi)) { setMode(qi); document.querySelector(`input[value=${qi}]`).checked = true } else setMode('both')
+  if (q.get('slow') === '1') setSlow(true)
+  if (q.get('xray') === '1') setXray(true)
+  let rt = 0
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { dirty = true }, 160) })
+
+  /* ---------- Start: split now, measure once the webfonts are in ---------- */
+  if (reduced) {
+    note.textContent = 'Reduced motion is on: the headline holds still, as it was before the idle.'
+    window.__demo = { ready: performance.now(), idleAt: IDLE_AT, state, TIDE, WIND }
+    return
+  }
+  ink = [...h1.querySelectorAll('.caps')].flatMap(inkSplit)
+  letters = windSplit(h1.querySelector('em'))
+  const fonts = Promise.all(['600 1em "Barlow Condensed"', '300 1em "Barlow Condensed"', 'italic 500 1em "EB Garamond"', '300 1em Barlow'].map(f => document.fonts.load(f))).then(() => document.fonts.ready)
+  fonts.then(() => { dirty = true }).catch(() => {})                      // fonts that miss the wait: measure again when they land
+  Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
+    dirty = true
+    start = clock()
+    raf = requestAnimationFrame(frame)
+    window.__demo = { ready: performance.now(), idleAt: IDLE_AT, state, TIDE, WIND, replay, get lines() { return lines }, get fs() { return fs } }
+  })
+})()
+</script>
+</body>
+</html>
