@@ -105,6 +105,7 @@ a:hover { color: var(--ember); }
 .tech__num:hover { color: var(--rose); }
 .tech h2 { font: 400 clamp(34px, 5vw, 58px)/1.02 var(--serif); margin: 8px 0 0; letter-spacing: -.005em; }
 .tech__also { margin: 10px 0 0; color: var(--cream-3); font-size: 15px; }
+.tech__head--plain { grid-template-columns: minmax(0, 1fr); }
 .body { max-width: var(--text); margin-top: clamp(26px, 3.4vw, 40px); }
 .fix { margin: 0 0 22px; padding: 2px 0 2px 18px; border-left: 2px solid var(--ember); }
 .fix .label { display: block; margin-bottom: 6px; color: var(--ember); }
@@ -214,6 +215,7 @@ pre.code { margin: 16px 0 0; padding: 16px 18px; border-radius: 12px; background
       Frozen in Time<span class="hide-xs">&nbsp;· Vocabulary</span>
     </a>
     <nav aria-label="Sheet">
+      <a class="hide-xs" href="#starter-prompt">Starter prompt</a>
       <a href="#index">Techniques</a>
       <a class="hide-s" href="#skills">Skills</a>
       <a class="hide-xs" href="#my-skills">Free folder</a>
@@ -232,6 +234,7 @@ pre.code { margin: 16px 0 0; padding: 16px 18px; border-radius: 12px; background
       <ul class="hero__facts">
         <li><b>12</b> techniques</li>
         <li><b>12</b> free skills</li>
+        <li><b>1</b> starter prompt</li>
         <li>Prompts you can copy</li>
       </ul>
     </div>
@@ -278,6 +281,67 @@ pre.code { margin: 16px 0 0; padding: 16px 18px; border-radius: 12px; background
       <li><a href="#colour-sweep"><span>11</span><strong>Colour sweep and short stops</strong></a></li>
       <li><a href="#scroll-soundtrack"><span>12</span><strong>Scroll soundtrack</strong></a></li>
     </ol>
+  </div>
+</section>
+
+<!-- starter prompt -->
+<section class="tech" id="starter-prompt">
+  <div class="wrap">
+    <div class="tech__head tech__head--plain">
+      <p class="label">Start from one prompt</p>
+      <h2>The starter prompt</h2>
+    </div>
+    <div class="body">
+      <div class="fix"><span class="label">What it gives you</span><p>The structure of this page in one go: a watch made in code, the burst on its own clock that freezes while the watch stays alive, a dark hall the camera travels through and all eight sections.</p></div>
+      <p class="what">I ran it once in a clean session, Opus 5.5 with none of my rules or skills, and it built all eight sections on its own in 37 minutes. It won't give you the finish. My test came out dark, with a few rough edges, because the AI never looked at its own page. That's where the techniques below come in.</p>
+      <div class="ask">
+        <div class="ask__head"><span class="label">Starter prompt</span><button class="copy" type="button">Copy</button></div>
+<p class="ask__text">Build a landing page for a luxury mechanical watch that doesn't exist, as one continuous 3D experience in three.js. No 3D model files and no photos: the whole watch is made in code.
+
+THE WATCH
+- A skeleton watch, about 44 mm across, every size in real millimetres.
+- Gears with real teeth that turn each other at the right ratios, a balance wheel that swings, hands that keep real time.
+- Every part named and grouped by layer (crystal, hands, dial, bridges, wheels, plate, case, caseback, bracelet), so the page can take it apart and put it back together.
+- Lit like a studio photo shoot: soft reflection cards around it, metal that looks like brushed steel and polished gold.
+
+THE CONCEPT: one second, frozen in time
+- The page isn't a list of sections. You travel forward through one dark space, and each section is a place you arrive at.
+- Early on, the watch bursts apart. The scroll only starts the burst. After that it runs on its own clock: normal speed, then slow motion, then it holds, every part hanging in the air.
+- Time is frozen, but the watch stays alive: the balance keeps swinging and the gears keep turning inside the frozen burst.
+- When you scroll into the next section, the burst plays backwards and the parts fly home.
+
+THE SPACE
+- A long dark hall the camera glides through, like a camera move in a film. The next watch is already visible, small, in the distance.
+- Only what you're looking at is sharp. Dust close to the lens drifts past big and blurry.
+- Vertical blades of light along the hall, and dust that only shows inside the light.
+
+THE SECTIONS
+1. A loader made of the watch itself, its hands spinning, that hands over to the first frame with no cut.
+2. Hero: the whole watch, a short headline.
+3. The moment: the burst, frozen.
+4. The movement: a macro of the balance and the gears.
+5. Case and crown.
+6. Anatomy: the camera flies through the exploded watch layer by layer and names each one.
+7. The collection: one watch, with each new colour sweeping across it.
+8. Reserve: the watch alone, one line and one button.
+
+RULES
+- Not a template. No big headline on the left with the product on the right, no rows of feature cards, no fake company logos.
+- Pick type that feels like it belongs on a watch, not the fonts every AI page uses.
+- Smooth, weighted scrolling. Keep 60 fps on a laptop.
+- Check your own page in a browser, section by section, and fix what looks off before you stop.
+
+Swap the watch for your own product and keep the structure.</p>
+      </div>
+      <div class="turn">
+        <p class="label">Your turn</p>
+        <ol>
+          <li>Run it in an empty folder with Claude Code or Codex, and let it check its own page in a browser.</li>
+          <li>Look at what comes back and write one note for each thing that bugs you, in your own words.</li>
+          <li>Find the techniques below that fix those notes and paste their prompts one at a time.</li>
+        </ol>
+      </div>
+    </div>
   </div>
 </section>
 
