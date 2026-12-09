@@ -11,7 +11,7 @@ Each folder is named after the part of the page its skills change, the word you'
 
 | Folder | What goes in it | Skills |
 | --- | --- | --- |
-| [text](agent-skills/text/) | Headlines, copy and type in motion | 3 |
+| [text](agent-skills/text/) | Headlines, copy and type in motion | 4 |
 | [3d](agent-skills/3d/) | The 3D scene: light, camera moves, materials, transitions between products | 11 |
 | [scroll](agent-skills/scroll/) | How the page moves under the scroll: rests, pace, pinned passages | 3 |
 | [ui](agent-skills/ui/) | Buttons, icons, cursors, the small things you hover | 3 |
@@ -22,6 +22,7 @@ Each folder is named after the part of the page its skills change, the word you'
 
 | | Skill | From the page | What it does |
 | --- | --- | --- | --- |
+| <img src="agent-skills/text/buoyant-type/demo/preview.jpg" width="240" alt="Buoyant Type demo"> | **[Buoyant Type](agent-skills/text/buoyant-type/SKILL.md)**<br>[demo](agent-skills/text/buoyant-type/demo/index.html) · [source](agent-skills/text/buoyant-type/SOURCE.md) | Pelagic Lab | A headline made of 3D letters floating in a glass wave tank, seen side-on through the glass with half of each letter above the water and half below. |
 | <img src="agent-skills/text/frozen-letters/demo/preview.jpg" width="240" alt="Frozen Letters demo"> | **[Frozen Letters](agent-skills/text/frozen-letters/SKILL.md)**<br>[demo](agent-skills/text/frozen-letters/demo/index.html) · [source](agent-skills/text/frozen-letters/SOURCE.md) | Chronos · Frozen in Time | Give a hero headline and the copy under it a calm, premium entrance with no animation library. |
 | <img src="agent-skills/text/ink-tide/demo/preview.jpg" width="240" alt="Ink Tide and Wind demo"> | **[Ink Tide and Wind](agent-skills/text/ink-tide/SKILL.md)**<br>[demo](agent-skills/text/ink-tide/demo/index.html) · [source](agent-skills/text/ink-tide/SOURCE.md) | Ferrow | Keep a hero headline alive once it has set, with two quiet idles that never stop. |
 | <img src="agent-skills/text/timber-letters/demo/preview.jpg" width="240" alt="Timber Letters demo"> | **[Timber Letters](agent-skills/text/timber-letters/SKILL.md)**<br>[demo](agent-skills/text/timber-letters/demo/index.html) · [source](agent-skills/text/timber-letters/SOURCE.md) | Ferrow | Give a headline or a few labels real depth in three.js, traced from the page's own type with no font file. |

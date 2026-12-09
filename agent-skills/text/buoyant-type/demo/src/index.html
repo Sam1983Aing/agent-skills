@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Buoyant Type · Three.js · 3D letters floating in a glass wave tank</title>
+<meta name="description" content="The word BUOYANT floats in a glass wave tank. Every letter samples a live shallow-water field under seven strips of its base, so a swell lifts, heels and rocks each one by how deep it sits.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='32' fill='%23F4F7FA'/%3E%3Crect y='32' width='64' height='32' fill='%230A848E'/%3E%3Cpath d='M0 32 Q16 24 32 32 T64 32 V64 H0 Z' fill='%2304353E'/%3E%3Ccircle cx='32' cy='30' r='10' fill='%23FF4F17'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Overpass: the open descendant of Highway Gothic, the lettering of signs and hull markings -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..900&display=swap">
+<style>
+/* ---------- Staging: the Pelagic Lab page (lab wall, teal tank, Overpass). Not part of the technique. ---------- */
+:root {
+  --air-bg: #f4f7fa; --carbon-ink: #111920; --signal-orange: #ff4f17; --pelagic-teal: #0a848e; --abyss-teal: #04353e; --foam: #eafbfd;
+  --font: 'Overpass', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --bob: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+/* First paint already looks like the tank (air over water), so nothing flashes before WebGL draws */
+html { background: linear-gradient(var(--air-bg) 0 50%, #0e8c96 50%, var(--abyss-teal) 100%) var(--abyss-teal) }
+@media (max-aspect-ratio: 4/5) { html { background: linear-gradient(var(--air-bg) 0 33%, #0e8c96 33%, var(--abyss-teal) 74%) var(--abyss-teal) } }
+html, body { width: 100%; height: 100%; overflow: hidden; font-family: var(--font); color: var(--carbon-ink); -webkit-font-smoothing: antialiased }
+.flume-stage { position: relative; width: 100%; height: 100vh; height: 100svh; overflow: hidden; user-select: none; -webkit-user-select: none }
+.buoyant-canvas { outline: none }
+.buoyant-canvas:focus-visible { outline: 2px solid rgba(255, 79, 23, 0.85); outline-offset: -8px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* The dock, sitting in the deep water */
+.dock { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); z-index: 12; width: min(560px, calc(100% - 40px)); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; color: var(--foam); opacity: 0 }
+.dock-fact { font-weight: 500; font-size: clamp(0.95rem, 0.62rem + 0.5vw, 1.06rem); line-height: 1.5; letter-spacing: 0.002em; max-width: 44ch; text-wrap: balance;
+  color: rgba(234, 251, 253, 0.94); text-shadow: 0 1px 14px rgba(2, 30, 36, 0.55) }
+.dock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100% }
+.swell-btn { grid-column: 2; appearance: none; border: 1px solid rgba(255, 176, 150, 0.5); background: var(--signal-orange); color: #fff; font: 700 1rem/1 var(--font);
+  letter-spacing: -0.005em; height: 44px; display: inline-flex; align-items: center; padding: 2px 24px 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(255, 79, 23, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, box-shadow 0.18s ease }
+.swell-btn:hover { background: #ff6230; transform: translateY(-1px); box-shadow: 0 12px 26px rgba(255, 79, 23, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3) }
+.swell-btn:active { transform: translateY(1px) }
+.calm-btn { grid-column: 3; justify-self: start; appearance: none; border: 1px solid rgba(200, 247, 252, 0.5); background: transparent; color: rgba(234, 251, 253, 0.96);
+  font: 600 1rem/1 var(--font); height: 44px; display: inline-flex; align-items: center; padding: 2px 18px 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.35s ease, transform 0.45s var(--bob), visibility 0s linear 0.35s, background-color 0.18s ease }
+.is-stirred .calm-btn { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.35s ease, transform 0.45s var(--bob), visibility 0s, background-color 0.18s ease }
+.calm-btn:hover { background: rgba(10, 132, 142, 0.55) }
+.swell-btn:focus-visible, .calm-btn:focus-visible { outline: 2px solid var(--air-bg); outline-offset: 3px }
+.dock-hint, .key-hint { font-weight: 500; font-size: 0.86rem; line-height: 1.4; color: rgba(226, 250, 253, 0.88); text-shadow: 0 1px 10px rgba(2, 30, 36, 0.6); text-wrap: balance }
+.key-hint { display: none }
+.flume-stage:has(.buoyant-canvas:focus-visible) .key-hint { display: block }
+.flume-stage:has(.buoyant-canvas:focus-visible) .dock-hint { display: none }
+/* Entrance: the word surfaces first, then the words around it */
+.is-arrived .dock { animation: dock-surface 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards }
+@keyframes dock-surface {
+  0% { opacity: 0; transform: translate(-50%, 26px) }
+  55% { opacity: 1; transform: translate(-50%, -4px) }
+  80% { transform: translate(-50%, 1.5px) }
+  100% { opacity: 1; transform: translate(-50%, 0) }
+}
+@media (max-width: 820px) { .dock { gap: 12px; bottom: max(22px, env(safe-area-inset-bottom)) } }
+/* On a portrait screen the words sit in open water just under the floating word */
+@media (max-aspect-ratio: 4/5) { .dock { top: 57%; bottom: auto } }
+
+/* No WebGL: the idea still reads */
+.fallback { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: linear-gradient(var(--air-bg) 0 50%, var(--pelagic-teal) 50% 100%) }
+.no-webgl .fallback { display: flex }
+.fallback-word { font-weight: 900; font-size: min(15vw, 24vh); line-height: 1; padding-top: 0.12em; letter-spacing: 0.02em;
+  background: linear-gradient(var(--carbon-ink) 0 50%, var(--signal-orange) 50% 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+
+/* ---------- The panel names the technique and its stack, and holds the controls ---------- */
+.panel { position: fixed; left: 22px; top: 20px; z-index: 20; width: min(336px, calc(100vw - 44px)); padding: 13px 15px 11px;
+  border: 1px solid rgba(17, 25, 32, 0.1); border-radius: 14px; background: rgba(246, 249, 252, 0.8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(17, 25, 32, 0.08) }
+.kicker, .panel legend, .stats { font: 700 10px var(--font); text-transform: uppercase; letter-spacing: .14em; color: rgba(17, 25, 32, .55) }
+.panel h2 { font: 800 23px/1.1 var(--font); letter-spacing: -.01em; margin: 6px 0 5px }
+.about { font-size: 13.5px; line-height: 1.5; color: rgba(17, 25, 32, .74); margin: 0 0 10px }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; padding-top: 1px }
+.chip { font: 600 12.5px var(--font); color: var(--carbon-ink); background: #fff; border: 1px solid rgba(17, 25, 32, .18); border-radius: 999px; padding: 7px 12px 5px; cursor: pointer }
+.chip:hover { border-color: rgba(17, 25, 32, .45) }
+.chip[aria-pressed="true"] { background: var(--signal-orange); border-color: var(--signal-orange); color: #fff }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 600 12.5px var(--font); color: var(--carbon-ink); border: 1px solid rgba(17, 25, 32, .16); border-radius: 999px; padding: 6px 11px 4px; background: rgba(255, 255, 255, .6) }
+.seg input:checked + span { background: rgba(255, 79, 23, .1); border-color: var(--signal-orange) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--signal-orange); outline-offset: 3px }
+.note { margin: 9px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(17, 25, 32, .72); min-height: 3em }
+.stats { margin: 6px 0 0; letter-spacing: .05em; text-transform: none; font-weight: 600; display: flex; flex-wrap: wrap; gap: 3px 12px }
+.stats b { font-weight: 800; color: var(--carbon-ink) }
+/* Wider screens: a slim bar centred over the air, so the panel never sits on the word or the buoy */
+@media (min-width: 721px) {
+  .panel { left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 8px 14px 7px;
+    display: grid; grid-template-columns: auto auto; column-gap: 18px; row-gap: 3px; align-items: center }
+  .panel .kicker { grid-column: 1; grid-row: 1; margin: 0 }
+  .panel h2 { grid-column: 1; grid-row: 2; font-size: 19px; margin: 0 }
+  .about { display: none }
+  .controls { grid-column: 2; grid-row: 1 / 3; flex-wrap: nowrap }
+  .controls fieldset { width: auto; margin: 0 0 0 6px; flex-wrap: nowrap }
+  .note { grid-column: 1 / -1; min-height: 0; margin: 5px 0 0; text-align: center; max-width: 720px; justify-self: center }
+  .stats { grid-column: 1 / -1; justify-content: center; margin: 0 }
+}
+@media (max-width: 720px) {
+  .panel { left: 10px; top: 10px; width: calc(100vw - 20px); padding: 9px 11px 8px }
+  .panel h2 { font-size: 18px; margin: 3px 0 6px }
+  .about, .stats, .kicker { display: none }
+  .panel h2 { margin-top: 0 }
+  .note { min-height: 0; margin-top: 6px; font-size: 12px }
+  .chip { padding: 6px 10px 4px; font-size: 12px }
+  .seg span { padding: 5px 9px 3px; font-size: 12px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock, .is-arrived .dock { opacity: 1; animation: none }
+  .calm-btn, .is-stirred .calm-btn { transform: none; transition: opacity 0.2s ease, visibility 0s }
+}
+</style>
+<!-- importmap -->
+</head>
+<body>
+<main class="flume-stage" id="flume-stage">
+  <div class="fallback" aria-hidden="true"><span class="fallback-word">BUOYANT</span></div>
+  <section class="dock" id="dock" aria-label="Wave tank controls">
+    <h1 class="sr">Buoyant type in a glass wave tank</h1>
+    <p class="dock-fact">Each letter weighs half as much as the same volume of water, so it floats with exactly half of itself below the line.</p>
+    <div class="dock-row">
+      <button type="button" class="swell-btn" id="btn-swell">Send a swell</button>
+      <button type="button" class="calm-btn" id="btn-calm" aria-label="Calm the tank" disabled>Calm it</button>
+    </div>
+    <p class="dock-hint">Or grab a letter and dunk it.</p>
+    <p class="key-hint" id="key-hint">Left and right send swells, up and down move the tide. Space dunks a letter, Esc calms it.</p>
+  </section>
+</main>
+
+<aside class="panel" id="panel" aria-label="About this demo">
+  <p class="kicker">Three.js r180 · wave field · buoyancy</p>
+  <h2>Buoyant Type</h2>
+  <p class="about">Every letter floats on a live wave field. Send a swell and the water lifts, heels and rocks each one by how deep its base sits.</p>
+  <div class="controls">
+    <button class="chip" id="replay" type="button">Replay</button>
+    <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+    <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+    <fieldset>
+      <legend>Swell</legend>
+      <label class="seg"><input type="radio" name="swell" value="train" checked><span>Wave train</span></label>
+      <label class="seg"><input type="radio" name="swell" value="crest"><span>One crest, the first try</span></label>
+    </fieldset>
+  </div>
+  <p class="note" id="note" aria-live="polite"></p>
+  <p class="stats" id="stats"></p>
+</aside>
+<!-- bundle -->
+</body>
+</html>

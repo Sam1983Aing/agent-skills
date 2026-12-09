@@ -1,0 +1,2949 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Buoyant Type · Three.js · 3D letters floating in a glass wave tank</title>
+<meta name="description" content="The word BUOYANT floats in a glass wave tank. Every letter samples a live shallow-water field under seven strips of its base, so a swell lifts, heels and rocks each one by how deep it sits.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='32' fill='%23F4F7FA'/%3E%3Crect y='32' width='64' height='32' fill='%230A848E'/%3E%3Cpath d='M0 32 Q16 24 32 32 T64 32 V64 H0 Z' fill='%2304353E'/%3E%3Ccircle cx='32' cy='30' r='10' fill='%23FF4F17'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Overpass: the open descendant of Highway Gothic, the lettering of signs and hull markings -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..900&display=swap">
+<style>
+/* ---------- Staging: the Pelagic Lab page (lab wall, teal tank, Overpass). Not part of the technique. ---------- */
+:root {
+  --air-bg: #f4f7fa; --carbon-ink: #111920; --signal-orange: #ff4f17; --pelagic-teal: #0a848e; --abyss-teal: #04353e; --foam: #eafbfd;
+  --font: 'Overpass', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --bob: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+/* First paint already looks like the tank (air over water), so nothing flashes before WebGL draws */
+html { background: linear-gradient(var(--air-bg) 0 50%, #0e8c96 50%, var(--abyss-teal) 100%) var(--abyss-teal) }
+@media (max-aspect-ratio: 4/5) { html { background: linear-gradient(var(--air-bg) 0 33%, #0e8c96 33%, var(--abyss-teal) 74%) var(--abyss-teal) } }
+html, body { width: 100%; height: 100%; overflow: hidden; font-family: var(--font); color: var(--carbon-ink); -webkit-font-smoothing: antialiased }
+.flume-stage { position: relative; width: 100%; height: 100vh; height: 100svh; overflow: hidden; user-select: none; -webkit-user-select: none }
+.buoyant-canvas { outline: none }
+.buoyant-canvas:focus-visible { outline: 2px solid rgba(255, 79, 23, 0.85); outline-offset: -8px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* The dock, sitting in the deep water */
+.dock { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); z-index: 12; width: min(560px, calc(100% - 40px)); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; color: var(--foam); opacity: 0 }
+.dock-fact { font-weight: 500; font-size: clamp(0.95rem, 0.62rem + 0.5vw, 1.06rem); line-height: 1.5; letter-spacing: 0.002em; max-width: 44ch; text-wrap: balance;
+  color: rgba(234, 251, 253, 0.94); text-shadow: 0 1px 14px rgba(2, 30, 36, 0.55) }
+.dock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100% }
+.swell-btn { grid-column: 2; appearance: none; border: 1px solid rgba(255, 176, 150, 0.5); background: var(--signal-orange); color: #fff; font: 700 1rem/1 var(--font);
+  letter-spacing: -0.005em; height: 44px; display: inline-flex; align-items: center; padding: 2px 24px 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(255, 79, 23, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, box-shadow 0.18s ease }
+.swell-btn:hover { background: #ff6230; transform: translateY(-1px); box-shadow: 0 12px 26px rgba(255, 79, 23, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3) }
+.swell-btn:active { transform: translateY(1px) }
+.calm-btn { grid-column: 3; justify-self: start; appearance: none; border: 1px solid rgba(200, 247, 252, 0.5); background: transparent; color: rgba(234, 251, 253, 0.96);
+  font: 600 1rem/1 var(--font); height: 44px; display: inline-flex; align-items: center; padding: 2px 18px 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.35s ease, transform 0.45s var(--bob), visibility 0s linear 0.35s, background-color 0.18s ease }
+.is-stirred .calm-btn { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.35s ease, transform 0.45s var(--bob), visibility 0s, background-color 0.18s ease }
+.calm-btn:hover { background: rgba(10, 132, 142, 0.55) }
+.swell-btn:focus-visible, .calm-btn:focus-visible { outline: 2px solid var(--air-bg); outline-offset: 3px }
+.dock-hint, .key-hint { font-weight: 500; font-size: 0.86rem; line-height: 1.4; color: rgba(226, 250, 253, 0.88); text-shadow: 0 1px 10px rgba(2, 30, 36, 0.6); text-wrap: balance }
+.key-hint { display: none }
+.flume-stage:has(.buoyant-canvas:focus-visible) .key-hint { display: block }
+.flume-stage:has(.buoyant-canvas:focus-visible) .dock-hint { display: none }
+/* Entrance: the word surfaces first, then the words around it */
+.is-arrived .dock { animation: dock-surface 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards }
+@keyframes dock-surface {
+  0% { opacity: 0; transform: translate(-50%, 26px) }
+  55% { opacity: 1; transform: translate(-50%, -4px) }
+  80% { transform: translate(-50%, 1.5px) }
+  100% { opacity: 1; transform: translate(-50%, 0) }
+}
+@media (max-width: 820px) { .dock { gap: 12px; bottom: max(22px, env(safe-area-inset-bottom)) } }
+/* On a portrait screen the words sit in open water just under the floating word */
+@media (max-aspect-ratio: 4/5) { .dock { top: 57%; bottom: auto } }
+
+/* No WebGL: the idea still reads */
+.fallback { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: linear-gradient(var(--air-bg) 0 50%, var(--pelagic-teal) 50% 100%) }
+.no-webgl .fallback { display: flex }
+.fallback-word { font-weight: 900; font-size: min(15vw, 24vh); line-height: 1; padding-top: 0.12em; letter-spacing: 0.02em;
+  background: linear-gradient(var(--carbon-ink) 0 50%, var(--signal-orange) 50% 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+
+/* ---------- The panel names the technique and its stack, and holds the controls ---------- */
+.panel { position: fixed; left: 22px; top: 20px; z-index: 20; width: min(336px, calc(100vw - 44px)); padding: 13px 15px 11px;
+  border: 1px solid rgba(17, 25, 32, 0.1); border-radius: 14px; background: rgba(246, 249, 252, 0.8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(17, 25, 32, 0.08) }
+.kicker, .panel legend, .stats { font: 700 10px var(--font); text-transform: uppercase; letter-spacing: .14em; color: rgba(17, 25, 32, .55) }
+.panel h2 { font: 800 23px/1.1 var(--font); letter-spacing: -.01em; margin: 6px 0 5px }
+.about { font-size: 13.5px; line-height: 1.5; color: rgba(17, 25, 32, .74); margin: 0 0 10px }
+.controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.controls fieldset { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100% }
+.controls legend { float: left; margin-right: 4px; padding-top: 1px }
+.chip { font: 600 12.5px var(--font); color: var(--carbon-ink); background: #fff; border: 1px solid rgba(17, 25, 32, .18); border-radius: 999px; padding: 7px 12px 5px; cursor: pointer }
+.chip:hover { border-color: rgba(17, 25, 32, .45) }
+.chip[aria-pressed="true"] { background: var(--signal-orange); border-color: var(--signal-orange); color: #fff }
+.seg { position: relative; display: inline-flex }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.seg span { font: 600 12.5px var(--font); color: var(--carbon-ink); border: 1px solid rgba(17, 25, 32, .16); border-radius: 999px; padding: 6px 11px 4px; background: rgba(255, 255, 255, .6) }
+.seg input:checked + span { background: rgba(255, 79, 23, .1); border-color: var(--signal-orange) }
+.chip:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--signal-orange); outline-offset: 3px }
+.note { margin: 9px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(17, 25, 32, .72); min-height: 3em }
+.stats { margin: 6px 0 0; letter-spacing: .05em; text-transform: none; font-weight: 600; display: flex; flex-wrap: wrap; gap: 3px 12px }
+.stats b { font-weight: 800; color: var(--carbon-ink) }
+/* Wider screens: a slim bar centred over the air, so the panel never sits on the word or the buoy */
+@media (min-width: 721px) {
+  .panel { left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 8px 14px 7px;
+    display: grid; grid-template-columns: auto auto; column-gap: 18px; row-gap: 3px; align-items: center }
+  .panel .kicker { grid-column: 1; grid-row: 1; margin: 0 }
+  .panel h2 { grid-column: 1; grid-row: 2; font-size: 19px; margin: 0 }
+  .about { display: none }
+  .controls { grid-column: 2; grid-row: 1 / 3; flex-wrap: nowrap }
+  .controls fieldset { width: auto; margin: 0 0 0 6px; flex-wrap: nowrap }
+  .note { grid-column: 1 / -1; min-height: 0; margin: 5px 0 0; text-align: center; max-width: 720px; justify-self: center }
+  .stats { grid-column: 1 / -1; justify-content: center; margin: 0 }
+}
+@media (max-width: 720px) {
+  .panel { left: 10px; top: 10px; width: calc(100vw - 20px); padding: 9px 11px 8px }
+  .panel h2 { font-size: 18px; margin: 3px 0 6px }
+  .about, .stats, .kicker { display: none }
+  .panel h2 { margin-top: 0 }
+  .note { min-height: 0; margin-top: 6px; font-size: 12px }
+  .chip { padding: 6px 10px 4px; font-size: 12px }
+  .seg span { padding: 5px 9px 3px; font-size: 12px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock, .is-arrived .dock { opacity: 1; animation: none }
+  .calm-btn, .is-stirred .calm-btn { transform: none; transition: opacity 0.2s ease, visibility 0s }
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.180.0/build/three.module.min.js","three/addons/":"https://unpkg.com/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main class="flume-stage" id="flume-stage">
+  <div class="fallback" aria-hidden="true"><span class="fallback-word">BUOYANT</span></div>
+  <section class="dock" id="dock" aria-label="Wave tank controls">
+    <h1 class="sr">Buoyant type in a glass wave tank</h1>
+    <p class="dock-fact">Each letter weighs half as much as the same volume of water, so it floats with exactly half of itself below the line.</p>
+    <div class="dock-row">
+      <button type="button" class="swell-btn" id="btn-swell">Send a swell</button>
+      <button type="button" class="calm-btn" id="btn-calm" aria-label="Calm the tank" disabled>Calm it</button>
+    </div>
+    <p class="dock-hint">Or grab a letter and dunk it.</p>
+    <p class="key-hint" id="key-hint">Left and right send swells, up and down move the tide. Space dunks a letter, Esc calms it.</p>
+  </section>
+</main>
+
+<aside class="panel" id="panel" aria-label="About this demo">
+  <p class="kicker">Three.js r180 · wave field · buoyancy</p>
+  <h2>Buoyant Type</h2>
+  <p class="about">Every letter floats on a live wave field. Send a swell and the water lifts, heels and rocks each one by how deep its base sits.</p>
+  <div class="controls">
+    <button class="chip" id="replay" type="button">Replay</button>
+    <button class="chip" id="slow" type="button" aria-pressed="false">Slow motion</button>
+    <button class="chip" id="xray" type="button" aria-pressed="false">X-ray</button>
+    <fieldset>
+      <legend>Swell</legend>
+      <label class="seg"><input type="radio" name="swell" value="train" checked><span>Wave train</span></label>
+      <label class="seg"><input type="radio" name="swell" value="crest"><span>One crest, the first try</span></label>
+    </fieldset>
+  </div>
+  <p class="note" id="note" aria-live="polite"></p>
+  <p class="stats" id="stats"></p>
+</aside>
+<script type="module">
+// agent-skills/text/buoyant-type/assets/flume/index.js
+import * as THREE4 from "three";
+
+// agent-skills/text/buoyant-type/assets/flume/wave-flume.js
+import * as THREE from "three";
+var WAVE_COLS = 256;
+var MAX_BUBBLES = 300;
+var WaveFlumeSimulation = class {
+  flumeHalfWidth = 5.35;
+  baseWaterY = 0;
+  targetBaseWaterY = 0;
+  eta = new Float32Array(WAVE_COLS);
+  vel = new Float32Array(WAVE_COLS);
+  slope = new Float32Array(WAVE_COLS);
+  foam = new Float32Array(WAVE_COLS);
+  zPhase = new Float32Array(WAVE_COLS);
+  // Scratch buffers for zero-GC substep integration
+  acc = new Float32Array(WAVE_COLS);
+  velTmp = new Float32Array(WAVE_COLS);
+  // Packed RGBA float data (eta, slope, foam, zPhase) for GPU Catmull-Rom meniscus & refraction
+  waveTexData = new Float32Array(WAVE_COLS * 4);
+  waveTexture;
+  bodies = [];
+  grabbedBodyIndex = -1;
+  grabTargetX = 0;
+  grabTargetY = 0;
+  // v2: 1 = the gentle wave-maker breathing and the slow oxygen stream run, 0 = still tank (reduced motion)
+  ambientScale = 1;
+  // v2: tank floor height. Portrait screens get a deeper tank so the water fills the lower screen
+  floorY = -2.62;
+  // v3: how far a floating body may wander from its mooring, and the half width of the glass
+  // a dragged body has to stay inside, so nothing is ever thrown out of frame
+  maxDrift = 0.32;
+  visibleHalfX = 5.2;
+  visibleTopY = 2.4;
+  // v3: the steepest a body may heel over (radians); portrait keeps it a little lower so the end letters stay on screen
+  maxTilt = 0.52;
+  // v5: the lowest a held body's centre may be pulled, so a dunk never drags a letter across the dock's words
+  grabFloorY = -2.15;
+  // v6: deepest the entrance starts a body from (portrait keeps it above the dock's words)
+  startDepth = 3.4;
+  // Zero-GC typed arrays for 300 rising helical air bubbles
+  bActive = new Uint8Array(MAX_BUBBLES);
+  bX = new Float32Array(MAX_BUBBLES);
+  bY = new Float32Array(MAX_BUBBLES);
+  bZ = new Float32Array(MAX_BUBBLES);
+  bVy = new Float32Array(MAX_BUBBLES);
+  bRadius = new Float32Array(MAX_BUBBLES);
+  bPhase = new Float32Array(MAX_BUBBLES);
+  bWobbleFreq = new Float32Array(MAX_BUBBLES);
+  bWobbleAmp = new Float32Array(MAX_BUBBLES);
+  bubbleCursor = 0;
+  ambientBubbleAccum = 0;
+  dummyMat = new THREE.Matrix4();
+  dummyPos = new THREE.Vector3();
+  dummyQuat = new THREE.Quaternion();
+  dummyScale = new THREE.Vector3();
+  zeroMat = new THREE.Matrix4().makeScale(0, 0, 0);
+  simTime = 0;
+  // 'train' is the approved swell (v8). 'crest' is the first try (v7): one smaller crest, which Sam
+  // called "just a little wave". Kept for the demo's switch.
+  swellProfile = "train";
+  waveKineticEnergy = 0;
+  callbacks = {};
+  constructor() {
+    this.waveTexture = new THREE.DataTexture(this.waveTexData, WAVE_COLS, 1, THREE.RGBAFormat, THREE.FloatType);
+    this.waveTexture.minFilter = THREE.NearestFilter;
+    this.waveTexture.magFilter = THREE.NearestFilter;
+    this.waveTexture.wrapS = THREE.ClampToEdgeWrapping;
+    this.waveTexture.wrapT = THREE.ClampToEdgeWrapping;
+    this.waveTexture.generateMipmaps = false;
+    this.seedCalmIdleState();
+  }
+  registerBody(config) {
+    const isSpar = Boolean(config.isSpar);
+    const localEta = this.sampleEtaAtWorldX(config.anchorX);
+    this.bodies.push({
+      id: config.id,
+      anchorX: config.anchorX,
+      x: config.anchorX,
+      y: this.baseWaterY + localEta,
+      z: isSpar ? 0.06 : 0,
+      vx: 0,
+      vy: 0,
+      rotZ: 0,
+      omegaZ: 0,
+      rotX: 0,
+      rotY: 0,
+      width: config.width,
+      draftHalfHeight: config.draftHalfHeight,
+      torqueGain: isSpar ? 22 : 18.5,
+      slopeStiffness: isSpar ? 18 : 14.5,
+      isSpar,
+      mesh: config.mesh,
+      releaseAt: 0,
+      disabled: false,
+      wasDeep: false,
+      tuckLeft: config.tuckLeft ?? 0
+    });
+  }
+  /**
+   * v2 entrance: every body starts resting on the tank floor and is let go one after another,
+   * so the word surfaces by its own buoyancy. The spar goes last.
+   */
+  beginSurfacing(floorY, firstRelease = 0.55, stagger = 0.11) {
+    let order = 0;
+    for (let idx = 0; idx < this.bodies.length; idx++) {
+      const b = this.bodies[idx];
+      if (b.disabled)
+        continue;
+      b.x = b.anchorX;
+      b.y = Math.max(floorY + (b.isSpar ? 1.42 : b.draftHalfHeight + 0.06), this.baseWaterY - this.startDepth);
+      b.vx = 0;
+      b.vy = 0;
+      b.rotZ = Math.sin(idx * 2.3 + 0.4) * 0.07;
+      b.omegaZ = 0;
+      b.releaseAt = this.simTime + firstRelease + order * stagger + (b.isSpar ? 0.16 : 0);
+      b.wasDeep = true;
+      b.mesh.position.set(b.x, b.y, b.z);
+      b.mesh.rotation.set(b.rotX, b.rotY, b.rotZ);
+      order++;
+    }
+  }
+  /** v2 keyboard path for "grab a letter and dunk it": shove one body down and let it bob back. */
+  dunkBody(index) {
+    const b = this.bodies[index];
+    if (!b || b.disabled)
+      return;
+    b.vy = -7.2;
+    b.omegaZ += (index % 2 === 0 ? 1 : -1) * 1.6;
+    const waterY = this.baseWaterY + this.sampleEtaAtWorldX(b.x);
+    this.spawnBubbleCluster(b.x, waterY - 0.2, 14, b.width * 0.45, 0.4, 1, true);
+    this.callbacks.onSplashThump?.(0.6);
+  }
+  /** v2: true when nothing in the tank is moving enough to be worth a new frame (reduced motion idles here). */
+  isSettled() {
+    if (this.grabbedBodyIndex >= 0)
+      return false;
+    if (Math.abs(this.baseWaterY - this.targetBaseWaterY) > 2e-3)
+      return false;
+    if (this.waveKineticEnergy > 0.012)
+      return false;
+    for (let i = 0; i < MAX_BUBBLES; i++)
+      if (this.bActive[i])
+        return false;
+    for (const b of this.bodies) {
+      if (b.disabled)
+        continue;
+      if (Math.abs(b.vy) > 0.01 || Math.abs(b.omegaZ) > 0.01 || Math.abs(b.vx) > 0.01)
+        return false;
+      if (b.releaseAt > this.simTime)
+        return false;
+    }
+    return true;
+  }
+  seedCalmIdleState() {
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const u = i / (WAVE_COLS - 1);
+      const s = u * 2 - 1;
+      this.eta[i] = 0.044 * Math.sin(s * Math.PI * 1.65) + 0.016 * Math.cos(s * Math.PI * 3.1 + 0.6);
+      this.vel[i] = -0.055 * Math.cos(s * Math.PI * 1.65);
+      this.foam[i] = 0;
+      this.zPhase[i] = 0.025 * Math.sin(s * Math.PI * 2.2 + 0.4);
+    }
+    this.recomputeSlopesAndTexture();
+    this.bActive.fill(0);
+    const seeded = Math.round(18 * this.ambientScale);
+    for (let k = 0; k < seeded; k++) {
+      const rx = (k / Math.max(seeded, 1) * 2 - 1) * 4.4 + Math.sin(k * 7.3) * 0.25;
+      const ry = -0.35 - k * 0.37 % 1.95;
+      const rz = Math.cos(k * 3.9) * 0.45;
+      this.spawnSingleBubble(rx, ry, rz, 0.016 + k % 4 * 6e-3, 0.45);
+    }
+  }
+  worldXToNormU(worldX) {
+    return THREE.MathUtils.clamp(worldX / this.flumeHalfWidth * 0.5 + 0.5, 0, 1);
+  }
+  sampleArrayAtWorldX(arr, worldX) {
+    const f = this.worldXToNormU(worldX) * (WAVE_COLS - 1);
+    const i0 = Math.max(0, Math.min(WAVE_COLS - 1, Math.floor(f)));
+    const i1 = Math.min(WAVE_COLS - 1, i0 + 1);
+    const t = f - i0;
+    return arr[i0] * (1 - t) + arr[i1] * t;
+  }
+  sampleEtaAtWorldX(worldX) {
+    return this.sampleArrayAtWorldX(this.eta, worldX);
+  }
+  sampleSlopeAtWorldX(worldX) {
+    return this.sampleArrayAtWorldX(this.slope, worldX);
+  }
+  sampleVelAtWorldX(worldX) {
+    return this.sampleArrayAtWorldX(this.vel, worldX);
+  }
+  spawnBubbleCluster(worldX, worldY, count, spreadX = 0.38, spreadY = 0.32, sizeScale = 1, emitSound = true) {
+    const waterSurface = this.baseWaterY + this.sampleEtaAtWorldX(worldX);
+    const clampedTopY = Math.min(worldY, waterSurface - 0.09);
+    for (let n = 0; n < count; n++) {
+      const bx = worldX + (Math.random() - 0.5) * spreadX * 2;
+      const by = clampedTopY - Math.random() * spreadY;
+      const bz = (Math.random() - 0.42) * 0.92;
+      const r = (0.017 + Math.pow(Math.random(), 1.7) * 0.046) * sizeScale;
+      this.spawnSingleBubble(bx, by, bz, r, 0.8 + Math.random() * 0.5);
+    }
+    if (emitSound && count >= 3) {
+      const pan = THREE.MathUtils.clamp(worldX / this.flumeHalfWidth, -0.92, 0.92);
+      this.callbacks.onBubbleBurst?.(THREE.MathUtils.clamp(sizeScale * 0.65, 0.2, 1), pan);
+    }
+  }
+  spawnSingleBubble(x, y, z, radius, speedMult) {
+    const idx = this.bubbleCursor;
+    this.bubbleCursor = (this.bubbleCursor + 1) % MAX_BUBBLES;
+    this.bActive[idx] = 1;
+    this.bX[idx] = x;
+    this.bY[idx] = Math.max(this.floorY - 0.13, y);
+    this.bZ[idx] = z;
+    this.bRadius[idx] = radius;
+    this.bVy[idx] = (0.62 + radius * 18.5) * speedMult;
+    this.bPhase[idx] = Math.random() * Math.PI * 2;
+    this.bWobbleFreq[idx] = 4.2 + Math.random() * 4.5;
+    this.bWobbleAmp[idx] = 0.14 + Math.random() * 0.24;
+  }
+  injectPointerSlash(worldX, worldY, deltaWorldX, deltaWorldY, isPointerDown) {
+    const localWaterY = this.baseWaterY + this.sampleEtaAtWorldX(worldX);
+    const distToSurface = Math.abs(worldY - localWaterY);
+    const proximityRange = isPointerDown ? 1.85 : 0.72;
+    if (distToSurface > proximityRange)
+      return;
+    const falloff = 1 - distToSurface / proximityRange;
+    const speed = Math.hypot(deltaWorldX, deltaWorldY);
+    if (speed < 4e-3 && !isPointerDown)
+      return;
+    const centerCol = this.worldXToNormU(worldX) * (WAVE_COLS - 1);
+    const kernelRadius = isPointerDown ? 14 : 9;
+    const gain = (isPointerDown ? 16.5 : 6.4) * falloff;
+    const minI = Math.max(1, Math.floor(centerCol - kernelRadius));
+    const maxI = Math.min(WAVE_COLS - 2, Math.ceil(centerCol + kernelRadius));
+    for (let i = minI; i <= maxI; i++) {
+      const dist = (i - centerCol) / kernelRadius;
+      if (Math.abs(dist) > 1)
+        continue;
+      const w = 0.5 * (1 + Math.cos(dist * Math.PI));
+      const bow = -dist * THREE.MathUtils.clamp(deltaWorldX * 7.5, -1.8, 1.8);
+      const vert = THREE.MathUtils.clamp(deltaWorldY * 5.2, -1.5, 1.5);
+      this.vel[i] = THREE.MathUtils.clamp(this.vel[i] + (vert + bow) * gain * w, -9.5, 9.5);
+      this.foam[i] = Math.min(1, this.foam[i] + Math.min(0.45, speed * 2.2) * w * falloff);
+      this.zPhase[i] = THREE.MathUtils.clamp(this.zPhase[i] + (vert * 0.25 + bow * 0.3) * w * falloff, -0.45, 0.45);
+    }
+    if (speed > 0.035 && worldY <= localWaterY + 0.55) {
+      const count = isPointerDown ? Math.min(12, Math.ceil(speed * 38)) : Math.min(5, Math.ceil(speed * 16));
+      this.spawnBubbleCluster(worldX, Math.min(worldY, localWaterY - 0.06), count, 0.28, 0.34, 0.95, true);
+    }
+  }
+  startBodyGrab(index, worldX, worldY) {
+    this.grabbedBodyIndex = index;
+    this.grabTargetX = worldX;
+    this.grabTargetY = worldY;
+  }
+  updateBodyGrab(worldX, worldY) {
+    const held = this.bodies[this.grabbedBodyIndex];
+    const sideExtent = held ? held.isSpar ? 1 : held.width * 0.5 + 0.45 : 1;
+    const topExtent = held ? held.isSpar ? 1.95 : held.draftHalfHeight + 0.35 : 1.3;
+    const reach = Math.max(0.5, this.visibleHalfX - sideExtent);
+    this.grabTargetX = THREE.MathUtils.clamp(worldX, -reach, reach);
+    const bottomExtent = held ? held.isSpar ? 1.6 : held.draftHalfHeight + 0.36 : 1.2;
+    const lowest = Math.max(this.floorY + 0.47, this.grabFloorY + bottomExtent);
+    this.grabTargetY = THREE.MathUtils.clamp(worldY, Math.min(lowest, -0.3), Math.max(0.3, this.visibleTopY - topExtent));
+  }
+  endBodyGrab() {
+    if (this.grabbedBodyIndex >= 0) {
+      const b = this.bodies[this.grabbedBodyIndex];
+      const waterY = this.baseWaterY + this.sampleEtaAtWorldX(b.x);
+      if (b.y < waterY + 0.35) {
+        this.spawnBubbleCluster(b.x, Math.min(b.y, waterY - 0.12), 16, b.width * 0.45, 0.45, 1.05, true);
+        this.callbacks.onSplashThump?.(0.55);
+      }
+    }
+    this.grabbedBodyIndex = -1;
+  }
+  /** Send a swell across the tank from the left (direction 1) or the right (-1). */
+  sendSwell(direction = 1) {
+    if (this.swellProfile === "crest")
+      return this.sendFirstTrySwell(direction);
+    const dir = direction >= 0 ? 1 : -1;
+    const cWorld = 64 / (WAVE_COLS - 1) * (this.flumeHalfWidth * 2);
+    const dx = this.flumeHalfWidth * 2 / (WAVE_COLS - 1);
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const s = i / (WAVE_COLS - 1) * 2 - 1;
+      const center = dir > 0 ? -0.55 : 0.55;
+      const u = (s - center) * dir;
+      const env = Math.exp(-u * u * 2.6);
+      const lead = (1 * Math.cos(u * 4.4) - 0.42 * Math.sin(u * 4.4)) * env;
+      const u2 = u + 0.42;
+      const env2 = Math.exp(-u2 * u2 * 4);
+      const trail = 0.55 * Math.cos(u2 * 6) * env2;
+      this.eta[i] = THREE.MathUtils.clamp(this.eta[i] * 0.3 + lead + trail, -1.35, 1.35);
+      this.foam[i] = Math.min(1, this.foam[i] + (env + env2 * 0.6) * 0.9);
+      this.zPhase[i] = 0.3 * Math.sin(u * 5.2) * env;
+    }
+    for (let i = 1; i < WAVE_COLS - 1; i++) {
+      const dEtaDx = (this.eta[i + 1] - this.eta[i - 1]) / (2 * dx);
+      this.vel[i] = THREE.MathUtils.clamp(-dir * cWorld * dEtaDx * 0.92, -8.5, 8.5);
+    }
+    this.vel[0] = this.vel[1];
+    this.vel[WAVE_COLS - 1] = this.vel[WAVE_COLS - 2];
+    const burstX = dir > 0 ? -this.flumeHalfWidth * 0.46 : this.flumeHalfWidth * 0.46;
+    this.spawnBubbleCluster(burstX, this.baseWaterY - 0.15, 120, 1.7, 1.3, 1.25, true);
+    this.callbacks.onSplashThump?.(1);
+    this.recomputeSlopesAndTexture();
+  }
+  /** The first try (v7): one crest at about half the height, a narrower envelope, fewer bubbles. */
+  sendFirstTrySwell(direction = 1) {
+    const dir = direction >= 0 ? 1 : -1;
+    const cWorld = 64 / (WAVE_COLS - 1) * (this.flumeHalfWidth * 2);
+    const dx = this.flumeHalfWidth * 2 / (WAVE_COLS - 1);
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const s = i / (WAVE_COLS - 1) * 2 - 1;
+      const center = dir > 0 ? -0.48 : 0.48;
+      const u = (s - center) * dir;
+      const env = Math.exp(-u * u * 3.4);
+      const wave = (0.52 * Math.cos(u * 4.4) - 0.22 * Math.sin(u * 4.4)) * env;
+      this.eta[i] = THREE.MathUtils.clamp(this.eta[i] * 0.35 + wave, -1.35, 1.35);
+      this.foam[i] = Math.min(1, this.foam[i] + env * 0.85);
+      this.zPhase[i] = 0.22 * Math.sin(u * 5.2) * env;
+    }
+    for (let i = 1; i < WAVE_COLS - 1; i++) {
+      const dEtaDx = (this.eta[i + 1] - this.eta[i - 1]) / (2 * dx);
+      this.vel[i] = THREE.MathUtils.clamp(-dir * cWorld * dEtaDx * 0.92, -8.5, 8.5);
+    }
+    this.vel[0] = this.vel[1];
+    this.vel[WAVE_COLS - 1] = this.vel[WAVE_COLS - 2];
+    const burstX = dir > 0 ? -this.flumeHalfWidth * 0.46 : this.flumeHalfWidth * 0.46;
+    this.spawnBubbleCluster(burstX, this.baseWaterY - 0.15, 72, 1.45, 1.15, 1.15, true);
+    this.callbacks.onSplashThump?.(0.95);
+    this.recomputeSlopesAndTexture();
+  }
+  /** The page's name for sendSwell. */
+  launchInteractiveRogueSwell(direction = 1) {
+    this.sendSwell(direction);
+  }
+  /**
+   * The seven strips under a body, exactly as the buoyancy step sees them: where each strip's base is,
+   * where the water is above it, and how much of the body's height is under water there (0 to 1).
+   * Used by the X-ray and the checks.
+   */
+  stripsOf(b, out = []) {
+    const STRIPS = 7;
+    const cosR = Math.cos(b.rotZ);
+    const sinR = Math.sin(b.rotZ);
+    const halfSpan = b.width * 0.46;
+    out.length = 0;
+    for (let s = 0; s < STRIPS; s++) {
+      const frac = s / (STRIPS - 1) - 0.5;
+      const uLocal = frac * 2 * halfSpan;
+      const x = b.x + uLocal * cosR;
+      const bottomY = b.y + uLocal * sinR - b.draftHalfHeight;
+      const waterY = this.baseWaterY + this.sampleEtaAtWorldX(x);
+      const subFrac = THREE.MathUtils.clamp((waterY - bottomY) / (2 * b.draftHalfHeight), 0, 1);
+      out.push({ x, bottomY, waterY, subFrac });
+    }
+    return out;
+  }
+  calmFlumeSmoothly() {
+    this.endBodyGrab();
+    this.targetBaseWaterY = 0;
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const s = i / (WAVE_COLS - 1) * 2 - 1;
+      const idleEta = 0.042 * Math.sin(s * Math.PI * 1.65 + this.simTime * 1.35);
+      this.eta[i] = THREE.MathUtils.lerp(this.eta[i], idleEta, 0.78);
+      this.vel[i] *= 0.12;
+      this.foam[i] *= 0.1;
+      this.zPhase[i] *= 0.2;
+    }
+    for (const b of this.bodies) {
+      b.vx *= 0.2;
+      b.vy *= 0.2;
+      b.omegaZ *= 0.18;
+    }
+    this.recomputeSlopesAndTexture();
+  }
+  step(rawDt, bubbleMesh) {
+    const dt = Math.min(Math.max(rawDt, 1e-3), 0.033);
+    this.simTime += dt;
+    const prevBase = this.baseWaterY;
+    this.baseWaterY = THREE.MathUtils.lerp(this.baseWaterY, this.targetBaseWaterY, 1 - Math.exp(-dt * 9.5));
+    const tideVel = (this.baseWaterY - prevBase) / dt;
+    if (Math.abs(tideVel) > 0.04) {
+      for (let i = 0; i < WAVE_COLS; i++) {
+        const s = i / (WAVE_COLS - 1) * 2 - 1;
+        this.vel[i] += Math.sin(s * Math.PI) * tideVel * 0.045;
+      }
+    }
+    this.stepShallowWaterPDE(dt);
+    this.stepBuoyantRigidBodies(dt);
+    this.recomputeSlopesAndTexture();
+    this.stepBubbles(dt, bubbleMesh);
+  }
+  stepShallowWaterPDE(dt) {
+    const substeps = 6;
+    const subDt = dt / substeps;
+    const cGridSq = 64 * 64;
+    const biharmonicKappa = 40;
+    const gravityRestore = 1.45;
+    const baseDamping = 0.62;
+    for (let step = 0; step < substeps; step++) {
+      const t = this.simTime + step * subDt;
+      const paddleLeft = (0.044 * Math.sin(t * 1.65) + 0.016 * Math.cos(t * 2.55)) * this.ambientScale;
+      const paddleRight = -0.038 * Math.sin(t * 1.65 - 0.9) * this.ambientScale;
+      this.eta[0] = this.eta[1];
+      this.eta[WAVE_COLS - 1] = this.eta[WAVE_COLS - 2];
+      for (let i = 1; i < WAVE_COLS - 1; i++) {
+        const laplacian = this.eta[i - 1] - 2 * this.eta[i] + this.eta[i + 1];
+        const im2 = i > 1 ? this.eta[i - 2] : this.eta[0];
+        const ip2 = i < WAVE_COLS - 2 ? this.eta[i + 2] : this.eta[WAVE_COLS - 1];
+        const biharmonic = im2 - 4 * this.eta[i - 1] + 6 * this.eta[i] - 4 * this.eta[i + 1] + ip2;
+        let edgeSponge = 0;
+        if (i < 10) {
+          const e = (10 - i) / 10;
+          edgeSponge = e * e * 2.6;
+        } else if (i > WAVE_COLS - 11) {
+          const e = (i - (WAVE_COLS - 11)) / 10;
+          edgeSponge = e * e * 2.6;
+        }
+        let ambientForce = 0;
+        if (i < 14) {
+          ambientForce = (paddleLeft - this.eta[i]) * 2.4 * (1 - i / 14);
+        } else if (i > WAVE_COLS - 15) {
+          ambientForce = (paddleRight - this.eta[i]) * 2.1 * (1 - (WAVE_COLS - 1 - i) / 14);
+        }
+        this.acc[i] = cGridSq * laplacian - biharmonicKappa * biharmonic - gravityRestore * this.eta[i] - (baseDamping + edgeSponge) * this.vel[i] + ambientForce;
+      }
+      for (let i = 1; i < WAVE_COLS - 1; i++) {
+        this.velTmp[i] = THREE.MathUtils.clamp(this.vel[i] + this.acc[i] * subDt, -10, 10);
+      }
+      this.velTmp[0] = this.velTmp[1] * 0.9;
+      this.velTmp[WAVE_COLS - 1] = this.velTmp[WAVE_COLS - 2] * 0.9;
+      for (let i = 1; i < WAVE_COLS - 1; i++) {
+        this.vel[i] = 0.972 * this.velTmp[i] + 0.014 * (this.velTmp[i - 1] + this.velTmp[i + 1]);
+        this.eta[i] = THREE.MathUtils.clamp(this.eta[i] + this.vel[i] * subDt, -1.48, 1.48);
+      }
+      this.eta[0] = this.eta[1];
+      this.eta[WAVE_COLS - 1] = this.eta[WAVE_COLS - 2];
+    }
+    let energySum = 0;
+    for (let i = 1; i < WAVE_COLS - 1; i++) {
+      const curv = -(this.eta[i - 1] - 2 * this.eta[i] + this.eta[i + 1]);
+      const crestBreak = Math.max(0, curv * 18 + Math.abs(this.vel[i]) * 0.14 - 0.18);
+      this.foam[i] = THREE.MathUtils.clamp(this.foam[i] * Math.exp(-dt * 1.45) + crestBreak * dt * 2.6, 0, 1);
+      const targetZ = 0.24 * this.eta[i] * Math.cos(this.simTime * 2.3 + i * 0.065) + 0.024 * Math.sin(this.simTime * 1.7 + i * 0.09);
+      this.zPhase[i] = THREE.MathUtils.lerp(this.zPhase[i], targetZ, 1 - Math.exp(-dt * 4.5));
+      energySum += this.vel[i] * this.vel[i] + this.eta[i] * this.eta[i] * 2.5;
+    }
+    this.foam[0] = this.foam[1];
+    this.foam[WAVE_COLS - 1] = this.foam[WAVE_COLS - 2];
+    this.zPhase[0] = this.zPhase[1];
+    this.zPhase[WAVE_COLS - 1] = this.zPhase[WAVE_COLS - 2];
+    this.waveKineticEnergy = Math.sqrt(energySum / WAVE_COLS);
+  }
+  stepBuoyantRigidBodies(dt) {
+    const GRAVITY = 15.8;
+    const STRIPS = 7;
+    for (let idx = 0; idx < this.bodies.length; idx++) {
+      const b = this.bodies[idx];
+      if (b.disabled)
+        continue;
+      if (this.simTime < b.releaseAt) {
+        b.vx = 0;
+        b.vy = 0;
+        b.omegaZ = 0;
+        continue;
+      }
+      if (idx === this.grabbedBodyIndex) {
+        const prevY = b.y;
+        const prevX = b.x;
+        b.x = THREE.MathUtils.lerp(b.x, this.grabTargetX, 1 - Math.exp(-dt * 22));
+        b.y = THREE.MathUtils.lerp(b.y, this.grabTargetY, 1 - Math.exp(-dt * 22));
+        b.vx = (b.x - prevX) / dt;
+        b.vy = (b.y - prevY) / dt;
+        const targetTilt = THREE.MathUtils.clamp(-b.vx * 0.08, -Math.min(0.45, this.maxTilt), Math.min(0.45, this.maxTilt));
+        b.rotZ = THREE.MathUtils.lerp(b.rotZ, targetTilt, 1 - Math.exp(-dt * 14));
+        b.omegaZ = 0;
+        const waterY = this.baseWaterY + this.sampleEtaAtWorldX(b.x);
+        if (b.y - b.draftHalfHeight < waterY && b.y + b.draftHalfHeight > waterY - 0.8) {
+          this.injectBodyRippleFeedback(b.x, b.width, b.vy * 0.18, b.vx * 0.2, dt);
+          if (Math.hypot(b.vx, b.vy) > 0.8 && Math.random() < 0.45) {
+            this.spawnBubbleCluster(b.x, Math.min(b.y, waterY - 0.1), 3, b.width * 0.4, 0.22, 0.85, false);
+          }
+        }
+        b.mesh.position.set(b.x, b.y, b.z);
+        b.mesh.rotation.set(b.rotX, b.rotY, b.rotZ);
+        continue;
+      }
+      const cosR = Math.cos(b.rotZ);
+      const sinR = Math.sin(b.rotZ);
+      const halfSpan = b.width * 0.46;
+      let totalUpAccel = -GRAVITY;
+      let totalTorque = 0;
+      let avgSubFrac = 0;
+      let centerWaterVel = 0;
+      for (let s = 0; s < STRIPS; s++) {
+        const frac = s / (STRIPS - 1) - 0.5;
+        const uLocal = frac * 2 * halfSpan;
+        const stripWorldX = b.x + uLocal * cosR;
+        const stripBotY = b.y + uLocal * sinR - b.draftHalfHeight;
+        const waterY = this.baseWaterY + this.sampleEtaAtWorldX(stripWorldX);
+        const waterVy = this.sampleVelAtWorldX(stripWorldX);
+        const subFrac = THREE.MathUtils.clamp((waterY - stripBotY) / (2 * b.draftHalfHeight), 0, 1);
+        const stripVy = b.vy + b.omegaZ * uLocal * cosR;
+        const stripBuoyancy = 2 * GRAVITY * subFrac;
+        const stripHydroDrag = (waterVy - stripVy) * (1.2 + subFrac * 5.6);
+        const stripForce = (stripBuoyancy + stripHydroDrag) / STRIPS;
+        totalUpAccel += stripForce;
+        totalTorque += uLocal / Math.max(halfSpan, 0.18) * (stripBuoyancy / STRIPS) * (b.torqueGain * 0.055);
+        avgSubFrac += subFrac / STRIPS;
+        if (s === 3)
+          centerWaterVel = waterVy;
+      }
+      const localSlope = this.sampleSlopeAtWorldX(b.x);
+      const waveAngle = Math.atan(localSlope);
+      const angularAcc = totalTorque + (waveAngle * (b.isSpar ? 1.22 : 1.08) - b.rotZ) * (b.slopeStiffness * (0.25 + avgSubFrac * 0.95)) - b.omegaZ * (2.2 + avgSubFrac * 3.8);
+      b.vy += totalUpAccel * dt;
+      b.vy *= Math.exp(-dt * (0.45 + avgSubFrac * 1.8));
+      b.y = THREE.MathUtils.clamp(b.y + b.vy * dt, this.floorY + 0.27, 2.55);
+      const highest = this.visibleTopY - (b.isSpar ? 1.95 : b.draftHalfHeight + 0.35);
+      if (b.y > highest) {
+        b.y -= (b.y - highest) * (1 - Math.exp(-dt * 14));
+        if (b.vy > 0)
+          b.vy *= Math.exp(-dt * 30);
+      }
+      if (this.simTime > b.releaseAt + 2.5) {
+        const lowest = this.grabFloorY + b.draftHalfHeight + (b.isSpar ? 0.55 : 0.3);
+        if (b.y < lowest) {
+          b.y += (lowest - b.y) * (1 - Math.exp(-dt * 12));
+          if (b.vy < 0)
+            b.vy *= Math.exp(-dt * 30);
+        }
+      }
+      b.omegaZ = THREE.MathUtils.clamp(b.omegaZ + angularAcc * dt, -6.5, 6.5);
+      const tiltCap = b.isSpar ? Math.min(this.maxTilt, 0.42) : this.maxTilt;
+      b.rotZ = THREE.MathUtils.clamp(b.rotZ + b.omegaZ * dt, -tiltCap, tiltCap);
+      const surgeForce = -localSlope * 5.2 * avgSubFrac;
+      const mooringForce = (b.anchorX - b.x) * 7.2;
+      b.vx = (b.vx + (surgeForce + mooringForce) * dt) * Math.exp(-dt * 3.6);
+      b.x += b.vx * dt;
+      const localZWave = this.sampleArrayAtWorldX(this.zPhase, b.x);
+      const targetRotX = THREE.MathUtils.clamp(localZWave * 0.52 + Math.sin(this.simTime * 1.5 + idx) * 0.025, -0.22, 0.22);
+      const targetRotY = THREE.MathUtils.clamp(localSlope * 0.24 + Math.cos(this.simTime * 1.2 + idx * 0.8) * 0.03, -0.24, 0.24);
+      b.rotX = THREE.MathUtils.lerp(b.rotX, targetRotX, 1 - Math.exp(-dt * 6));
+      b.rotY = THREE.MathUtils.lerp(b.rotY, targetRotY, 1 - Math.exp(-dt * 6));
+      const centreWaterY = this.baseWaterY + this.sampleEtaAtWorldX(b.x);
+      const isDeep = b.y < centreWaterY - b.draftHalfHeight * 0.35;
+      if (b.wasDeep && !isDeep && b.vy > 0.9) {
+        this.injectBodyRippleFeedback(b.x, b.width, b.vy * 0.5, 0, 1 / 30);
+        this.spawnBubbleCluster(b.x, centreWaterY - 0.25, 10, b.width * 0.45, 0.5, 0.9, false);
+        this.callbacks.onSplashThump?.(Math.min(0.75, b.vy * 0.22));
+      }
+      b.wasDeep = isDeep;
+      const relPlungeVy = b.vy - centerWaterVel;
+      if (relPlungeVy < -0.55 && avgSubFrac > 0.08 && avgSubFrac < 0.92) {
+        this.injectBodyRippleFeedback(b.x, b.width, relPlungeVy * 0.24, b.vx * 0.15, dt);
+        if (relPlungeVy < -1.45 && Math.random() < 0.35) {
+          this.spawnBubbleCluster(b.x, b.y - b.draftHalfHeight * 0.5, 4, b.width * 0.42, 0.25, 0.9, false);
+        }
+      }
+    }
+    for (let i = 0; i < this.bodies.length - 1; i++) {
+      const a = this.bodies[i];
+      const b = this.bodies[i + 1];
+      if (a.disabled || b.disabled)
+        continue;
+      const minGap = (a.width + b.width) * 0.5 + 0.07 - b.tuckLeft;
+      const dist = b.x - a.x;
+      if (dist < minGap) {
+        const push = (minGap - dist) * 0.5;
+        if (i !== this.grabbedBodyIndex)
+          a.x -= push;
+        if (i + 1 !== this.grabbedBodyIndex)
+          b.x += push;
+      }
+    }
+    for (let idx = 0; idx < this.bodies.length; idx++) {
+      const b = this.bodies[idx];
+      if (b.disabled)
+        continue;
+      if (idx !== this.grabbedBodyIndex) {
+        const drift = b.x - b.anchorX;
+        if (Math.abs(drift) > this.maxDrift) {
+          if (Math.sign(b.vx) === Math.sign(drift))
+            b.vx *= -0.2;
+          const excess = drift - Math.sign(drift) * this.maxDrift;
+          b.x -= excess * (1 - Math.exp(-dt * 6));
+        }
+      }
+      b.mesh.position.set(b.x, b.y, b.z);
+      b.mesh.rotation.set(b.rotX, b.rotY, b.rotZ);
+    }
+  }
+  injectBodyRippleFeedback(worldX, width, vyImpulse, vxImpulse, dt) {
+    const centerCol = this.worldXToNormU(worldX) * (WAVE_COLS - 1);
+    const halfCols = Math.max(3, Math.ceil(width / (this.flumeHalfWidth * 2) * WAVE_COLS * 0.65));
+    const minI = Math.max(1, Math.floor(centerCol - halfCols));
+    const maxI = Math.min(WAVE_COLS - 2, Math.ceil(centerCol + halfCols));
+    for (let i = minI; i <= maxI; i++) {
+      const u = (i - centerCol) / halfCols;
+      if (Math.abs(u) > 1)
+        continue;
+      const profile = (1 - 2.1 * u * u) * Math.cos(u * Math.PI * 0.5);
+      this.vel[i] = THREE.MathUtils.clamp(this.vel[i] + (vyImpulse * profile - vxImpulse * u * 0.6) * dt * 16, -9.5, 9.5);
+    }
+  }
+  recomputeSlopesAndTexture() {
+    const dx = this.flumeHalfWidth * 2 / (WAVE_COLS - 1);
+    const inv2Dx = 1 / (2 * dx);
+    for (let i = 1; i < WAVE_COLS - 1; i++) {
+      this.slope[i] = (this.eta[i + 1] - this.eta[i - 1]) * inv2Dx;
+    }
+    this.slope[0] = (this.eta[1] - this.eta[0]) / dx;
+    this.slope[WAVE_COLS - 1] = (this.eta[WAVE_COLS - 1] - this.eta[WAVE_COLS - 2]) / dx;
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const base = i * 4;
+      this.waveTexData[base] = this.eta[i];
+      this.waveTexData[base + 1] = this.slope[i];
+      this.waveTexData[base + 2] = this.foam[i];
+      this.waveTexData[base + 3] = this.zPhase[i];
+    }
+    this.waveTexture.needsUpdate = true;
+  }
+  stepBubbles(dt, bubbleMesh) {
+    const entrained = this.waveKineticEnergy > 0.05 ? this.waveKineticEnergy * 18 : 0;
+    this.ambientBubbleAccum += dt * (1.8 * this.ambientScale + entrained);
+    while (this.ambientBubbleAccum >= 1) {
+      this.ambientBubbleAccum -= 1;
+      const rx = (Math.random() * 2 - 1) * (this.flumeHalfWidth * 0.88);
+      const localFoam = this.sampleArrayAtWorldX(this.foam, rx);
+      const surfY = this.baseWaterY + this.sampleEtaAtWorldX(rx);
+      if (localFoam > 0.28 && Math.random() < 0.7) {
+        this.spawnSingleBubble(rx, surfY - 0.12 - Math.random() * 0.35, (Math.random() - 0.45) * 0.9, 0.018 + Math.random() * 0.032, 0.95);
+      } else {
+        this.spawnSingleBubble(rx, this.floorY + 0.17 + Math.random() * 0.55, (Math.random() - 0.45) * 0.85, 0.014 + Math.random() * 0.018, 0.65);
+      }
+    }
+    for (let i = 0; i < MAX_BUBBLES; i++) {
+      if (this.bActive[i] === 0) {
+        bubbleMesh.setMatrixAt(i, this.zeroMat);
+        continue;
+      }
+      const bx = this.bX[i];
+      const r = this.bRadius[i];
+      const localSlope = this.sampleSlopeAtWorldX(bx);
+      const localWaveVy = this.sampleVelAtWorldX(bx);
+      const angle = this.simTime * this.bWobbleFreq[i] + this.bPhase[i];
+      const newX = bx + (Math.cos(angle) * this.bWobbleAmp[i] - localSlope * 0.42) * dt;
+      const newZ = THREE.MathUtils.clamp(this.bZ[i] + Math.sin(angle) * this.bWobbleAmp[i] * 0.75 * dt, -1.35, 0.85);
+      const newY = this.bY[i] + (this.bVy[i] + localWaveVy * 0.32) * dt;
+      const surfY = this.baseWaterY + this.sampleEtaAtWorldX(newX);
+      if (newY >= surfY - r * 1.45 || Math.abs(newX) > this.flumeHalfWidth * 0.99) {
+        this.bActive[i] = 0;
+        const col = Math.round(this.worldXToNormU(newX) * (WAVE_COLS - 1));
+        if (col > 1 && col < WAVE_COLS - 2) {
+          this.vel[col] += r * 2.4;
+        }
+        bubbleMesh.setMatrixAt(i, this.zeroMat);
+        continue;
+      }
+      this.bX[i] = newX;
+      this.bY[i] = newY;
+      this.bZ[i] = newZ;
+      const squash = 1 + Math.min(0.18, r * 3.2) * Math.sin(angle * 1.5);
+      this.dummyPos.set(newX, newY, newZ);
+      this.dummyScale.set(r * squash, r / Math.sqrt(squash), r * squash);
+      this.dummyMat.compose(this.dummyPos, this.dummyQuat, this.dummyScale);
+      bubbleMesh.setMatrixAt(i, this.dummyMat);
+    }
+    bubbleMesh.instanceMatrix.needsUpdate = true;
+  }
+};
+
+// agent-skills/text/buoyant-type/assets/flume/glyphs.js
+import * as THREE2 from "three";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+var GLYPH_HEIGHT = 1.84;
+var HALF_H = GLYPH_HEIGHT * 0.5;
+var EXTRUDE_DEPTH = 0.5;
+var HAND_GLYPHS = "BUOYANT";
+function buildLetterShape(char) {
+  const s = new THREE2.Shape();
+  switch (char) {
+    case "B": {
+      const w = 1.06;
+      s.moveTo(-0.52, -HALF_H);
+      s.lineTo(0.05, -HALF_H);
+      s.absarc(0.05, -0.45, 0.47, -Math.PI * 0.5, Math.PI * 0.35, false);
+      s.lineTo(0.19, 0.02);
+      s.absarc(0.01, 0.47, 0.45, -Math.PI * 0.34, Math.PI * 0.5, false);
+      s.lineTo(-0.52, HALF_H);
+      s.closePath();
+      const hUp = new THREE2.Path();
+      hUp.moveTo(-0.2, 0.65);
+      hUp.lineTo(-0.02, 0.65);
+      hUp.absarc(-0.02, 0.4, 0.25, Math.PI * 0.5, -Math.PI * 0.5, true);
+      hUp.lineTo(-0.2, 0.15);
+      hUp.closePath();
+      s.holes.push(hUp);
+      const hLow = new THREE2.Path();
+      hLow.moveTo(-0.2, -0.13);
+      hLow.lineTo(0.01, -0.13);
+      hLow.absarc(0.01, -0.39, 0.26, Math.PI * 0.5, -Math.PI * 0.5, true);
+      hLow.lineTo(-0.2, -0.65);
+      hLow.closePath();
+      s.holes.push(hLow);
+      return { shape: s, width: w };
+    }
+    case "U": {
+      const w = 1.04;
+      const rOut = 0.52;
+      const rIn = 0.2;
+      const arcY = -HALF_H + rOut;
+      s.moveTo(-rOut, HALF_H);
+      s.lineTo(-rOut, arcY);
+      s.absarc(0, arcY, rOut, Math.PI, Math.PI * 2, false);
+      s.lineTo(rOut, HALF_H);
+      s.lineTo(rIn, HALF_H);
+      s.lineTo(rIn, arcY);
+      s.absarc(0, arcY, rIn, Math.PI * 2, Math.PI, true);
+      s.lineTo(-rIn, HALF_H);
+      s.closePath();
+      return { shape: s, width: w };
+    }
+    case "O": {
+      const w = 1.08;
+      const rOut = 0.54;
+      const rIn = 0.22;
+      const cy = HALF_H - rOut;
+      s.moveTo(-rOut, cy);
+      s.lineTo(-rOut, -cy);
+      s.absarc(0, -cy, rOut, Math.PI, Math.PI * 2, false);
+      s.lineTo(rOut, cy);
+      s.absarc(0, cy, rOut, 0, Math.PI, false);
+      s.closePath();
+      const hole = new THREE2.Path();
+      hole.moveTo(-rIn, cy);
+      hole.absarc(0, cy, rIn, Math.PI, 0, true);
+      hole.lineTo(rIn, -cy);
+      hole.absarc(0, -cy, rIn, Math.PI * 2, Math.PI, true);
+      hole.closePath();
+      s.holes.push(hole);
+      return { shape: s, width: w };
+    }
+    case "Y": {
+      const w = 1.06;
+      s.moveTo(-0.165, -HALF_H);
+      s.lineTo(0.165, -HALF_H);
+      s.lineTo(0.165, -0.08);
+      s.lineTo(0.53, HALF_H);
+      s.lineTo(0.175, HALF_H);
+      s.lineTo(0, 0.26);
+      s.lineTo(-0.175, HALF_H);
+      s.lineTo(-0.53, HALF_H);
+      s.lineTo(-0.165, -0.08);
+      s.closePath();
+      return { shape: s, width: w };
+    }
+    case "A": {
+      const w = 1.14;
+      s.moveTo(-0.57, -HALF_H);
+      s.lineTo(-0.235, -HALF_H);
+      s.lineTo(-0.15, -0.5);
+      s.lineTo(0.15, -0.5);
+      s.lineTo(0.235, -HALF_H);
+      s.lineTo(0.57, -HALF_H);
+      s.lineTo(0.19, HALF_H);
+      s.lineTo(-0.19, HALF_H);
+      s.closePath();
+      const hole = new THREE2.Path();
+      hole.moveTo(0, 0.25);
+      hole.lineTo(0.095, -0.21);
+      hole.lineTo(-0.095, -0.21);
+      hole.closePath();
+      s.holes.push(hole);
+      return { shape: s, width: w };
+    }
+    case "N": {
+      const w = 1.06;
+      s.moveTo(-0.53, -HALF_H);
+      s.lineTo(-0.21, -HALF_H);
+      s.lineTo(-0.21, 0.3);
+      s.lineTo(0.19, -HALF_H);
+      s.lineTo(0.53, -HALF_H);
+      s.lineTo(0.53, HALF_H);
+      s.lineTo(0.21, HALF_H);
+      s.lineTo(0.21, -0.3);
+      s.lineTo(-0.19, HALF_H);
+      s.lineTo(-0.53, HALF_H);
+      s.closePath();
+      return { shape: s, width: w };
+    }
+    case "T":
+    default: {
+      const w = 1.02;
+      s.moveTo(-0.165, -HALF_H);
+      s.lineTo(0.165, -HALF_H);
+      s.lineTo(0.165, 0.59);
+      s.lineTo(0.51, 0.59);
+      s.lineTo(0.51, HALF_H);
+      s.lineTo(-0.51, HALF_H);
+      s.lineTo(-0.51, 0.59);
+      s.lineTo(-0.165, 0.59);
+      s.closePath();
+      return { shape: s, width: w };
+    }
+  }
+}
+var PAINT = { line: "#181D22", crown: "#2A333B", below: "#FF4F17", stripe: "#F4F7FA" };
+function createHullMaterial(water, paint = {}) {
+  const p = { ...PAINT, ...paint };
+  const paintUniforms = {
+    uPaintLine: { value: new THREE2.Color(p.line) },
+    uPaintCrown: { value: new THREE2.Color(p.crown) },
+    uPaintBelow: { value: new THREE2.Color(p.below) },
+    uPaintStripe: { value: new THREE2.Color(p.stripe) }
+  };
+  const mat = new THREE2.MeshPhysicalMaterial({
+    color: 16777215,
+    roughness: 0.34,
+    metalness: 0.04,
+    envMapIntensity: 0.72,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.2
+  });
+  mat.customProgramCacheKey = () => "buoyant-type-hull";
+  mat.userData.paint = paintUniforms;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWaveTex = water.uWaveTex;
+    shader.uniforms.uFlumeHalfWidth = water.uFlumeHalfWidth;
+    shader.uniforms.uBaseWaterY = water.uBaseWaterY;
+    Object.assign(shader.uniforms, paintUniforms);
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
+        varying vec3 vLocalPos;
+        varying vec3 vLocalNorm;
+        varying vec3 vWaterWorld;`).replace("#include <begin_vertex>", `#include <begin_vertex>
+        vLocalPos = position;
+        vLocalNorm = normalize(normal);
+        vWaterWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
+        varying vec3 vLocalPos;
+        varying vec3 vLocalNorm;
+        varying vec3 vWaterWorld;
+        uniform sampler2D uWaveTex;
+        uniform float uFlumeHalfWidth;
+        uniform float uBaseWaterY;
+        uniform vec3 uPaintLine;
+        uniform vec3 uPaintCrown;
+        uniform vec3 uPaintBelow;
+        uniform vec3 uPaintStripe;`).replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        // v5: side walls and bevel flanks are satin, not glossy: at grazing angles a glossy wall
+        // mirrored the pale lab and the letters read as slate fronts on white plastic sides
+        float faceOn = smoothstep(0.45, 0.85, abs(vLocalNorm.z));
+        roughnessFactor = mix(0.62, roughnessFactor, faceOn);
+        roughnessFactor = mix(roughnessFactor, 0.1, wetBand);`).replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          material.clearcoat *= mix(0.2, 1.0, faceOn);
+        #endif`).replace("#include <aomap_fragment>", `// v3: under water a painted block barely reflects (water and plastic bend light almost alike),
+        // so the studio's softboxes stop showing on the submerged walls and bevels.
+        float submerged = smoothstep(0.02, -0.08, aboveLine);
+        reflectedLight.indirectSpecular *= mix(1.0, 0.12, submerged);
+        reflectedLight.directSpecular *= mix(1.0, 0.35, submerged);
+        #ifdef USE_CLEARCOAT
+          clearcoatSpecularIndirect *= 1.0 - submerged;
+          clearcoatSpecularDirect *= 1.0 - 0.8 * submerged;
+        #endif
+        #include <aomap_fragment>`).replace("#include <color_fragment>", `#include <color_fragment>
+        // Exact linear RGB equivalents for #111920, #FF4F17, and #F4F7FA
+        // v4: the dry slate lifts toward the light at the top, so each face has form, and deepens
+        // toward the waterline (linear values, #181D22 at the line up to #2A333B at the crown)
+        vec3 deepCarbon = uPaintLine;
+        vec3 satinSlate = uPaintCrown;
+        vec3 signalOrange = uPaintBelow;
+        vec3 titaniumWhite = uPaintStripe;
+
+        float ly = vLocalPos.y;
+        float absNz = abs(vLocalNorm.z);
+        float isSideOrBevel = 1.0 - smoothstep(0.45, 0.82, absNz);
+
+        // Upper hull: slate, graded from the waterline up to the crown
+        vec3 hullCol = mix(deepCarbon, satinSlate, smoothstep(0.0, 0.92, ly));
+
+        // Where the live waterline is on this fragment (shared by the wet band and the submerged dimming)
+        float waterU = clamp((vWaterWorld.x / uFlumeHalfWidth) * 0.5 + 0.5, 0.0, 1.0) * 255.0;
+        float waterI = floor(waterU);
+        float waterEta = mix(
+          texture2D(uWaveTex, vec2((waterI + 0.5) / 256.0, 0.5)).r,
+          texture2D(uWaveTex, vec2((min(waterI + 1.0, 255.0) + 0.5) / 256.0, 0.5)).r,
+          waterU - waterI
+        );
+        float aboveLine = vWaterWorld.y - (uBaseWaterY + waterEta);
+        // v7: a wet band just above the line, darker and glossier, where the film of water clings
+        float wetBand = (1.0 - smoothstep(0.0, 0.14, aboveLine)) * step(0.0, aboveLine);
+
+        // v5: one hull paint all round, side walls included: slate above the line, orange below it.
+        // The orange trim on the dry side walls read as slivers above the waterline.
+
+        // v4: the orange underbody starts right at the waterline (it used to start 0.24 below it,
+        // so a dark band showed under the water and read as a second, offset copy of the word)
+        float lowerOrangeMask = 1.0 - smoothstep(-0.012, 0.004, ly);
+        hullCol = mix(hullCol, signalOrange, lowerOrangeMask);
+
+        // Crisp 360-degree Plimsoll waterline datum stripe right around ly = +0.02
+        float plimsollWhite = (1.0 - smoothstep(0.022, 0.032, abs(ly - 0.026)));
+        hullCol = mix(hullCol, titaniumWhite, plimsollWhite);
+
+        // v5: the white draft ticks on the letters' side walls are gone (rows of dashes on every letter
+        // were noise); the spar buoy keeps its draft marks, where they belong
+
+        hullCol *= mix(1.0, 0.68, wetBand);
+        diffuseColor.rgb *= hullCol;`);
+  };
+  return mat;
+}
+function fontShapes(font, char, fontScale = 1) {
+  const capH = (() => {
+    const box = new THREE2.Box2();
+    for (const sh of font.generateShapes("H", 1)) for (const pt of sh.getPoints(4)) box.expandByPoint(pt);
+    return Math.max(box.max.y - box.min.y, 1e-3);
+  })();
+  return font.generateShapes(char, GLYPH_HEIGHT / capH * fontScale);
+}
+function createBuoyantLetters(word, sharedMat, { font = null, fontScale = 1 } = {}) {
+  const out = [];
+  for (const char of word.toUpperCase()) {
+    if (char === " ") {
+      out.push({ char, space: true, width: 0.62 });
+      continue;
+    }
+    let shapes;
+    if (font) shapes = fontShapes(font, char, fontScale);
+    else if (HAND_GLYPHS.includes(char)) shapes = [buildLetterShape(char).shape];
+    else throw new Error(`Buoyant Type: no hand-drawn glyph for "${char}". Pass a three.js Font as opts.font for letters outside ${HAND_GLYPHS}.`);
+    const extrudeGeo = new THREE2.ExtrudeGeometry(shapes, {
+      depth: EXTRUDE_DEPTH,
+      bevelEnabled: true,
+      bevelThickness: 0.055,
+      bevelSize: 0.046,
+      bevelSegments: 5,
+      curveSegments: font ? 14 : 36
+    });
+    extrudeGeo.computeBoundingBox();
+    const bb = extrudeGeo.boundingBox;
+    extrudeGeo.translate(-(bb.min.x + bb.max.x) * 0.5, -(bb.min.y + bb.max.y) * 0.5, -EXTRUDE_DEPTH * 0.5);
+    const width = font ? bb.max.x - bb.min.x - 0.092 : buildLetterShape(char).width;
+    const height = font ? bb.max.y - bb.min.y - 0.092 : GLYPH_HEIGHT;
+    const letterGeo = toCreasedNormals(extrudeGeo, THREE2.MathUtils.degToRad(35));
+    extrudeGeo.dispose();
+    const group = new THREE2.Group();
+    group.add(new THREE2.Mesh(letterGeo, sharedMat));
+    out.push({ char, width, height, mesh: group });
+  }
+  return out;
+}
+function createSparBuoyTexture(label = "025", family = "Overpass") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#FF4F17";
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = "#F4F7FA";
+  ctx.fillRect(0, 92, 512, 146);
+  ctx.fillStyle = "#111920";
+  ctx.fillRect(0, 84, 512, 8);
+  ctx.fillRect(0, 444, 512, 68);
+  ctx.fillStyle = "#111920";
+  ctx.font = `900 80px "${family}", system-ui`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, 256, 168);
+  ctx.fillText(label, 0, 168);
+  ctx.fillText(label, 512, 168);
+  ctx.strokeStyle = "rgba(244, 247, 250, 0.78)";
+  ctx.lineWidth = 3;
+  for (let y = 24; y < 490; y += 26) {
+    if (y > 78 && y < 266)
+      continue;
+    ctx.beginPath();
+    ctx.moveTo(116, y);
+    ctx.lineTo(144, y);
+    ctx.moveTo(368, y);
+    ctx.lineTo(396, y);
+    ctx.stroke();
+  }
+  const tex = new THREE2.CanvasTexture(canvas);
+  tex.colorSpace = THREE2.SRGBColorSpace;
+  tex.wrapS = THREE2.RepeatWrapping;
+  tex.wrapT = THREE2.ClampToEdgeWrapping;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+function createSparBuoy({ label = "025", font = "Overpass" } = {}) {
+  const buoy = new THREE2.Group();
+  const sparTex = createSparBuoyTexture(label, font);
+  sparTex.offset.x = 0;
+  const hullMat = new THREE2.MeshStandardMaterial({
+    map: sparTex,
+    roughness: 0.25,
+    metalness: 0.06,
+    envMapIntensity: 1.15
+  });
+  const orangeMat = new THREE2.MeshStandardMaterial({
+    color: new THREE2.Color("#FF4F17"),
+    roughness: 0.24,
+    metalness: 0.08,
+    envMapIntensity: 1.2
+  });
+  const carbonMat = new THREE2.MeshStandardMaterial({
+    color: new THREE2.Color("#111920"),
+    roughness: 0.3,
+    metalness: 0.25,
+    envMapIntensity: 1.2
+  });
+  const steelMat = new THREE2.MeshStandardMaterial({
+    color: new THREE2.Color("#D5E0E8"),
+    roughness: 0.2,
+    metalness: 0.85,
+    envMapIntensity: 1.4
+  });
+  const bodyCyl = new THREE2.Mesh(new THREE2.CylinderGeometry(0.27, 0.25, 1.38, 40), hullMat);
+  bodyCyl.position.y = 0.02;
+  bodyCyl.rotation.y = -0.27;
+  buoy.add(bodyCyl);
+  const topCone = new THREE2.Mesh(new THREE2.CylinderGeometry(0.08, 0.27, 0.26, 36), orangeMat);
+  topCone.position.y = 0.84;
+  buoy.add(topCone);
+  const bumper = new THREE2.Mesh(new THREE2.TorusGeometry(0.285, 0.032, 14, 36), carbonMat);
+  bumper.rotation.x = Math.PI * 0.5;
+  bumper.position.y = 0.04;
+  buoy.add(bumper);
+  const mast = new THREE2.Mesh(new THREE2.CylinderGeometry(0.032, 0.044, 0.72, 18), carbonMat);
+  mast.position.y = 1.3;
+  buoy.add(mast);
+  const crossArm = new THREE2.Mesh(new THREE2.CylinderGeometry(0.016, 0.016, 0.34, 12), steelMat);
+  crossArm.rotation.z = Math.PI * 0.5;
+  crossArm.position.y = 1.44;
+  buoy.add(crossArm);
+  const beaconFinial = new THREE2.Mesh(new THREE2.SphereGeometry(0.085, 24, 18), orangeMat);
+  beaconFinial.position.y = 1.7;
+  buoy.add(beaconFinial);
+  const lowerSpar = new THREE2.Mesh(new THREE2.CylinderGeometry(0.11, 0.09, 0.56, 24), carbonMat);
+  lowerSpar.position.y = -0.92;
+  buoy.add(lowerSpar);
+  const heavePlate = new THREE2.Mesh(new THREE2.CylinderGeometry(0.26, 0.26, 0.055, 32), orangeMat);
+  heavePlate.position.y = -1.16;
+  buoy.add(heavePlate);
+  const ballastBulb = new THREE2.Mesh(new THREE2.SphereGeometry(0.14, 24, 18), carbonMat);
+  ballastBulb.position.y = -1.26;
+  buoy.add(ballastBulb);
+  return buoy;
+}
+function createBubbleMesh(maxBubbles) {
+  const geo = new THREE2.SphereGeometry(1, 16, 12);
+  const mat = new THREE2.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE2.NormalBlending,
+    uniforms: {
+      uTime: { value: 0 }
+    },
+    vertexShader: (
+      /* glsl */
+      `
+      varying vec3 vViewNorm;
+      varying vec3 vViewDir;
+
+      void main() {
+        vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        mat3 instMat3 = mat3(instanceMatrix);
+        vec3 scaledNorm = normalize(instMat3 * normal);
+        vViewNorm = normalize(normalMatrix * scaledNorm);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `
+    ),
+    fragmentShader: (
+      /* glsl */
+      `
+      varying vec3 vViewNorm;
+      varying vec3 vViewDir;
+
+      void main() {
+        vec3 n = normalize(vViewNorm);
+        vec3 v = normalize(vViewDir);
+        float ndotv = clamp(dot(n, v), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, 2.4);
+
+        // Studio overhead key specular glint + underside pelagic caustic bounce
+        vec3 keyDir = normalize(vec3(-0.38, 0.78, 0.50));
+        vec3 hKey = normalize(keyDir + v);
+        float specKey = pow(max(dot(n, hKey), 0.0), 46.0);
+
+        vec3 bounceDir = normalize(vec3(0.42, -0.74, 0.52));
+        vec3 hBounce = normalize(bounceDir + v);
+        float specBounce = pow(max(dot(n, hBounce), 0.0), 18.0);
+
+        // Linear-light glossy silver-cyan air bubble
+        vec3 rimTint = vec3(0.76, 0.98, 1.0);
+        vec3 col = rimTint * (0.20 + fresnel * 1.25)
+                 + vec3(1.75, 1.85, 1.9) * specKey
+                 + vec3(0.42, 0.94, 1.0) * specBounce * 0.92;
+
+        float alpha = clamp(0.16 + fresnel * 0.86 + specKey * 0.98 + specBounce * 0.45, 0.0, 0.98);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
+    )
+  });
+  const mesh = new THREE2.InstancedMesh(geo, mat, maxBubbles);
+  mesh.frustumCulled = false;
+  const dummy = new THREE2.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < maxBubbles; i++) {
+    mesh.setMatrixAt(i, dummy);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  return mesh;
+}
+
+// agent-skills/text/buoyant-type/assets/flume/optics.js
+import * as THREE3 from "three";
+var SUN_DIR = new THREE3.Vector3(-0.25, 0.86, 0.44).normalize();
+var FLOOR_Y = -3.4;
+var PALETTE = {
+  air: { top: "#F6F9FC", base: "#F4F7FA", low: "#ECF2F7", grid: "#CCD7E1" },
+  water: { surface: "#129BA6", mid: "#0A848E", deep: "#04353E", floor: "#053A44" }
+};
+function paletteUniforms(palette = {}) {
+  const air = { ...PALETTE.air, ...palette.air || {} };
+  const water = { ...PALETTE.water, ...palette.water || {} };
+  const c = (hex) => ({ value: new THREE3.Color(hex) });
+  return {
+    uAirTop: c(air.top),
+    uAirBase: c(air.base),
+    uAirLow: c(air.low),
+    uGridInk: c(air.grid),
+    uWaterTop: c(water.surface),
+    uWaterMid: c(water.mid),
+    uWaterDeep: c(water.deep),
+    uFloorBase: c(water.floor)
+  };
+}
+var LIGHT_GLSL = (
+  /* glsl */
+  `
+  float swell(vec2 p, float t) {
+    p += 0.62 * vec2(sin(p.y * 0.57 + t * 0.21), sin(p.x * 0.49 - t * 0.17));
+    return (sin(dot(p, vec2(0.86, 0.51)) + t * 0.29)
+          + sin(dot(p, vec2(-0.42, 0.91)) * 1.23 - t * 0.24)
+          + sin(dot(p, vec2(0.13, -0.99)) * 0.87 + t * 0.19)
+          + sin(dot(p, vec2(-0.97, -0.24)) * 1.41 - t * 0.15)) * 0.25;
+  }
+  // Position across the sun direction, so every shaft stays parallel to the sunlight.
+  // A flume's waves run the full width of the tank, so the focused light forms sheets parallel
+  // to the glass: the field varies across the sun within the glass plane, and only a little
+  // with depth. Varying it fully with depth made every view ray average several shafts into haze.
+  vec2 acrossSun(vec3 p) {
+    vec3 ex = normalize(vec3(uSunDir.y, -uSunDir.x, 0.0));
+    vec3 ey = normalize(cross(ex, uSunDir));
+    return vec2(dot(p, ex) * 2.2, dot(p, ey) * 0.55);
+  }
+  // Sparse peaks, not a ridge web: a ridge web averages into flat haze along a ray
+  float shaftLight(vec3 p, float t) {
+    vec2 q = acrossSun(p);
+    float focus = smoothstep(-0.05, 1.0, swell(q, t));
+    float web = pow(1.0 - abs(swell(q * 2.6 + vec2(3.1, 7.7), t * 1.35)), 5.0);
+    return focus * focus * (0.45 + 0.9 * web);
+  }
+`
+);
+var WAVE_GLSL = (
+  /* glsl */
+  `
+  vec4 fetchWaveNode(float idx) {
+    float tc = (clamp(idx, 0.0, 255.0) + 0.5) / 256.0;
+    return texture2D(uWaveTex, vec2(tc, 0.5));
+  }
+  // C1-smooth Catmull-Rom cubic spline across the 256 shallow-water solver columns
+  vec4 sampleWave(float worldX) {
+    float u = clamp((worldX / uFlumeHalfWidth) * 0.5 + 0.5, 0.0, 1.0);
+    float x = u * 255.0;
+    float i = floor(x);
+    float f = x - i;
+    vec4 p0 = fetchWaveNode(i - 1.0);
+    vec4 p1 = fetchWaveNode(i);
+    vec4 p2 = fetchWaveNode(i + 1.0);
+    vec4 p3 = fetchWaveNode(i + 2.0);
+    float f2 = f * f;
+    float f3 = f2 * f;
+    return 0.5 * (
+      (2.0 * p1) +
+      (-p0 + p2) * f +
+      (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f2 +
+      (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * f3
+    );
+  }
+  vec3 reconstructWorldPos(vec2 uv, float depth) {
+    vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec4 viewPos = uInvProj * clip;
+    viewPos /= max(viewPos.w, 1e-5);
+    return (uInvView * viewPos).xyz;
+  }
+`
+);
+function createShaftMaterial(waveTex, shared) {
+  return new THREE3.ShaderMaterial({
+    uniforms: {
+      uDepthTex: shared.uDepthTex,
+      uWaveTex: { value: waveTex },
+      uInvProj: shared.uInvProj,
+      uInvView: shared.uInvView,
+      uCameraPos: shared.uCameraPos,
+      uFlumeHalfWidth: shared.uFlumeHalfWidth,
+      uBaseWaterY: shared.uBaseWaterY,
+      uZGlass: shared.uZGlass,
+      uZBack: shared.uZBack,
+      uTime: shared.uTime,
+      uSunDir: shared.uSunDir,
+      uFloorY: shared.uFloorY
+    },
+    depthTest: false,
+    depthWrite: false,
+    vertexShader: (
+      /* glsl */
+      `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `
+    ),
+    fragmentShader: (
+      /* glsl */
+      `
+      precision highp float;
+      varying vec2 vUv;
+      uniform sampler2D uDepthTex;
+      uniform sampler2D uWaveTex;
+      uniform mat4 uInvProj;
+      uniform mat4 uInvView;
+      uniform vec3 uCameraPos;
+      uniform float uFlumeHalfWidth;
+      uniform float uBaseWaterY;
+      uniform float uZGlass;
+      uniform float uZBack;
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform float uFloorY;
+      ${WAVE_GLSL}
+      ${LIGHT_GLSL}
+      void main() {
+        vec3 ro = uCameraPos;
+        vec3 rd = normalize(reconstructWorldPos(vUv, 1.0) - ro);
+        float tGlass = (uZGlass - ro.z) / rd.z;
+        float tEnd = (uZBack - ro.z) / rd.z;
+        float depth = texture2D(uDepthTex, vUv).r;
+        if (depth < 0.9998) tEnd = min(tEnd, dot(reconstructWorldPos(vUv, depth) - ro, rd));
+        if (rd.y < 0.0) tEnd = min(tEnd, (uFloorY - ro.y) / rd.y);
+        if (tEnd <= tGlass) { gl_FragColor = vec4(0.0); return; }
+
+        // Stable per-pixel phase (interleaved gradient noise): no banding, no frame-to-frame crawl
+        float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        float total = 0.0;
+        const int STEPS = 12;
+        for (int i = 0; i < STEPS; i++) {
+          float f = (float(i) + jitter) / float(STEPS);
+          vec3 p = ro + rd * mix(tGlass, tEnd, f);
+          float below = uBaseWaterY + sampleWave(p.x).x - p.y;
+          if (below <= 0.0) continue;
+          // Follow the sunlight back up to where it entered: a crest there focuses it
+          vec4 entry = sampleWave(p.x + below * uSunDir.x / uSunDir.y);
+          float lens = clamp(1.0 + entry.x * 1.1 - abs(entry.y) * 0.3, 0.35, 2.4);
+          total += shaftLight(p, uTime) * lens * exp(-below / max(uSunDir.y, 0.2) * 0.34);
+        }
+        gl_FragColor = vec4(total / float(STEPS), 0.0, 0.0, 1.0);
+      }
+    `
+    )
+  });
+}
+function createFlumeOpticalMaterial(waveTex, palette = {}) {
+  const uniforms = {
+    uSceneTex: { value: null },
+    uDepthTex: { value: null },
+    uWaveTex: { value: waveTex },
+    uInvProj: { value: new THREE3.Matrix4() },
+    uInvView: { value: new THREE3.Matrix4() },
+    uCameraPos: { value: new THREE3.Vector3(0, 0.42, 14.8) },
+    uFlumeHalfWidth: { value: 5.35 },
+    uBaseWaterY: { value: 0 },
+    uZGlass: { value: 1.15 },
+    uZBack: { value: -2.15 },
+    uResolution: { value: new THREE3.Vector2(1440, 900) },
+    uTime: { value: 0 },
+    uWaveEnergy: { value: 0.05 },
+    uShaftTex: { value: null },
+    uShaftTexel: { value: new THREE3.Vector2(1 / 720, 1 / 450) },
+    // v3: centre (uv) and half size (uv) of the patch of calm water behind the dock's words
+    uCalm: { value: new THREE3.Vector4(0.5, 0.1, 0.2, 0.1) },
+    uSunDir: { value: SUN_DIR.clone() },
+    uFloorY: { value: FLOOR_Y },
+    ...paletteUniforms(palette)
+  };
+  const material = new THREE3.ShaderMaterial({
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+    vertexShader: (
+      /* glsl */
+      `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `
+    ),
+    fragmentShader: (
+      /* glsl */
+      `
+      precision highp float;
+
+      varying vec2 vUv;
+
+      uniform sampler2D uSceneTex;
+      uniform sampler2D uDepthTex;
+      uniform sampler2D uWaveTex;
+      uniform mat4 uInvProj;
+      uniform mat4 uInvView;
+      uniform vec3 uCameraPos;
+      uniform float uFlumeHalfWidth;
+      uniform float uBaseWaterY;
+      uniform float uZGlass;
+      uniform float uZBack;
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform float uWaveEnergy;
+      uniform sampler2D uShaftTex;
+      uniform vec2 uShaftTexel;
+      uniform vec4 uCalm;
+      uniform vec3 uSunDir;
+      uniform float uFloorY;
+      uniform vec3 uAirTop;
+      uniform vec3 uAirBase;
+      uniform vec3 uAirLow;
+      uniform vec3 uGridInk;
+      uniform vec3 uWaterTop;
+      uniform vec3 uWaterMid;
+      uniform vec3 uWaterDeep;
+      uniform vec3 uFloorBase;
+
+      ${WAVE_GLSL}
+      ${LIGHT_GLSL}
+
+      // v2: the shafts were marched at half resolution; a 4-tap tent at half a texel hides the jitter
+      float sampleShafts(vec2 uv) {
+        vec2 o = uShaftTexel * 0.5;
+        return 0.25 * (
+          texture2D(uShaftTex, uv + o).r + texture2D(uShaftTex, uv - o).r +
+          texture2D(uShaftTex, uv + vec2(o.x, -o.y)).r + texture2D(uShaftTex, uv - vec2(o.x, -o.y)).r
+        );
+      }
+
+      // v2 (3d-ultra-realistic-water): lacy foam from the edges of a drifting Worley lattice
+      vec2 hash22(vec2 p) {
+        p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+        return fract(sin(p) * 43758.5453);
+      }
+      float worleyLace(vec2 p, float t) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        float d1 = 8.0;
+        float d2 = 8.0;
+        for (int y = -1; y <= 1; y++) {
+          for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(float(x), float(y));
+            vec2 o = 0.5 + 0.42 * sin(t * 0.9 + 6.2831 * hash22(i + g));
+            vec2 r = g + o - f;
+            float d = dot(r, r);
+            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+          }
+        }
+        return 1.0 - smoothstep(0.0, 0.16, sqrt(d2) - sqrt(d1));
+      }
+
+      vec3 srgbToLinear(vec3 c) {
+        vec3 lo = c / 12.92;
+        vec3 hi = pow((c + 0.055) / 1.055, vec3(2.4));
+        return mix(lo, hi, step(vec3(0.04045), c));
+      }
+
+      vec3 linearToSrgb(vec3 c) {
+        vec3 clamped = max(c, vec3(0.0));
+        vec3 lo = clamped * 12.92;
+        vec3 hi = 1.055 * pow(clamped, vec3(1.0 / 2.4)) - 0.055;
+        return mix(lo, hi, step(vec3(0.0031308), clamped));
+      }
+
+      vec3 acesFilm(vec3 x) {
+        // Gentle highlight rolloff preserving crisp studio whites & vibrant marine hues
+        return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+      }
+
+      // 4-tap Rotated-Grid Sub-Texel Supersampling for silky anti-aliased 3D silhouettes above & below water
+      vec4 sampleSceneAA(vec2 uv) {
+        vec2 texel = 1.0 / max(uResolution, vec2(2.0));
+        vec2 o1 = vec2( 0.125,  0.375) * texel;
+        vec2 o2 = vec2(-0.375,  0.125) * texel;
+        vec2 o3 = vec2( 0.375, -0.125) * texel;
+        vec2 o4 = vec2(-0.125, -0.375) * texel;
+        return 0.25 * (
+          texture2D(uSceneTex, clamp(uv + o1, 0.0005, 0.9995)) +
+          texture2D(uSceneTex, clamp(uv + o2, 0.0005, 0.9995)) +
+          texture2D(uSceneTex, clamp(uv + o3, 0.0005, 0.9995)) +
+          texture2D(uSceneTex, clamp(uv + o4, 0.0005, 0.9995))
+        );
+      }
+
+      float evalEta3D(float wx, float wz) {
+        vec4 w = sampleWave(wx);
+        float zRel = max(uZGlass - wz, 0.0);
+        float crossSheet =
+          w.w * sin(zRel * 1.75 + 0.4) * (1.0 - exp(-zRel * 2.2)) +
+          0.026 * sin(wx * 1.55 - uTime * 1.85 + zRel * 2.4) * (1.0 - exp(-zRel * 1.8));
+        return uBaseWaterY + w.x + crossSheet;
+      }
+
+      // Dual-octave Jacobian ridge interference caustic network
+      float evalCausticWeb(vec2 p, float t) {
+        mat2 rot1 = mat2(0.84, -0.54, 0.54, 0.84);
+        mat2 rot2 = mat2(0.62, 0.78, -0.78, 0.62);
+
+        vec2 q1 = rot1 * p * 1.55;
+        vec2 warp1 = vec2(
+          sin(q1.y * 1.8 + t * 1.25) + 0.5 * cos(q1.x * 2.9 - t * 0.95),
+          cos(q1.x * 1.9 - t * 1.15) + 0.5 * sin(q1.y * 2.7 + t * 1.05)
+        );
+        float ridge1 = 1.0 - abs(sin(q1.x * 1.65 + warp1.x * 0.85) * cos(q1.y * 1.65 + warp1.y * 0.85));
+
+        vec2 q2 = rot2 * p * 2.45 + vec2(1.7, -2.3);
+        vec2 warp2 = vec2(
+          cos(q2.y * 1.6 - t * 1.55),
+          sin(q2.x * 1.7 + t * 1.35)
+        );
+        float ridge2 = 1.0 - abs(sin(q2.x * 1.45 + warp2.x * 0.75) * cos(q2.y * 1.45 + warp2.y * 0.75));
+
+        float c1 = pow(clamp(ridge1, 0.0, 1.0), 4.6);
+        float c2 = pow(clamp(ridge2, 0.0, 1.0), 5.5);
+        return clamp(c1 * 0.72 + c2 * 0.58 + pow(c1 * c2, 0.65) * 0.85, 0.0, 1.6);
+      }
+
+
+      //Crisp studio daylight laboratory backwall (#F4F7FA) with delicate architectural grid
+      vec3 evalAirLaboratoryWall(vec3 pBack, vec2 screenUv) {
+        vec3 airTop = uAirTop;
+        vec3 airBase = uAirBase;
+        vec3 airLow = uAirLow;
+
+        float vGrad = clamp((screenUv.y - 0.45) * 1.8, 0.0, 1.0);
+        vec3 wall = mix(airLow, mix(airBase, airTop, vGrad), smoothstep(0.32, 0.75, screenUv.y));
+
+        // Ultra-subtle architectural hydro-lab calibration grid on rear observation wall
+        vec2 gridCoord = pBack.xy * 1.25;
+        vec2 gridDist = abs(fract(gridCoord - 0.5) - 0.5) / max(fwidth(gridCoord), vec2(0.002));
+        float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
+        vec3 gridInk = uGridInk;
+        wall = mix(wall, gridInk, gridLine * 0.24);
+
+        return wall;
+      }
+
+      void main() {
+        vec3 ro = uCameraPos;
+        vec3 farWorld = reconstructWorldPos(vUv, 1.0);
+        vec3 rd = normalize(farWorld - ro);
+
+        // Exact intersection with front viewing crown-glass plane z = uZGlass
+        float tGlass = (uZGlass - ro.z) / rd.z;
+        vec3 pGlass = ro + rd * tGlass;
+
+        // Exact intersection with rear laboratory wall z = uZBack
+        float tBack = (uZBack - ro.z) / rd.z;
+        vec3 pBack = ro + rd * tBack;
+
+        vec4 wFront = sampleWave(pGlass.x);
+        float etaFront = uBaseWaterY + wFront.x;
+        float slopeFront = wFront.y;
+        float foamFront = wFront.z;
+
+        // Arc-length-corrected signed distance in screen pixels from the live front-glass meniscus
+        float worldPerPixel = max(fwidth(pGlass.y), 1e-4);
+        float slopeNormFactor = sqrt(1.0 + slopeFront * slopeFront);
+        float signedDistWorld = pGlass.y - etaFront;
+        float normalPxDist = signedDistWorld / (worldPerPixel * slopeNormFactor);
+
+        // Smooth 1.2px antialiased transition right across the meniscus boundary
+        float aboveMask = smoothstep(-0.65, 0.65, normalPxDist);
+
+        // =========================================================================
+        // 1. DRY LABORATORY AIR ZONE (pGlass.y > etaFront)
+        // =========================================================================
+        vec3 airColor = evalAirLaboratoryWall(pBack, vUv);
+
+        vec4 drySample = sampleSceneAA(vUv);
+        float dryDepth = texture2D(uDepthTex, vUv).r;
+        float hasDryObj = step(dryDepth, 0.9998);
+        vec3 dryObjWorld = hasDryObj > 0.5 ? reconstructWorldPos(vUv, dryDepth) : vec3(0.0, 0.0, -999.0);
+
+        // Unpremultiply cleanly and preserve deep-carbon (#111920) & signal-orange (#FF4F17) contrast
+        vec3 dryLitRgb = drySample.a > 0.001 ? drySample.rgb / max(drySample.a, 0.002) : vec3(0.0);
+        vec3 dryComp = mix(airColor, acesFilm(dryLitRgb * 1.04), drySample.a);
+
+        // Receding 3D Sunlit Water Surface Sheet (stretching from z = uZGlass back to uZBack)
+        if (normalPxDist > -1.5 && normalPxDist < 72.0) {
+          float zEnd = hasDryObj > 0.5 ? max(dryObjWorld.z, uZBack) : uZBack;
+          if (zEnd < uZGlass - 0.02) {
+            float hitSheet = 0.0;
+            vec3 sheetPos = pGlass;
+            const int STEPS = 10;
+            float prevDiff = pGlass.y - evalEta3D(pGlass.x, uZGlass);
+
+            for (int s = 1; s <= STEPS; s++) {
+              float frac = float(s) / float(STEPS);
+              float zTest = mix(uZGlass, zEnd, frac);
+              float tRay = (zTest - ro.z) / rd.z;
+              vec3 pTest = ro + rd * tRay;
+              float surfH = evalEta3D(pTest.x, zTest);
+              float diff = pTest.y - surfH;
+              if (diff <= 0.0 && hitSheet < 0.5) {
+                float blend = clamp(prevDiff / max(prevDiff - diff, 1e-4), 0.0, 1.0);
+                float zExact = mix(mix(uZGlass, zEnd, ( float(s) - 1.0 ) / float(STEPS)), zTest, blend);
+                sheetPos = ro + rd * ((zExact - ro.z) / rd.z);
+                hitSheet = 1.0;
+              }
+              prevDiff = diff;
+            }
+
+            if (hitSheet > 0.5) {
+              // Finite-difference 3D normal of receding free-surface water sheet
+              float eps = 0.045;
+              float hx = evalEta3D(sheetPos.x + eps, sheetPos.z) - evalEta3D(sheetPos.x - eps, sheetPos.z);
+              float hz = evalEta3D(sheetPos.x, sheetPos.z + eps) - evalEta3D(sheetPos.x, sheetPos.z - eps);
+              vec3 nSheet = normalize(vec3(-hx / (2.0 * eps), 1.0, -hz / (2.0 * eps)));
+
+              float cosV = clamp(dot(nSheet, -rd), 0.0, 1.0);
+              float fresnel = 0.02 + 0.98 * pow(1.0 - cosV, 5.0);
+              vec3 skyReflect = srgbToLinear(vec3(236.0, 248.0, 252.0) / 255.0);
+              vec3 deepTealSheet = uWaterMid * 0.94;
+
+              // Reflect off the lab's overhead light strip; keep R above the horizon so wave backs never go grey
+              vec3 R = reflect(rd, nSheet);
+              R.y = abs(R.y) + 0.002;
+              R = normalize(R);
+              vec3 stripLight = normalize(vec3(-0.15, 0.42, -1.0));
+              float rl = max(dot(R, stripLight), 0.0);
+              float glitter = pow(rl, 90.0) * 1.2 + pow(rl, 12.0) * 0.06 + pow(rl, 1400.0) * 40.0;
+
+              float depthFade = clamp((uZGlass - sheetPos.z) / (uZGlass - uZBack), 0.0, 1.0);
+              vec3 sheetCol = mix(deepTealSheet, skyReflect, clamp(fresnel * 0.9 + 0.08, 0.0, 0.94));
+              // HDR glitter, rolled off softly so a sparkle never clips to a flat block
+              float g = glitter * 0.55;
+              sheetCol += vec3(0.95, 1.0, 1.0) * (g / (1.0 + g));
+
+              // Wet capillary contact collar where 3D water sheet meets floating letters or rear wall
+              float nearObjCollar = hasDryObj > 0.5 ? (1.0 - smoothstep(0.02, 0.20, abs(sheetPos.z - dryObjWorld.z))) : 0.0;
+              float rearMeniscus = 1.0 - smoothstep(0.0, 0.11, abs(sheetPos.z - uZBack));
+              sheetCol = mix(sheetCol, srgbToLinear(vec3(215.0, 251.0, 255.0) / 255.0), max(nearObjCollar * 0.65, rearMeniscus * 0.5));
+              sheetCol = mix(sheetCol, airColor, depthFade * 0.12);
+
+              dryComp = sheetCol;
+            }
+          }
+        }
+
+        // =========================================================================
+        // 2. SUBMERGED PELAGIC WATER COLUMN (pGlass.y <= etaFront)
+        // =========================================================================
+        float subDepthWorld = max(etaFront - pGlass.y, 0.0);
+        float subDepthNorm = clamp(subDepthWorld / max(-uFloorY * 1.18, 3.1), 0.0, 1.0);
+
+        // Pelagic teal-cyan gradient (#129BA6 sub-surface -> #0A848E mid -> #04353E tank floor)
+        vec3 colSubSurface = uWaterTop;
+        vec3 colMidPelagic = uWaterMid;
+        vec3 colAbyssFloor = uWaterDeep;
+
+        vec3 waterBackdrop = mix(
+          colSubSurface,
+          colMidPelagic,
+          smoothstep(0.0, 0.42, subDepthNorm)
+        );
+        waterBackdrop = mix(
+          waterBackdrop,
+          colAbyssFloor,
+          smoothstep(0.32, 0.96, subDepthNorm)
+        );
+
+        // Light entering through the surface above is focused by the live crest there
+        float raySlantX = pGlass.x + subDepthWorld * (0.24 + slopeFront * 0.48);
+        vec4 wRayOrigin = sampleWave(raySlantX);
+        float waveLensFocus = clamp(1.0 + wRayOrigin.x * 0.95 - abs(wRayOrigin.y) * 0.25, 0.42, 2.25);
+        vec3 causticTint = srgbToLinear(vec3(120.0, 245.0, 252.0) / 255.0);
+
+        // v2: sunlit subsurface glow through a raised crest, strongest just under the surface
+        vec3 crestScatter = srgbToLinear(vec3(64.0, 214.0, 205.0) / 255.0);
+        waterBackdrop += crestScatter * max(wFront.x, 0.0) * exp(-subDepthWorld * 2.1) * 0.5;
+
+        // v2: volumetric god rays, marched through the tank in world space (replaces the painted curtain)
+        vec3 shaftColor = vec3(0.16, 0.40, 0.47);
+        // v3: behind the dock's words the water is calmer and a shade deeper, a local backing
+        // that the words get from the tank itself instead of a dark box
+        float calmPatch = 1.0 - smoothstep(0.72, 1.12, length((vUv - uCalm.xy) / max(uCalm.zw, vec2(0.01))));
+        waterBackdrop += shaftColor * sampleShafts(vUv) * 1.7 * (1.0 - 0.7 * calmPatch);
+
+        // Perspective 3D Tank Floor dappled with animated seabed caustics.
+        // Footprint is taken outside the branches (derivatives are undefined in divergent flow),
+        // and the web fades to its mean where its cells would shrink below a few pixels.
+        float tFloorAll = (uFloorY - ro.y) / min(rd.y, -1e-4);
+        vec3 pFloorAll = ro + rd * tFloorAll;
+        float floorFootprint = 2.0 * (fwidth(pFloorAll.x) + fwidth(pFloorAll.z));
+        float floorDetail = 1.0 - smoothstep(0.18 * 1.9, 0.5 * 1.9, floorFootprint);
+        if (rd.y < -0.02) {
+          float tFloor = tFloorAll;
+          if (tFloor > tGlass) {
+            vec3 pFloor = pFloorAll;
+            if (pFloor.z <= uZGlass && pFloor.z >= uZBack - 0.8) {
+              float floorVis = smoothstep(uZBack - 0.6, uZBack + 0.35, pFloor.z);
+              float floorCaustic = mix(0.22, evalCausticWeb(pFloor.xz * 0.92 + vec2(wFront.x * 0.35, 0.0), uTime), floorDetail);
+              vec3 floorBase = uFloorBase;
+              vec3 floorLit = floorBase + causticTint * floorCaustic * 0.15 * waveLensFocus * (1.0 - 0.88 * calmPatch);
+              waterBackdrop = mix(waterBackdrop, floorLit, floorVis * 0.72);
+            }
+          }
+        }
+
+        waterBackdrop *= 1.0 - 0.12 * calmPatch;
+
+        // Physical Snell's Law Refraction + Apparent-Depth Meniscus Lens + RGB Dispersion (IOR 1.333)
+        // v3: a slightly thinner apparent-depth lift, so the broken-straw offset reads without doubling the word
+        // v6: lift halved again, so each letter's outline carries on through the waterline and the
+        // word reads as one word, not a dry row stacked on a wet one
+        float meniscusLiftV = 0.0048 * exp(-subDepthWorld * 2.15) + 0.0028 * exp(-subDepthWorld * 8.0);
+        float internalRippleU =
+          sin(pGlass.y * 7.8 - uTime * 3.2 + pGlass.x * 2.4) * (0.0008 + min(uWaveEnergy, 1.4) * 0.0012);
+        float internalRippleV =
+          cos(pGlass.x * 5.4 + uTime * 2.5 - pGlass.y * 6.2) * (0.0006 + min(uWaveEnergy, 1.4) * 0.0009);
+
+        // v4: a gentler sideways bend, so a slope no longer kinks the spar into a hook or slides an
+        // end letter's underwater half past the screen edge
+        // v7: looking through a vertical glass wall, waves on the surface above barely shift what is
+        // below them, so the slope term is now small (it was knocking the wet halves out of register)
+        float snellLateralU = -slopeFront * 0.01 * exp(-subDepthWorld * 1.2) + internalRippleU;
+        float snellVertV = meniscusLiftV + wFront.x * 0.018 * exp(-subDepthWorld * 1.15) + internalRippleV;
+        vec2 refractOffset = vec2(snellLateralU, snellVertV);
+
+        // 3-channel chromatic dispersion across crown-glass / pelagic-water interface
+        // v3: water's real dispersion is small; a gentler spread keeps the fringe as a hint, not a rainbow
+        vec2 uvR = clamp(vUv + refractOffset * 0.94, 0.001, 0.999);
+        vec2 uvG = clamp(vUv + refractOffset * 1.00, 0.001, 0.999);
+        vec2 uvB = clamp(vUv + refractOffset * 1.06, 0.001, 0.999);
+
+        vec4 sR = sampleSceneAA(uvR);
+        vec4 sG = sampleSceneAA(uvG);
+        vec4 sB = sampleSceneAA(uvB);
+
+        vec3 rgbR = sR.a > 0.001 ? sR.rgb / max(sR.a, 0.002) : vec3(0.0);
+        vec3 rgbG = sG.a > 0.001 ? sG.rgb / max(sG.a, 0.002) : vec3(0.0);
+        vec3 rgbB = sB.a > 0.001 ? sB.rgb / max(sB.a, 0.002) : vec3(0.0);
+
+        // Weight each channel by its dispersed alpha so chromatic fringes glow naturally
+        vec3 dispersedObj = vec3(rgbR.r * sR.a, rgbG.g * sG.a, rgbB.b * sB.a);
+        float subAlpha = clamp((sR.a + sG.a * 2.0 + sB.a) * 0.25, 0.0, 1.0);
+
+        vec3 underwaterComp = waterBackdrop;
+
+        if (subAlpha > 0.002) {
+          vec3 cleanDispersed = dispersedObj / max(vec3(max(sR.a, 0.015), max(sG.a, 0.015), max(sB.a, 0.015)), vec3(0.015));
+          cleanDispersed = acesFilm(cleanDispersed * 1.12);
+
+          float refDepth = texture2D(uDepthTex, uvG).r;
+          vec3 subObjPos = refDepth < 0.9998
+            ? reconstructWorldPos(uvG, refDepth)
+            : vec3(pGlass.x, pGlass.y, 0.1);
+
+          // True 3D Beer-Lambert pelagic water optical path from front glass to submerged 3D face
+          float waterPath = clamp(uZGlass - subObjPos.z, 0.18, 2.6);
+          vec3 beerTrans = exp(-vec3(0.38, 0.11, 0.09) * waterPath * 0.68);
+          vec3 inScatter = mix(colMidPelagic, colSubSurface, exp(-subDepthWorld * 0.8)) * (1.0 - exp(-0.22 * waterPath));
+
+          // Project animated 3D Voronoi/ridge sunlight caustics onto submerged 3D letter faces & bevels
+          vec2 causticCoord =
+            subObjPos.xz * 1.18 +
+            vec2(subObjPos.y * (-0.34 - slopeFront * 0.46) + subObjPos.x * 0.52, subObjPos.y * 0.24);
+          float surfaceCaustic =
+            evalCausticWeb(causticCoord, uTime) *
+            waveLensFocus *
+            exp(-max(etaFront - subObjPos.y, 0.0) * 0.42);
+
+          // v2: a letter passing through a beam brightens, between beams it dims (same swell field)
+          float dapple = 0.82 + 0.55 * shaftLight(subObjPos, uTime) * exp(-max(etaFront - subObjPos.y, 0.0) * 0.3);
+          vec3 wetLitObj = cleanDispersed * beerTrans * dapple + inScatter;
+          // v6: fainter caustics on the letters, so the orange reads as paint under moving light, not marbling
+          wetLitObj += causticTint * surfaceCaustic * 0.11;
+
+          // Subtle cyan Fresnel rim glow on submerged edges where dispersion alpha transitions
+          float dispersionEdge = clamp(abs(sR.a - sB.a) * 1.6, 0.0, 1.0);
+          wetLitObj += vec3(0.25, 0.92, 1.0) * dispersionEdge * 0.1;
+
+          underwaterComp = mix(waterBackdrop, wetLitObj, subAlpha);
+        }
+
+        // Liquid-Silver Total Internal Reflection (TIR) underside meniscus shimmer
+        float underBandDepth = 0.17 + abs(wFront.x) * 0.18 + abs(wFront.w) * 0.25;
+        if (subDepthWorld < underBandDepth) {
+          float uFrac = 1.0 - subDepthWorld / max(underBandDepth, 0.01);
+          float tirRipple =
+            0.5 + 0.5 * sin(pGlass.x * 9.5 + uFrac * 16.0 - uTime * 3.4 + sin(pGlass.x * 4.2 + uTime * 2.1) * 1.6);
+          float tirMask = pow(uFrac, 2.3) * (0.38 + 0.62 * tirRipple);
+          vec3 tirSilver = srgbToLinear(vec3(198.0, 250.0, 255.0) / 255.0);
+          underwaterComp = mix(underwaterComp, tirSilver, clamp(tirMask * 0.56, 0.0, 0.72));
+        }
+
+        // =========================================================================
+        // 3. COMPOSITE AIR & WATER ACROSS THE RAZOR-BRIGHT FRONT-GLASS MENISCUS
+        // =========================================================================
+        vec3 finalLinear = mix(underwaterComp, dryComp, aboveMask);
+
+        // Concave crown-glass capillary meniscus double-bead:
+        // 1) Crisp dark-teal refractive underside hairline (-2.6px to -0.8px)
+        float darkBead = exp(-pow((normalPxDist + 1.7) / 1.05, 2.0));
+        vec3 meniscusShadow = uWaterDeep * 0.85;
+        finalLinear = mix(finalLinear, meniscusShadow, darkBead * 0.52);
+
+        // 2) Razor-bright specular silver-cyan front-glass capillary meniscus curve (-0.4px to +2.1px)
+        float brightWidth = 1.35 + foamFront * 1.75;
+        float brightBead = exp(-pow((normalPxDist - 0.55) / brightWidth, 2.0));
+        vec3 capillarySilver = srgbToLinear(vec3(234.0, 253.0, 255.0) / 255.0);
+        vec3 capillaryCyan = srgbToLinear(vec3(132.0, 244.0, 253.0) / 255.0);
+        vec3 beadColor = mix(capillaryCyan, capillarySilver, smoothstep(0.25, 0.85, brightBead));
+        finalLinear = mix(finalLinear, beadColor, clamp(brightBead * 0.92, 0.0, 0.96));
+
+        // 3) Aerated breaking-crest micro-foam bead along steep swells
+        if (foamFront > 0.04 && abs(normalPxDist) < 14.0) {
+          // Lattice in world units, so the lace keeps its size at every resolution
+          vec2 laceUv = vec2(pGlass.x * 7.5 - uTime * 0.55, (pGlass.y - etaFront) * 7.5);
+          float lace = worleyLace(laceUv, uTime) * 0.65 + worleyLace(laceUv * 2.1 + 4.7, uTime * 1.3) * 0.35;
+          float laceFootprint = worldPerPixel * 7.5 * 2.1;
+          lace = mix(0.35, lace, 1.0 - smoothstep(0.12, 0.4, laceFootprint));
+          float foamBand = exp(-pow((normalPxDist + 1.6) / (2.6 + foamFront * 6.0), 2.0));
+          float m = clamp(foamFront * foamBand, 0.0, 1.0);
+          float foam = smoothstep(1.0 - m, 1.2 - m, lace * 0.88 + m * 0.22);
+          finalLinear = mix(finalLinear, vec3(0.98, 1.0, 1.0), foam * 0.85);
+        }
+
+        // Subtle thick optical acrylic tank-edge bevel refraction along far left & right margins
+        float sideEdge = min(vUv.x, 1.0 - vUv.x);
+        float glassBevel = 1.0 - smoothstep(0.0, 0.011, sideEdge);
+        finalLinear = mix(finalLinear, finalLinear * 0.92 + vec3(0.04, 0.08, 0.09), glassBevel * 0.45);
+
+        gl_FragColor = vec4(linearToSrgb(finalLinear), 1.0);
+      }
+    `
+    )
+  });
+  return { material, uniforms };
+}
+
+// agent-skills/text/buoyant-type/assets/flume/audio.js
+var HydroFlumeAudio = class {
+  ctx = null;
+  masterGain = null;
+  noiseBuffer = null;
+  lowSloshFilter = null;
+  highWashFilter = null;
+  lowSloshGain = null;
+  highWashGain = null;
+  unlocked = false;
+  lastBubbleSoundMs = 0;
+  unlockFromGesture() {
+    if (this.unlocked) {
+      if (this.ctx && this.ctx.state === "suspended") {
+        void this.ctx.resume();
+      }
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx)
+      return;
+    this.unlocked = true;
+    const ctx = new AudioCtx();
+    this.ctx = ctx;
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -16;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 6;
+    compressor.attack.value = 5e-3;
+    compressor.release.value = 0.18;
+    const master = ctx.createGain();
+    master.gain.value = 0.26;
+    compressor.connect(master);
+    master.connect(ctx.destination);
+    this.masterGain = compressor;
+    const sampleRate = ctx.sampleRate;
+    const length = sampleRate * 3;
+    const buf = ctx.createBuffer(1, length, sampleRate);
+    const data = buf.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.95 * b2 + white * 0.048;
+      let sample = (b0 + b1 + b2 + white * 0.018) * 1.45;
+      const fadeSamples = 2400;
+      if (i < fadeSamples) {
+        sample *= i / fadeSamples;
+      } else if (i > length - fadeSamples) {
+        sample *= (length - i) / fadeSamples;
+      }
+      data[i] = sample;
+    }
+    this.noiseBuffer = buf;
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = buf;
+    noiseSrc.loop = true;
+    const lowFilter = ctx.createBiquadFilter();
+    lowFilter.type = "bandpass";
+    lowFilter.frequency.value = 210;
+    lowFilter.Q.value = 2.5;
+    const lowGain = ctx.createGain();
+    lowGain.gain.value = 2e-3;
+    const highFilter = ctx.createBiquadFilter();
+    highFilter.type = "bandpass";
+    highFilter.frequency.value = 520;
+    highFilter.Q.value = 3.6;
+    const highGain = ctx.createGain();
+    highGain.gain.value = 1e-3;
+    noiseSrc.connect(lowFilter);
+    lowFilter.connect(lowGain);
+    lowGain.connect(compressor);
+    noiseSrc.connect(highFilter);
+    highFilter.connect(highGain);
+    highGain.connect(compressor);
+    noiseSrc.start();
+    this.lowSloshFilter = lowFilter;
+    this.highWashFilter = highFilter;
+    this.lowSloshGain = lowGain;
+    this.highWashGain = highGain;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+  }
+  /** v2: go quiet with the tab, pick up again when it comes back */
+  setSuspended(suspended) {
+    if (!this.ctx)
+      return;
+    if (suspended && this.ctx.state === "running")
+      void this.ctx.suspend();
+    if (!suspended && this.ctx.state === "suspended")
+      void this.ctx.resume();
+  }
+  updateSloshEnergy(kineticEnergy) {
+    if (!this.ctx || !this.lowSloshFilter || !this.highWashFilter || !this.lowSloshGain || !this.highWashGain) {
+      return;
+    }
+    const now = this.ctx.currentTime;
+    const norm = Math.min(Math.max(kineticEnergy - 0.04, 0) / 1.45, 1);
+    this.lowSloshFilter.frequency.setTargetAtTime(195 + norm * 370, now, 0.08);
+    this.highWashFilter.frequency.setTargetAtTime(480 + norm * 920, now, 0.08);
+    this.lowSloshGain.gain.setTargetAtTime(4e-3 + norm * 0.24, now, 0.09);
+    this.highWashGain.gain.setTargetAtTime(1e-3 + norm * norm * 0.16, now, 0.09);
+  }
+  playHydrophoneThump(intensity = 0.85) {
+    if (!this.ctx || !this.masterGain)
+      return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const clamped = Math.min(Math.max(intensity, 0.15), 1);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(118 * (0.85 + clamped * 0.25), now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+    gain.gain.setValueAtTime(1e-4, now);
+    gain.gain.linearRampToValueAtTime(0.42 * clamped, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(8e-4, now + 0.34);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.36);
+    if (this.noiseBuffer) {
+      const splashSrc = ctx.createBufferSource();
+      splashSrc.buffer = this.noiseBuffer;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "bandpass";
+      lp.frequency.setValueAtTime(360, now);
+      lp.frequency.exponentialRampToValueAtTime(740, now + 0.18);
+      lp.Q.value = 1.9;
+      const sGain = ctx.createGain();
+      sGain.gain.setValueAtTime(1e-3, now);
+      sGain.gain.linearRampToValueAtTime(0.32 * clamped, now + 0.03);
+      sGain.gain.exponentialRampToValueAtTime(8e-4, now + 0.42);
+      splashSrc.connect(lp);
+      lp.connect(sGain);
+      sGain.connect(this.masterGain);
+      splashSrc.start(now, Math.random() * 1.5, 0.46);
+    }
+  }
+  playBubblePlops(sizeNorm, panX) {
+    if (!this.ctx || !this.masterGain)
+      return;
+    const perfNow = performance.now();
+    if (perfNow - this.lastBubbleSoundMs < 46)
+      return;
+    this.lastBubbleSoundMs = perfNow;
+    const ctx = this.ctx;
+    const count = sizeNorm > 0.65 ? 3 : 2;
+    for (let k = 0; k < count; k++) {
+      const delay = k * (0.028 + Math.random() * 0.035);
+      const t0 = ctx.currentTime + delay;
+      const baseFreq = (940 - sizeNorm * 420) * (0.82 + Math.random() * 0.44);
+      const endFreq = Math.min(2400, baseFreq * (1.72 + Math.random() * 0.28));
+      const dur = 0.048 + sizeNorm * 0.032;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(baseFreq, t0);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(1e-4, t0);
+      env.gain.linearRampToValueAtTime(0.11 + sizeNorm * 0.08, t0 + 6e-3);
+      env.gain.exponentialRampToValueAtTime(5e-4, t0 + dur + 0.01);
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.95, Math.min(0.95, panX + (Math.random() - 0.5) * 0.16));
+      osc.connect(env);
+      env.connect(panner);
+      panner.connect(this.masterGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+  }
+};
+
+// agent-skills/text/buoyant-type/assets/flume/index.js
+var Z_GLASS = 1.15;
+var Z_BACK = -2.15;
+var CAMERA_FOV = 25;
+var TIDE_UP = 0.6;
+var TIDE_DOWN = -0.42;
+var TIDE_STEP = 0.12;
+var LAYOUT = {
+  wide: { gap: 0.24, tuck: 0.26, margin: 0.97, maxDrift: 0.32, maxTilt: 0.6, startDepth: 3.4, lookY: 0.03 },
+  tall: { gap: 0.16, tuck: 0.22, margin: 0.64, maxDrift: 0.14, maxTilt: 0.48, startDepth: 1.95, waterline: 0.33 },
+  firstTryTilt: 0.4,
+  sparGap: 0.64,
+  sparHalf: 0.317,
+  sparMaxTilt: 0.42,
+  minCamZ: 15.55,
+  portraitBelow: 0.8,
+  topShare: 0.035,
+  letterTuck: 0.14
+};
+var TUCK_PAIRS = /* @__PURE__ */ new Set(["YA", "AY", "TA", "AT", "VA", "AV", "WA", "AW", "LT", "LY", "LV", "LW", "FA", "PA"]);
+function buildStudioEnvironment(renderer) {
+  const pmrem = new THREE4.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const env = new THREE4.Scene();
+  env.background = new THREE4.Color("#DCE8F0");
+  const panel2 = (w, h, color, pos, look) => {
+    const m = new THREE4.Mesh(new THREE4.PlaneGeometry(w, h), new THREE4.MeshBasicMaterial({ color: new THREE4.Color(color), side: THREE4.DoubleSide }));
+    m.position.set(...pos);
+    if (look === "down") m.rotation.x = Math.PI * 0.5;
+    else if (look === "up") m.rotation.x = -Math.PI * 0.5;
+    else m.lookAt(0, 0, 0);
+    env.add(m);
+  };
+  panel2(26, 18, "#FFFFFF", [0, 9, 2], "down");
+  panel2(14, 10, "#FFE4D4", [-10, 3, 5]);
+  panel2(18, 7, "#EEF4F8", [0, 3.5, 15]);
+  panel2(28, 22, "#10A8B5", [0, -8, 0], "up");
+  const rt = pmrem.fromScene(env, 0.04);
+  return { texture: rt.texture, dispose: () => {
+    rt.dispose();
+    pmrem.dispose();
+  } };
+}
+function layoutWord(letters, kind, withSpar, spaceBefore = []) {
+  const L = LAYOUT[kind];
+  const xs = [];
+  const tucks = [];
+  let x = 0;
+  letters.forEach((g, i) => {
+    let tuck = 0;
+    if (i > 0) {
+      const prev = letters[i - 1];
+      tuck = TUCK_PAIRS.has(prev.char + g.char) ? L.tuck : 0;
+      x += prev.width * 0.5 + L.gap + (spaceBefore[i] || 0) - tuck + g.width * 0.5;
+    }
+    xs.push(x);
+    tucks.push(tuck);
+  });
+  const left = xs[0] - letters[0].width * 0.5;
+  let right = xs[xs.length - 1] + letters[letters.length - 1].width * 0.5;
+  let sparX = null;
+  if (withSpar) {
+    sparX = right + LAYOUT.sparGap;
+    right = sparX + LAYOUT.sparHalf;
+  }
+  const shift = -(left + right) * 0.5;
+  return { xs: xs.map((v) => v + shift), sparX: sparX === null ? null : sparX + shift, half: (right - left) * 0.5, tucks };
+}
+function createBuoyantType(container, opts = {}) {
+  const o = { word: "BUOYANT", spar: { label: "025", font: "Overpass" }, audio: true, ...opts };
+  const word = String(o.word).toUpperCase();
+  const root = o.root || container;
+  const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reducedMotion = reducedQuery.matches;
+  const canvas = document.createElement("canvas");
+  canvas.className = "buoyant-canvas";
+  canvas.tabIndex = 0;
+  canvas.setAttribute("role", "application");
+  canvas.setAttribute("aria-roledescription", "wave tank");
+  canvas.setAttribute("aria-label", o.label || `A glass wave tank with the word ${word} floating in it`);
+  if (o.describedBy) canvas.setAttribute("aria-describedby", o.describedBy);
+  Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", display: "block", touchAction: "none", cursor: "crosshair" });
+  container.appendChild(canvas);
+  let renderer;
+  try {
+    renderer = new THREE4.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+  } catch {
+    canvas.remove();
+    o.onNoWebGL?.();
+    return null;
+  }
+  renderer.autoClear = false;
+  let quality = 1;
+  const canvasRatio = () => Math.max(1, Math.min(window.devicePixelRatio || 1, 2) * quality);
+  const sceneScale = () => Math.max(1, Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2) * quality);
+  const scene = new THREE4.Scene();
+  const studio = buildStudioEnvironment(renderer);
+  scene.environment = studio.texture;
+  const camera = new THREE4.PerspectiveCamera(CAMERA_FOV, 1, 0.5, 60);
+  scene.add(new THREE4.HemisphereLight(16186111, 890529, 1.05));
+  const keyLight = new THREE4.DirectionalLight(16777215, 2.35);
+  keyLight.position.set(-3.4, 7.8, 6.8);
+  scene.add(keyLight);
+  const frontFill = new THREE4.DirectionalLight(15398655, 0.95);
+  frontFill.position.set(4.2, 2.2, 8.5);
+  scene.add(frontFill);
+  const bounce = new THREE4.DirectionalLight(1757920, 1.45);
+  bounce.position.set(0.4, -6, 3.2);
+  scene.add(bounce);
+  const sceneRT = new THREE4.WebGLRenderTarget(2, 2, {
+    type: THREE4.HalfFloatType,
+    format: THREE4.RGBAFormat,
+    minFilter: THREE4.LinearFilter,
+    magFilter: THREE4.LinearFilter,
+    depthBuffer: true,
+    stencilBuffer: false,
+    depthTexture: new THREE4.DepthTexture(2, 2, THREE4.UnsignedIntType)
+  });
+  const shaftRT = new THREE4.WebGLRenderTarget(2, 2, {
+    type: THREE4.HalfFloatType,
+    format: THREE4.RGBAFormat,
+    minFilter: THREE4.LinearFilter,
+    magFilter: THREE4.LinearFilter,
+    depthBuffer: false,
+    stencilBuffer: false
+  });
+  const sim = new WaveFlumeSimulation();
+  sim.ambientScale = reducedMotion ? 0 : 1;
+  if (reducedMotion) sim.seedCalmIdleState();
+  const audio = o.audio ? new HydroFlumeAudio() : null;
+  if (audio) {
+    sim.callbacks.onSplashThump = (k) => audio.playHydrophoneThump(k);
+    sim.callbacks.onBubbleBurst = (size, pan) => audio.playBubblePlops(size, pan);
+  }
+  const letterWater = {};
+  const hullMat = createHullMaterial(letterWater, o.paint);
+  const glyphs = createBuoyantLetters(word, hullMat, { font: o.font, fontScale: o.fontScale });
+  const letters = glyphs.filter((g) => !g.space);
+  if (!letters.length) throw new Error("Buoyant Type: the word has no letters");
+  const gapBefore = [];
+  {
+    let pending = 0;
+    for (const g of glyphs) {
+      if (g.space) {
+        pending += g.width;
+        continue;
+      }
+      gapBefore.push(pending);
+      pending = 0;
+    }
+  }
+  const pickBoxes = [];
+  letters.forEach((g) => {
+    scene.add(g.mesh);
+    sim.registerBody({ id: g.char, anchorX: 0, width: g.width, draftHalfHeight: g.height * 0.5, mesh: g.mesh });
+    pickBoxes.push({ halfW: g.width * 0.5 + 0.06, yMin: -g.height * 0.5 - 0.14, yMax: g.height * 0.5 + 0.06 });
+  });
+  let spar = null;
+  let sparIndex = -1;
+  if (o.spar) {
+    spar = createSparBuoy(typeof o.spar === "object" ? o.spar : {});
+    scene.add(spar);
+    sim.registerBody({ id: "SPAR", anchorX: 0, width: 0.58, draftHalfHeight: 1.05, isSpar: true, mesh: spar });
+    pickBoxes.push({ halfW: 0.34, yMin: -1.42, yMax: 1.82 });
+    sparIndex = sim.bodies.length - 1;
+  }
+  const letterCount = letters.length;
+  const layouts = {};
+  for (const kind of ["wide", "tall"]) layouts[kind] = layoutWord(letters, kind, !!spar && kind === "wide", gapBefore);
+  letters.forEach((g, i) => {
+    sim.bodies[i].tuckLeft = layouts.wide.tucks[i] > 0 ? LAYOUT.letterTuck : 0;
+  });
+  const bubbleMesh = createBubbleMesh(MAX_BUBBLES);
+  scene.add(bubbleMesh);
+  const compositeScene = new THREE4.Scene();
+  const quadCamera = new THREE4.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const { material: opticalMat, uniforms: U } = createFlumeOpticalMaterial(sim.waveTexture, o.palette);
+  U.uSceneTex.value = sceneRT.texture;
+  U.uDepthTex.value = sceneRT.depthTexture;
+  U.uShaftTex.value = shaftRT.texture;
+  U.uZGlass.value = Z_GLASS;
+  U.uZBack.value = Z_BACK;
+  letterWater.uWaveTex = U.uWaveTex;
+  letterWater.uFlumeHalfWidth = U.uFlumeHalfWidth;
+  letterWater.uBaseWaterY = U.uBaseWaterY;
+  const quad = new THREE4.Mesh(new THREE4.PlaneGeometry(2, 2), opticalMat);
+  quad.frustumCulled = false;
+  compositeScene.add(quad);
+  const shaftScene = new THREE4.Scene();
+  const shaftQuad = new THREE4.Mesh(new THREE4.PlaneGeometry(2, 2), createShaftMaterial(sim.waveTexture, U));
+  shaftQuad.frustumCulled = false;
+  shaftScene.add(shaftQuad);
+  const xrayCanvas = document.createElement("canvas");
+  xrayCanvas.setAttribute("aria-hidden", "true");
+  Object.assign(xrayCanvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none", display: "none" });
+  container.appendChild(xrayCanvas);
+  const xctx = xrayCanvas.getContext("2d");
+  let portrait = false;
+  let kindApplied = "";
+  let firstTry = !!o.firstTry;
+  let W = 1;
+  let H = 1;
+  let lookY = 0;
+  let halfV = 1;
+  function applyKind(kind) {
+    portrait = kind === "tall";
+    const L = LAYOUT[kind];
+    if (kind !== kindApplied) {
+      const lay = layouts[kind];
+      for (let i = 0; i < letterCount; i++) {
+        const b = sim.bodies[i];
+        b.x += lay.xs[i] - b.anchorX;
+        b.anchorX = lay.xs[i];
+      }
+      if (spar && lay.sparX !== null) {
+        const s = sim.bodies[sparIndex];
+        s.x += lay.sparX - s.anchorX;
+        s.anchorX = lay.sparX;
+      }
+      kindApplied = kind;
+    }
+    if (spar) {
+      const s = sim.bodies[sparIndex];
+      if (s.disabled !== portrait) {
+        s.disabled = portrait;
+        spar.visible = !portrait;
+        if (!portrait) {
+          s.x = s.anchorX;
+          s.y = sim.baseWaterY;
+          s.vx = 0;
+          s.vy = 0;
+        }
+      }
+    }
+    sim.maxDrift = L.maxDrift;
+    sim.maxTilt = firstTry ? LAYOUT.firstTryTilt : L.maxTilt;
+    sim.startDepth = L.startDepth;
+  }
+  function dockBox() {
+    const d = o.dock;
+    if (!d || !d.offsetWidth) return null;
+    if (d.offsetParent === container) return { top: d.offsetTop, left: d.offsetLeft, width: d.offsetWidth, height: d.offsetHeight };
+    const c = container.getBoundingClientRect();
+    const r = d.getBoundingClientRect();
+    return { top: r.top - c.top, left: r.left - c.left, width: r.width, height: r.height };
+  }
+  function syncLayout() {
+    W = Math.max(container.clientWidth, 1);
+    H = Math.max(container.clientHeight, 1);
+    const aspect = W / H;
+    applyKind(aspect < LAYOUT.portraitBelow ? "tall" : "wide");
+    renderer.setPixelRatio(canvasRatio());
+    renderer.setSize(W, H, false);
+    const s = sceneScale();
+    const rtW = Math.max(2, Math.floor(W * s));
+    const rtH = Math.max(2, Math.floor(H * s));
+    sceneRT.setSize(rtW, rtH);
+    U.uResolution.value.set(rtW, rtH);
+    const buf = renderer.getDrawingBufferSize(new THREE4.Vector2());
+    const shW = Math.max(2, Math.ceil(buf.x * 0.5));
+    const shH = Math.max(2, Math.ceil(buf.y * 0.5));
+    shaftRT.setSize(shW, shH);
+    U.uShaftTexel.value.set(1 / shW, 1 / shH);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    xrayCanvas.width = Math.round(W * dpr);
+    xrayCanvas.height = Math.round(H * dpr);
+    const tanHalfFov = Math.tan(THREE4.MathUtils.degToRad(CAMERA_FOV * 0.5));
+    const lay = layouts[portrait ? "tall" : "wide"];
+    const halfNeeded = lay.half + LAYOUT[portrait ? "tall" : "wide"].margin;
+    const camZ = Math.max(LAYOUT.minCamZ, halfNeeded / (tanHalfFov * Math.max(aspect, 0.3)));
+    halfV = camZ * tanHalfFov;
+    lookY = LAYOUT.wide.lookY;
+    let floorY = FLOOR_Y;
+    if (portrait) {
+      lookY = -(0.5 - LAYOUT.tall.waterline) * 2 * halfV;
+      floorY = THREE4.MathUtils.clamp(lookY - (1.03 - 0.5) * 2 * halfV, -14, FLOOR_Y);
+    } else {
+      const camY = lookY + 0.35;
+      const down = Math.atan((camY - lookY) / camZ) + THREE4.MathUtils.degToRad(CAMERA_FOV * 0.5);
+      const bottomAtGlass = camY - (camZ - Z_GLASS) * Math.tan(down);
+      if (bottomAtGlass < FLOOR_Y) floorY = Math.max(-14, bottomAtGlass - 0.05);
+    }
+    sim.floorY = floorY;
+    U.uFloorY.value = floorY;
+    camera.aspect = aspect;
+    camera.far = camZ + 14;
+    camera.position.set(0, lookY + 0.35, camZ);
+    camera.lookAt(0, lookY, 0);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    const halfWidthBack = (camZ - Z_BACK) * tanHalfFov * aspect;
+    sim.flumeHalfWidth = halfWidthBack;
+    sim.visibleHalfX = (camZ - 0.35) * tanHalfFov * aspect - 0.05;
+    const clearPx = typeof o.topClearance === "function" ? o.topClearance() : o.topClearance || 0;
+    const topShare = Math.max(LAYOUT.topShare, clearPx / H);
+    sim.visibleTopY = lookY + halfV * (1 - 2 * topShare);
+    const dock = dockBox();
+    if (dock) {
+      sim.grabFloorY = lookY + (0.5 - dock.top / H) * 2 * halfV;
+      U.uCalm.value.set((dock.left + dock.width * 0.5) / W, 1 - (dock.top + dock.height * 0.42) / H, (dock.width * 0.5 + 70) / W, (dock.height * 0.5 + 34) / H);
+    } else {
+      sim.grabFloorY = floorY + 0.3;
+      U.uCalm.value.set(0.5, -1, 0, 0);
+    }
+    U.uFlumeHalfWidth.value = halfWidthBack;
+    U.uCameraPos.value.copy(camera.position);
+    U.uInvProj.value.copy(camera.projectionMatrixInverse);
+    U.uInvView.value.copy(camera.matrixWorld);
+  }
+  syncLayout();
+  let resizeQueued = false;
+  const queueResize = () => {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => {
+      resizeQueued = false;
+      syncLayout();
+      requestRender();
+    });
+  };
+  const resizeObserver = new ResizeObserver(queueResize);
+  resizeObserver.observe(container);
+  let densityQuery = null;
+  const watchDensity = () => {
+    densityQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    densityQuery.addEventListener("change", () => {
+      queueResize();
+      watchDensity();
+    }, { once: true });
+  };
+  watchDensity();
+  const raycaster = new THREE4.Raycaster();
+  const ndc = new THREE4.Vector2();
+  const planeZero = new THREE4.Plane(new THREE4.Vector3(0, 0, 1), 0);
+  const planeGlass = new THREE4.Plane(new THREE4.Vector3(0, 0, 1), -Z_GLASS);
+  const hitZero = new THREE4.Vector3();
+  const hitGlass = new THREE4.Vector3();
+  const prevSlash = new THREE4.Vector2();
+  let pointerDown = false;
+  let hasPrevSlash = false;
+  function updateRays(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.x = (clientX - rect.left) / Math.max(rect.width, 1) * 2 - 1;
+    ndc.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    raycaster.ray.intersectPlane(planeZero, hitZero);
+    raycaster.ray.intersectPlane(planeGlass, hitGlass);
+  }
+  function hitBody() {
+    for (let i = 0; i < sim.bodies.length; i++) {
+      const b = sim.bodies[i];
+      if (b.disabled || b.releaseAt > sim.simTime) continue;
+      const dx = hitZero.x - b.x;
+      const dy = hitZero.y - b.y;
+      const c = Math.cos(-b.rotZ);
+      const s = Math.sin(-b.rotZ);
+      const lx = dx * c - dy * s;
+      const ly = dx * s + dy * c;
+      const box2 = pickBoxes[i];
+      if (Math.abs(lx) <= box2.halfW && ly >= box2.yMin && ly <= box2.yMax) return i;
+    }
+    return -1;
+  }
+  const onPointerDown = (e) => {
+    audio?.unlockFromGesture();
+    updateRays(e.clientX, e.clientY);
+    pointerDown = true;
+    prevSlash.set(hitGlass.x, hitGlass.y);
+    hasPrevSlash = true;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+    }
+    const hit = hitBody();
+    if (hit >= 0) {
+      sim.startBodyGrab(hit, hitZero.x, hitZero.y);
+      canvas.style.cursor = "grabbing";
+    } else {
+      sim.injectPointerSlash(hitGlass.x, hitGlass.y, 0, -0.26, true);
+      const water = sim.baseWaterY + sim.sampleEtaAtWorldX(hitGlass.x);
+      if (hitGlass.y < water + 0.45) sim.spawnBubbleCluster(hitGlass.x, Math.min(hitGlass.y, water - 0.08), 18, 0.32, 0.4, 1, true);
+    }
+    requestRender();
+  };
+  const onPointerMove = (e) => {
+    const over = e.target === canvas;
+    if (!over && !pointerDown && sim.grabbedBodyIndex < 0) {
+      hasPrevSlash = false;
+      return;
+    }
+    updateRays(e.clientX, e.clientY);
+    if (sim.grabbedBodyIndex >= 0) {
+      sim.updateBodyGrab(hitZero.x, hitZero.y);
+      prevSlash.set(hitGlass.x, hitGlass.y);
+      requestRender();
+      return;
+    }
+    if (!pointerDown) canvas.style.cursor = hitBody() >= 0 ? "grab" : "crosshair";
+    if (hasPrevSlash) {
+      sim.injectPointerSlash(hitGlass.x, hitGlass.y, hitGlass.x - prevSlash.x, hitGlass.y - prevSlash.y, pointerDown);
+      requestRender();
+    }
+    prevSlash.set(hitGlass.x, hitGlass.y);
+    hasPrevSlash = true;
+  };
+  const onPointerUp = () => {
+    pointerDown = false;
+    if (sim.grabbedBodyIndex >= 0) {
+      sim.endBodyGrab();
+      canvas.style.cursor = "grab";
+      requestRender();
+    }
+  };
+  canvas.addEventListener("pointerdown", onPointerDown);
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerUp);
+  let swellDirection = 1;
+  function swell(direction = swellDirection) {
+    audio?.unlockFromGesture();
+    sim.sendSwell(direction);
+    swellDirection = -direction;
+    o.onSwell?.(direction);
+    requestRender();
+  }
+  function calm() {
+    audio?.unlockFromGesture();
+    sim.calmFlumeSmoothly();
+    requestRender();
+  }
+  let dunkCursor = -1;
+  function dunk(index) {
+    audio?.unlockFromGesture();
+    const count = spar && !portrait ? letterCount + 1 : letterCount;
+    dunkCursor = index === void 0 ? (dunkCursor + 1) % count : index;
+    sim.dunkBody(dunkCursor);
+    requestRender();
+  }
+  function tide(step) {
+    sim.targetBaseWaterY = THREE4.MathUtils.clamp(sim.targetBaseWaterY + step * TIDE_STEP, TIDE_DOWN, TIDE_UP);
+    requestRender();
+  }
+  const onClickSwell = () => swell();
+  const onClickCalm = () => {
+    calm();
+    o.swellButton?.focus();
+  };
+  o.swellButton?.addEventListener("click", onClickSwell);
+  o.calmButton?.addEventListener("click", onClickCalm);
+  if (o.calmButton) o.calmButton.disabled = true;
+  const onKey = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const keys = {
+      ArrowLeft: () => swell(-1),
+      ArrowRight: () => swell(1),
+      ArrowUp: () => tide(1),
+      ArrowDown: () => tide(-1),
+      " ": () => dunk(),
+      Enter: () => dunk(),
+      Escape: calm,
+      Home: calm
+    };
+    if (!keys[e.key]) return;
+    e.preventDefault();
+    keys[e.key]();
+  };
+  canvas.addEventListener("keydown", onKey);
+  let stirred = false;
+  function syncStirred() {
+    const tideOff = Math.abs(sim.targetBaseWaterY) > 0.01;
+    const next = stirred ? sim.waveKineticEnergy > 0.16 || tideOff : sim.waveKineticEnergy > 0.34 || tideOff;
+    if (next === stirred) return;
+    stirred = next;
+    root.classList.toggle("is-stirred", stirred);
+    if (o.calmButton) o.calmButton.disabled = !stirred;
+    o.onStirred?.(stirred);
+  }
+  const v3 = new THREE4.Vector3();
+  const strips = [];
+  function toScreen(x, y, z = 0) {
+    v3.set(x, y, z).project(camera);
+    return [(v3.x * 0.5 + 0.5) * W, (-v3.y * 0.5 + 0.5) * H];
+  }
+  function drawXray() {
+    const dpr = xrayCanvas.width / W;
+    xctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    xctx.clearRect(0, 0, W, H);
+    xctx.lineWidth = 2;
+    xctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    xctx.shadowColor = "rgba(2, 30, 36, 0.6)";
+    xctx.shadowBlur = 4;
+    xctx.setLineDash([7, 5]);
+    xctx.beginPath();
+    const halfX = sim.visibleHalfX + 0.4;
+    for (let k = 0; k <= 180; k++) {
+      const x = -halfX + 2 * halfX * k / 180;
+      const [sx, sy] = toScreen(x, sim.baseWaterY + sim.sampleEtaAtWorldX(x));
+      if (k) xctx.lineTo(sx, sy);
+      else xctx.moveTo(sx, sy);
+    }
+    xctx.stroke();
+    xctx.setLineDash([]);
+    xctx.shadowBlur = 0;
+    for (const b of sim.bodies) {
+      if (b.disabled) continue;
+      sim.stripsOf(b, strips);
+      xctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      xctx.lineWidth = 1;
+      xctx.beginPath();
+      strips.forEach((s, k) => {
+        const [sx, sy] = toScreen(s.x, s.bottomY);
+        if (k) xctx.lineTo(sx, sy);
+        else xctx.moveTo(sx, sy);
+      });
+      xctx.stroke();
+      for (const s of strips) {
+        const [bx, by] = toScreen(s.x, s.bottomY);
+        const [, wy] = toScreen(s.x, Math.max(s.waterY, s.bottomY));
+        xctx.strokeStyle = `rgba(255, 79, 23, ${0.35 + 0.65 * s.subFrac})`;
+        xctx.lineWidth = 3;
+        xctx.beginPath();
+        xctx.moveTo(bx, by);
+        xctx.lineTo(bx, wy);
+        xctx.stroke();
+        xctx.fillStyle = "#ffffff";
+        xctx.beginPath();
+        xctx.arc(bx, by, 2.6, 0, Math.PI * 2);
+        xctx.fill();
+      }
+      const [mx, my] = toScreen(b.anchorX, sim.baseWaterY);
+      xctx.strokeStyle = "rgba(17, 25, 32, 0.7)";
+      xctx.lineWidth = 1.5;
+      xctx.beginPath();
+      xctx.moveTo(mx - 5, my);
+      xctx.lineTo(mx, my - 5);
+      xctx.lineTo(mx + 5, my);
+      xctx.lineTo(mx, my + 5);
+      xctx.closePath();
+      xctx.stroke();
+    }
+  }
+  let timeScale = 1;
+  let xray = false;
+  let paused = false;
+  let frames = 0;
+  let wakeFrames = 0;
+  let prevMs = performance.now();
+  let arrived = false;
+  let arriveAt = 1.45;
+  const frameTimes = [];
+  let lastQualityChange = performance.now();
+  function requestRender() {
+    wakeFrames = Math.max(wakeFrames, 90);
+  }
+  function stepOnly(dt) {
+    sim.step(dt, bubbleMesh);
+    audio?.updateSloshEnergy(sim.waveKineticEnergy);
+    if (!arrived && sim.simTime > arriveAt) {
+      arrived = true;
+      root.classList.add("is-arrived");
+      o.onArrive?.();
+    }
+  }
+  function draw() {
+    U.uTime.value = sim.simTime;
+    U.uBaseWaterY.value = sim.baseWaterY;
+    U.uWaveEnergy.value = sim.waveKineticEnergy;
+    renderer.setRenderTarget(sceneRT);
+    renderer.setClearColor(0, 0);
+    renderer.clear(true, true, false);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(shaftRT);
+    renderer.setClearColor(0, 0);
+    renderer.clear(true, false, false);
+    renderer.render(shaftScene, quadCamera);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(275774, 1);
+    renderer.clear(true, false, false);
+    renderer.render(compositeScene, quadCamera);
+    if (xray) drawXray();
+  }
+  function adaptQuality(rawMs, nowMs) {
+    frameTimes.push(rawMs);
+    if (frameTimes.length > 90) frameTimes.shift();
+    if (frameTimes.length < 90 || nowMs - lastQualityChange < 4e3) return;
+    const avg = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
+    let next = quality;
+    if (avg > 26 && quality > 0.625) next = quality - 0.125;
+    else if (avg < 18 && quality < 1) next = quality + 0.125;
+    if (next !== quality) {
+      quality = next;
+      lastQualityChange = nowMs;
+      frameTimes.length = 0;
+      syncLayout();
+    }
+  }
+  let raf = 0;
+  function animate(nowMs) {
+    raf = requestAnimationFrame(animate);
+    const rawMs = nowMs - prevMs;
+    prevMs = nowMs;
+    if (paused) return;
+    if (reducedMotion && wakeFrames <= 0 && sim.isSettled()) return;
+    if (wakeFrames > 0) wakeFrames--;
+    stepOnly(Math.min(rawMs * 1e-3, 0.033) * timeScale);
+    draw();
+    frames++;
+    if (!reducedMotion && timeScale === 1) adaptQuality(rawMs, nowMs);
+    if (frames % 6 === 0) syncStirred();
+  }
+  function surface() {
+    sim.beginSurfacing(sim.floorY);
+    arriveAt = Math.max(...sim.bodies.filter((b) => !b.disabled).map((b) => b.releaseAt)) + 0.9;
+  }
+  if (!reducedMotion) surface();
+  else {
+    sim.eta.fill(0);
+    sim.vel.fill(0);
+    sim.zPhase.fill(0);
+    sim.recomputeSlopesAndTexture();
+    for (const b of sim.bodies) {
+      b.y = sim.baseWaterY;
+      b.vy = 0;
+      b.omegaZ = 0;
+      b.rotZ = 0;
+    }
+    arrived = true;
+    root.classList.add("is-arrived");
+    queueMicrotask(() => o.onArrive?.());
+  }
+  const onVisibility = () => {
+    audio?.setSuspended(document.hidden);
+    prevMs = performance.now();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  const onReduced = (e) => {
+    reducedMotion = e.matches;
+    sim.ambientScale = reducedMotion ? 0 : 1;
+    requestRender();
+  };
+  reducedQuery.addEventListener("change", onReduced);
+  stepOnly(0.016);
+  draw();
+  raf = requestAnimationFrame(animate);
+  const box = new THREE4.Box3();
+  const api = {
+    renderer,
+    scene,
+    camera,
+    sim,
+    canvas,
+    letters,
+    spar,
+    uniforms: U,
+    hullMaterial: hullMat,
+    get bodies() {
+      return sim.bodies;
+    },
+    /** Send a swell from the left (1) or the right (-1). With no argument they alternate. */
+    swell,
+    /** Shove a body down and let it bob back: the keyboard's way of grabbing a letter. No index: the next one. */
+    dunk,
+    calm,
+    /** Raise (1) or lower (-1) the tide one step. */
+    tide,
+    /** The word goes back to the floor and surfaces again. Under reduced motion it only calms the tank. */
+    replay() {
+      if (reducedMotion) {
+        calm();
+        return;
+      }
+      sim.calmFlumeSmoothly();
+      arrived = false;
+      root.classList.remove("is-arrived");
+      surface();
+      requestRender();
+    },
+    get timeScale() {
+      return timeScale;
+    },
+    set timeScale(v) {
+      timeScale = v;
+      requestRender();
+    },
+    get xray() {
+      return xray;
+    },
+    set xray(on) {
+      xray = !!on;
+      xrayCanvas.style.display = xray ? "block" : "none";
+      if (xray) drawXray();
+      requestRender();
+    },
+    get firstTry() {
+      return firstTry;
+    },
+    set firstTry(on) {
+      firstTry = !!on;
+      sim.swellProfile = firstTry ? "crest" : "train";
+      sim.maxTilt = firstTry ? LAYOUT.firstTryTilt : LAYOUT[portrait ? "tall" : "wide"].maxTilt;
+    },
+    get energy() {
+      return sim.waveKineticEnergy;
+    },
+    get arrived() {
+      return arrived;
+    },
+    get portrait() {
+      return portrait;
+    },
+    /** A body's bounds on screen, in CSS px from the container's top left. */
+    screenRect(i) {
+      const b = sim.bodies[i];
+      b.mesh.updateMatrixWorld(true);
+      box.setFromObject(b.mesh);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let k = 0; k < 8; k++) {
+        const [sx, sy] = toScreen(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z);
+        x0 = Math.min(x0, sx);
+        y0 = Math.min(y0, sy);
+        x1 = Math.max(x1, sx);
+        y1 = Math.max(y1, sy);
+      }
+      return { left: x0, top: y0, right: x1, bottom: y1 };
+    },
+    /** Hooks for checks and teaching. */
+    debug: {
+      THREE: THREE4,
+      /** Stop the loop from stepping and drawing (true) or let it run (false). */
+      pause(on) {
+        paused = !!on;
+        prevMs = performance.now();
+      },
+      /** Step the tank by fixed 1/fps increments for this many seconds, then draw once. Independent of frame rate. */
+      advance(seconds, fps = 60, drawAtEnd = true) {
+        const n = Math.max(1, Math.round(seconds * fps));
+        for (let i = 0; i < n; i++) stepOnly(1 / fps);
+        if (drawAtEnd) draw();
+      },
+      draw,
+      strips: (i) => sim.stripsOf(sim.bodies[i], []),
+      toScreen,
+      get frames() {
+        return frames;
+      }
+    },
+    destroy() {
+      cancelAnimationFrame(raf);
+      resizeObserver.disconnect();
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("keydown", onKey);
+      o.swellButton?.removeEventListener("click", onClickSwell);
+      o.calmButton?.removeEventListener("click", onClickCalm);
+      document.removeEventListener("visibilitychange", onVisibility);
+      reducedQuery.removeEventListener("change", onReduced);
+      audio?.setSuspended(true);
+      sceneRT.dispose();
+      shaftRT.dispose();
+      studio.dispose();
+      renderer.dispose();
+      canvas.remove();
+      xrayCanvas.remove();
+    }
+  };
+  api.firstTry = firstTry;
+  return api;
+}
+
+// agent-skills/text/buoyant-type/demo/src/main.js
+var $ = (s) => document.querySelector(s);
+var params = new URLSearchParams(location.search);
+var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+var stage = $("#flume-stage");
+var panel = $("#panel");
+var note = $("#note");
+var stats = $("#stats");
+var say = (text) => {
+  note.textContent = text;
+};
+var NOTES = {
+  start: "The word lies on the tank floor and surfaces letter by letter, by its own buoyancy. Then send a swell.",
+  reduced: "Reduced motion: the word already floats and the tank holds still until you send a swell.",
+  replay: "Back to the floor. Each letter is let go in turn and rises until half of it is under water.",
+  slowOn: "A quarter speed: the water, the letters and the bubbles all run on the tank's own clock.",
+  slowOff: "Back to full speed.",
+  xrayOn: "White dashes: the water in the letters' own plane. Under each letter, seven orange bars run from its base up to the water. A longer bar pushes harder, so unequal bars tip the letter. Diamonds: where each one is moored.",
+  xrayOff: "X-ray off.",
+  train: "Wave train: a tall lead crest and two smaller waves behind it. Every letter lifts, heels up to 34\xB0 and keeps rocking while the waves come back off the far wall.",
+  crest: 'The first try: one crest about half as tall, tilt capped at 23\xB0. Sam, on seeing it: "it feels just a little wave".'
+};
+try {
+  await Promise.race([Promise.all([document.fonts.load('900 80px "Overpass"'), document.fonts.ready]), new Promise((r) => setTimeout(r, 2500))]);
+} catch {
+}
+var flume = createBuoyantType(stage, {
+  word: "BUOYANT",
+  spar: { label: "025", font: "Overpass" },
+  dock: $("#dock"),
+  swellButton: $("#btn-swell"),
+  calmButton: $("#btn-calm"),
+  describedBy: "key-hint",
+  firstTry: params.get("swell") === "crest",
+  // on a phone the panel spans the top, so a thrown letter stops below it
+  topClearance: () => panel.getBoundingClientRect().bottom + 6,
+  // thrown letters stop below the panel
+  onNoWebGL() {
+    stage.classList.add("no-webgl", "is-arrived");
+    panel.hidden = true;
+  }
+});
+if (flume) {
+  say(reduced ? NOTES.reduced : NOTES.start);
+  if (flume.firstTry) document.querySelector('input[value="crest"]').checked = true;
+  $("#replay").addEventListener("click", () => {
+    flume.replay();
+    say(reduced ? NOTES.reduced : NOTES.replay);
+  });
+  $("#slow").addEventListener("click", (e) => {
+    const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+    flume.timeScale = on ? 0.25 : 1;
+    say(on ? NOTES.slowOn : NOTES.slowOff);
+  });
+  $("#xray").addEventListener("click", (e) => {
+    const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+    flume.xray = on;
+    say(on ? NOTES.xrayOn : NOTES.xrayOff);
+  });
+  for (const input of document.querySelectorAll('input[name="swell"]')) {
+    input.addEventListener("change", () => {
+      flume.firstTry = input.value === "crest";
+      say(NOTES[input.value]);
+    });
+  }
+  const DEG = 180 / Math.PI;
+  setInterval(() => {
+    let heel = 0;
+    for (const b of flume.bodies) if (!b.disabled) heel = Math.max(heel, Math.abs(b.rotZ));
+    stats.innerHTML = `<span>Wave energy <b>${flume.energy.toFixed(2)}</b></span><span>Steepest heel <b>${(heel * DEG).toFixed(0)}\xB0</b></span><span>Time <b>${flume.timeScale}\xD7</b></span>`;
+  }, 200);
+  window.__demo = { flume, gl: flume.renderer.getContext(), ready: performance.now() };
+}
+</script>
+</body>
+</html>

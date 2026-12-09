@@ -1,0 +1,4 @@
+interface:
+  display_name: "Buoyant Type"
+  short_description: "3D letters floating in a wave tank, rocked by a swell"
+  default_prompt: "Use $buoyant-type to float this headline's word in a glass wave tank, with a button that sends a swell through it."
