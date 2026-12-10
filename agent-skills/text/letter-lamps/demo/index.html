@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Letter Lamps, a skill from Tafel: five opal glass letter lamps on springy cords. Pull one down and its light reads you that person's words.">
+  <meta name="theme-color" content="#2b2d2f">
+  <title>Letter Lamps · Tafel, five of us, one table</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mozilla+Headline:wdth,wght@75..125,200..700&family=Mozilla+Text:wght@200..700&display=swap" rel="stylesheet">
+  <script>
+    (function (d) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      d.classList.add('arriving');
+      setTimeout(function () { d.classList.remove('arriving'); }, 2600);
+    })(document.documentElement);
+  </script>
+  
+  <style>
+    @property --glow { syntax: '<number>'; inherits: true; initial-value: 0; }
+    :root {
+      --cream: #f3efe7;
+      --soft: rgba(243, 239, 231, .68);
+      --ink: #232628;
+      --thread: #d35a33;
+      --head: "Mozilla Headline", "Helvetica Neue", Arial, sans-serif;
+      --text: "Mozilla Text", "Helvetica Neue", Arial, sans-serif;
+      --m: clamp(20px, 5vw, 40px);
+    }
+    * { box-sizing: border-box; }
+    html { background: #2b2d2f; color: var(--cream); -webkit-text-size-adjust: 100%; }
+    body { margin: 0; min-width: 300px; font-family: var(--text); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    ::selection { background: var(--thread); color: #fff; }
+
+    /* The room: the wall the lamps hang on, the tablecloth they light, the cloth falling over the table's edge. */
+    .room {
+      display: grid;
+      grid-template-rows: clamp(300px, 46svh, 430px) minmax(200px, 1fr) auto;
+      min-height: 100vh;
+      min-height: 100svh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #222426 0%, #2f3133 62%, #3b3c3d 62%, #3b3c3d 82%, #353637 82%);
+    }
+    #light { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+    .room.no-gl #light { display: none; }
+    .room.no-gl .wall { background: radial-gradient(ellipse 30% 62% at 50% 58%, #4b4844, #2d2f31 72%, #222426); }
+    .room.no-gl .cloth { background: linear-gradient(180deg, #9f9b94, #ebe5da 30%, #e2dbce 80%, #b6b0a5); }
+    .room.no-gl .front { background: linear-gradient(180deg, #4b4a48, #333435); }
+    .wall, .cloth { position: relative; z-index: 1; }
+
+    /* The quotes: the page sets the type, the skill sets where and how much of each is lit. */
+    .place { color: var(--ink); text-align: center; }
+    .place blockquote {
+      margin: 0;
+      font-family: var(--head);
+      font-size: clamp(17px, 1.38vw, 22px);
+      font-weight: 400;
+      font-variation-settings: "wdth" 100;
+      line-height: 1.34;
+      letter-spacing: -.012em;
+      text-wrap: balance;
+    }
+    .place figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin-top: 14px; font-size: 13.5px; line-height: 1.35; }
+    .place figcaption b { font-weight: 640; }
+    .place figcaption span { color: rgba(35, 38, 40, .6); }
+    html.arriving .place, html.arriving .front { opacity: 0; }
+
+    /* The cloth over the table's edge, and the words on it. They come up once the first lamp is lit. */
+    .front {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 22px;
+      padding: 26px var(--m) 30px;
+      color: var(--soft);
+      opacity: var(--ll-base, 1);
+    }
+    .front h1 {
+      margin: 0 0 0 -.04em;
+      color: var(--cream);
+      font-family: var(--head);
+      font-size: clamp(32px, 9vw, 46px);
+      font-weight: 420;
+      font-variation-settings: "wdth" 112;
+      line-height: 1.2;
+      letter-spacing: -.028em;
+    }
+    .lead { position: relative; margin: 12px 0 0; max-width: 33em; font-size: 15px; line-height: 1.55; }
+    .who {
+      display: inline-block;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: rgba(243, 239, 231, .92);
+      font: inherit;
+      line-height: 1.25;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: rgba(243, 239, 231, .26);
+      text-decoration-thickness: 1px;
+      text-underline-offset: .28em;
+      transition: color .3s ease, text-decoration-color .3s ease;
+    }
+    .who:hover { text-decoration-color: rgba(243, 239, 231, .7); }
+    .who.on { color: var(--cream); text-decoration-color: transparent; }
+    .who:focus { outline: 0; }
+    .who:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; border-radius: 3px; }
+    /* The active name wears a strip of the same braided cord. */
+    .thread {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 2px;
+      border-radius: 2px;
+      background: repeating-linear-gradient(152deg, #a8412a 0 1.2px, #e0653c 1.2px 2.4px);
+      pointer-events: none;
+      transition: left .75s cubic-bezier(.34, 1.36, .5, 1), top .5s cubic-bezier(.22, 1, .36, 1), width .75s cubic-bezier(.34, 1.36, .5, 1);
+    }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+    .btn {
+      --bx: 50%;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      height: 56px;
+      padding: 0 7px 0 24px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background:
+        radial-gradient(130px 90px at var(--bx) 62%, rgb(255 248 230 / calc(var(--glow) * .96)), rgb(255 216 160 / calc(var(--glow) * .5)) 45%, rgb(255 216 160 / 0) 78%) padding-box,
+        linear-gradient(180deg, #ece8e1 0%, #d4cfc6 55%, #c1bbb1 100%) padding-box,
+        linear-gradient(180deg, #f3deaa, #b08a48 55%, #6f5426) border-box;
+      color: var(--ink);
+      font-family: var(--text);
+      font-size: 16px;
+      font-weight: 580;
+      letter-spacing: -.005em;
+      white-space: nowrap;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .85),
+        inset 0 -3px 8px rgba(90, 78, 58, .16),
+        0 1px 1px rgba(0, 0, 0, .4),
+        0 14px 30px -14px rgba(0, 0, 0, .85),
+        0 0 calc(var(--glow) * 34px) calc(var(--glow) * 1px) rgb(255 190 110 / calc(var(--glow) * .38));
+      transition: --glow .55s cubic-bezier(.22, 1, .36, 1), transform .35s cubic-bezier(.2, .8, .2, 1);
+    }
+    .btn:hover, .btn:focus-visible { --glow: 1; }
+    .btn:focus { outline: 0; }
+    .btn:focus-visible { outline: 2px solid var(--cream); outline-offset: 4px; }
+    .btn:active { transform: translateY(1px) scale(.99); transition-duration: .55s, .08s; }
+    .btn-go {
+      position: relative;
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      overflow: hidden;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #34373a, #1f2224);
+      color: var(--cream);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 2px rgba(0, 0, 0, .35);
+    }
+    .btn-go svg { grid-area: 1 / 1; width: 15px; height: 15px; transition: transform .55s cubic-bezier(.16, 1, .3, 1); }
+    .btn-go svg + svg { transform: translateX(-180%); }
+    .btn:hover .btn-go svg:first-child { transform: translateX(180%); }
+    .btn:hover .btn-go svg + svg { transform: translateX(0); }
+    .quiet { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 0; color: var(--cream); font-size: 15px; font-weight: 500; white-space: nowrap; }
+    .quiet::after { content: ""; position: absolute; left: 0; right: 22px; bottom: 6px; height: 1px; background: currentColor; opacity: .32; transition: opacity .3s ease; }
+    .quiet svg { width: 14px; height: 14px; opacity: .7; transition: transform .4s cubic-bezier(.16, 1, .3, 1), opacity .3s ease; }
+    .quiet:hover::after { opacity: .9; }
+    .quiet:hover svg { transform: translate(2px, -2px); opacity: 1; }
+    .quiet:focus { outline: 0; }
+    .quiet:focus-visible { outline: 2px solid var(--cream); outline-offset: 4px; border-radius: 4px; }
+
+    /* The demo's panel: what the technique is, and the controls that teach it. Below the room on smaller screens,
+       in the empty wall left of the first letter on a wide one. */
+    .panel {
+      margin: 0;
+      padding: 22px var(--m) 30px;
+      background: #232527;
+      color: var(--soft);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .panel h2 { margin: 0; color: var(--cream); font-family: var(--head); font-size: 17px; font-weight: 520; font-variation-settings: "wdth" 108; letter-spacing: -.01em; }
+    .panel .stack { margin: 3px 0 12px; font-size: 11.5px; color: rgba(243, 239, 231, .52); }
+    .panel .row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .panel button {
+      padding: 6px 11px;
+      border: 1px solid rgba(243, 239, 231, .2);
+      border-radius: 999px;
+      background: rgba(243, 239, 231, .04);
+      color: var(--cream);
+      font: 500 12px/1.2 var(--text);
+      cursor: pointer;
+      transition: background .25s ease, border-color .25s ease, color .25s ease;
+    }
+    .panel button:hover { border-color: rgba(243, 239, 231, .45); }
+    .panel button[aria-pressed="true"] { background: var(--cream); border-color: var(--cream); color: var(--ink); }
+    .panel button:focus { outline: 0; }
+    .panel button:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+    .panel .switch { margin-top: 10px; }
+    .panel .label { width: 100%; margin: 0 0 2px; font-size: 11px; color: rgba(243, 239, 231, .52); }
+    .panel .note { margin: 12px 0 0; min-height: 4.35em; max-width: 34em; }
+
+    @media (max-width: 479px) { .quiet .long { display: none; } }
+    @media (min-width: 640px) { .room { grid-template-rows: clamp(330px, 50svh, 480px) minmax(210px, 1fr) auto; } }
+    @media (min-width: 900px) {
+      .front { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+      .actions { flex: none; flex-wrap: nowrap; }
+    }
+    /* One screen on a desktop. */
+    @media (min-width: 1024px) and (min-height: 600px) {
+      :root { --m: clamp(32px, 4.6vw, 80px); }
+      .room { height: 100vh; min-height: 0; grid-template-rows: minmax(0, 1fr) clamp(150px, 25vh, 250px) clamp(142px, 19vh, 184px); }
+      .front { align-items: center; padding: 0 var(--m); }
+      .front h1 { font-size: clamp(30px, min(3.9vw, 6.4vh), 62px); }
+    }
+    /* Wide enough that the wall left of the T is empty: the panel floats there and the page stays one screen. */
+    @media (min-width: 1280px) and (min-height: 600px) and (min-aspect-ratio: 8/5) {
+      html, body { height: 100%; overflow: hidden; }
+      .panel {
+        position: fixed;
+        top: 18px;
+        left: 18px;
+        z-index: 5;
+        width: 154px;
+        padding: 14px 14px 12px;
+        border: 1px solid rgba(243, 239, 231, .1);
+        border-radius: 14px;
+        background: rgba(30, 32, 34, .72);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        font-size: 11.5px;
+      }
+      .panel h2 { font-size: 15px; }
+      .panel .stack { font-size: 10.5px; margin-bottom: 10px; }
+      .panel .row { flex-direction: column; align-items: stretch; gap: 5px; }
+      .panel button { text-align: left; padding: 5px 10px; font-size: 11.5px; }
+      .panel .note { min-height: 0; margin-top: 10px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+  <section class="room" id="team" aria-labelledby="team-title">
+    <canvas id="light" aria-hidden="true"></canvas>
+    <div class="wall" aria-label="Five lamps, one for each of the people who run Tafel"></div>
+    <div class="cloth">
+      <figure class="place" id="p0">
+        <blockquote>“I know about three thousand regulars by name. I still mix up the Brandsma twins.”</blockquote>
+        <figcaption><b>Noor Haddad</b><span>Front of house and co-owner</span></figcaption>
+      </figure>
+      <figure class="place" id="p1">
+        <blockquote>“My sourdough starter came with me from Ghent twelve years ago. It has outlived two ovens.”</blockquote>
+        <figcaption><b>Ilse de Wit</b><span>Bread and pastry</span></figcaption>
+      </figure>
+      <figure class="place" id="p2">
+        <blockquote>“I write the menu on Wednesday morning, after the two farms tell me what they cut on Tuesday.”</blockquote>
+        <figcaption><b>Joris Veldkamp</b><span>Chef and co-owner</span></figcaption>
+      </figure>
+      <figure class="place" id="p3">
+        <blockquote>“Every bottle on the list is under sixty euros, and I have shaken hands with whoever made it.”</blockquote>
+        <figcaption><b>Tomás Ferreira</b><span>Wine</span></figcaption>
+      </figure>
+      <figure class="place" id="p4">
+        <blockquote>“I started on the dishes seven years ago. Since March the fish course is mine.”</blockquote>
+        <figcaption><b>Kofi Mensah</b><span>Cook</span></figcaption>
+      </figure>
+    </div>
+    <div class="front">
+      <div>
+        <h1 id="team-title">Five of us, one table.</h1>
+        <p class="lead">Tafel is Dutch for table, and ours seats twenty-four by the canal in Utrecht. Pull a lamp down to meet <button class="who" type="button">Noor</button>, <button class="who" type="button">Ilse</button>, <button class="who" type="button">Joris</button>, <button class="who" type="button">Tomás</button> or <button class="who" type="button">Kofi</button>.<span class="thread" aria-hidden="true"></span></p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="#book">
+          <span>Book a table</span>
+          <span class="btn-go" aria-hidden="true">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 7h11M8 2.5 12.5 7 8 11.5"/></svg>
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 7h11M8 2.5 12.5 7 8 11.5"/></svg>
+          </span>
+        </a>
+        <a class="quiet" href="#jobs"><span>We’re hiring<span class="long"> a second cook</span></span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10 10 4M5 4h5v5"/></svg></a>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <aside class="panel" aria-labelledby="panel-title">
+    <h2 id="panel-title">Letter Lamps</h2>
+    <p class="stack">Vanilla JavaScript · DOM, CSS clip-path · one WebGL2 shader</p>
+    <div class="row">
+      <button type="button" id="replay">Replay</button>
+      <button type="button" id="slow" aria-pressed="false">Slow motion</button>
+      <button type="button" id="xray" aria-pressed="false">X-ray</button>
+    </div>
+    <div class="row switch" role="group" aria-label="How the quote is lit">
+      <p class="label">The quote</p>
+      <button type="button" id="mode-words" aria-pressed="true">Word by word</button>
+      <button type="button" id="mode-first" aria-pressed="false">First try</button>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+  </aside>
+  <script type="module">
+// agent-skills/text/letter-lamps/assets/glyphs.js
+var TAU = Math.PI * 2;
+function arc(cx, cy, rx, ry, a, b, steps) {
+  const out = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = a + (b - a) * (i / steps);
+    out.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]);
+  }
+  return out;
+}
+var slant = (s, dx, dy) => s * Math.sqrt(1 + Math.pow(dx / dy, 2));
+var GLYPHS = {
+  // share: the letter's width in units (the height is 1.22 units on a wide screen, 1.5 on a phone).
+  // hang: where the cord meets the letter, from its left edge. A letter hangs from a point on its top edge.
+  A: {
+    share: 1.04,
+    hang: (w) => w / 2,
+    shape(w, h, s) {
+      const a = s * 0.5, dx = w / 2 - a, d = s * Math.sqrt(1 + Math.pow(dx / h, 2));
+      const xl = (y) => dx * (1 - y / h);
+      const meet = h * (1 - (w / 2 - d) / dx);
+      const bar = s * 0.82, cb = Math.max(meet + s * 0.9, h * 0.58);
+      const lo = cb + bar;
+      return [
+        [[w / 2 - a, 0], [w / 2 + a, 0], [w, h], [w - d, h], [w - xl(lo) - d, lo], [xl(lo) + d, lo], [d, h], [0, h]],
+        [[xl(cb) + d, cb], [w / 2, meet], [w - xl(cb) - d, cb]]
+      ];
+    }
+  },
+  C: {
+    share: 0.96,
+    hang: (w) => w / 2,
+    shape(w, h, s) {
+      const cx = w / 2, cy = h / 2, rx = w / 2, ry = h / 2, ix = rx - s * 1.05, iy = ry - s * 0.92, cut = 0.78;
+      return [arc(cx, cy, rx, ry, cut, TAU - cut, 36).concat(arc(cx, cy, ix, iy, TAU - cut, cut, 36))];
+    }
+  },
+  D: {
+    share: 0.94,
+    hang: (w, h) => w - Math.min(w * 0.56, h / 2),
+    shape(w, h, s) {
+      const rx = Math.min(w * 0.56, h / 2), arm = s * 0.92, x = w - rx;
+      return [
+        [[0, 0], [x, 0]].concat(arc(x, h / 2, rx, h / 2, -Math.PI / 2, Math.PI / 2, 28).slice(1, -1), [[x, h], [0, h]]),
+        [[s, arm], [x, arm]].concat(arc(x, h / 2, rx - s * 1.05, h / 2 - arm, -Math.PI / 2, Math.PI / 2, 28).slice(1, -1), [[x, h - arm], [s, h - arm]])
+      ];
+    }
+  },
+  E: {
+    share: 0.8,
+    hang: (w) => w / 2,
+    shape(w, h, s) {
+      const arm = s * 0.95, mid = (h - arm) / 2 - h * 0.02, reach = w * 0.86;
+      return [[[0, 0], [w, 0], [w, arm], [s, arm], [s, mid], [reach, mid], [reach, mid + arm], [s, mid + arm], [s, h - arm], [w, h - arm], [w, h], [0, h]]];
+    }
+  },
+  F: {
+    share: 0.8,
+    hang: (w) => w / 2,
+    shape(w, h, s) {
+      const arm = s * 0.95, mid = h * 0.42, reach = w * 0.78;
+      return [[[0, 0], [w, 0], [w, arm], [s, arm], [s, mid], [reach, mid], [reach, mid + arm], [s, mid + arm], [s, h], [0, h]]];
+    }
+  },
+  H: {
+    share: 0.92,
+    hang: (w, h, s) => s / 2,
+    shape(w, h, s) {
+      const arm = s * 0.95, mid = (h - arm) / 2;
+      return [[[0, 0], [s, 0], [s, mid], [w - s, mid], [w - s, 0], [w, 0], [w, h], [w - s, h], [w - s, mid + arm], [s, mid + arm], [s, h], [0, h]]];
+    }
+  },
+  I: {
+    share: 0.21,
+    hang: (w) => w / 2,
+    shape: (w, h) => [[[0, 0], [w, 0], [w, h], [0, h]]]
+  },
+  L: {
+    share: 0.76,
+    hang: (w, h, s) => s / 2,
+    shape(w, h, s) {
+      const arm = s * 0.95;
+      return [[[0, 0], [s, 0], [s, h - arm], [w, h - arm], [w, h], [0, h]]];
+    }
+  },
+  M: {
+    share: 1.2,
+    hang: (w, h, s) => s / 2,
+    shape(w, h, s) {
+      const vy = h * 0.52, t = slant(s, w / 2, vy);
+      const k = (w / 2 - t) / vy;
+      const yl = s / k;
+      const vb = w / 2 / k;
+      const inner = vb <= h ? [[w / 2, vb]] : [[w - k * h, h], [k * h, h]];
+      return [[[0, 0], [t, 0], [w / 2, vy], [w - t, 0], [w, 0], [w, h], [w - s, h], [w - s, yl]].concat(inner, [[s, yl], [s, h], [0, h]])];
+    }
+  },
+  N: {
+    share: 0.96,
+    hang: (w, h, s) => s / 2,
+    shape(w, h, s) {
+      const t = slant(s, w - s, h);
+      const y1 = h * (w - s - t) / (w - t), y2 = h * s / (w - t);
+      return [[[0, 0], [t, 0], [w - s, y1], [w - s, 0], [w, 0], [w, h], [w - t, h], [s, y2], [s, h], [0, h]]];
+    }
+  },
+  O: {
+    share: 1.06,
+    hang: (w) => w / 2,
+    shape(w, h, s) {
+      return [
+        arc(w / 2, h / 2, w / 2, h / 2, 0, TAU, 56).slice(0, -1),
+        arc(w / 2, h / 2, w / 2 - s * 1.05, h / 2 - s * 0.92, 0, TAU, 56).slice(0, -1)
+      ];
+    }
+  },
+  T: {
+    share: 1,
+    hang: (w) => w / 2,
+    shape(w, h, s) {
+      const arm = s * 0.95, a = (w - s) / 2;
+      return [[[0, 0], [w, 0], [w, arm], [a + s, arm], [a + s, h], [a, h], [a, arm], [0, arm]]];
+    }
+  },
+  U: {
+    share: 0.92,
+    hang: (w, h, s) => s / 2,
+    shape(w, h, s) {
+      const ry = Math.min(h * 0.42, w * 0.55), cy = h - ry;
+      const inner = arc(w / 2, cy, w / 2 - s, ry - s * 0.92, Math.PI, 0, 30).slice(1, -1);
+      const outer = arc(w / 2, cy, w / 2, ry, 0, Math.PI, 30).slice(1, -1);
+      return [[[0, 0], [s, 0], [s, cy]].concat(inner, [[w - s, cy], [w - s, 0], [w, 0], [w, cy]], outer, [[0, cy]])];
+    }
+  },
+  V: {
+    share: 1.02,
+    hang: (w, h, s) => slant(s, w / 2 - s * 0.5, h) / 2,
+    shape(w, h, s) {
+      const a = s * 0.5, dx = w / 2 - a, t = slant(s, dx, h);
+      return [[[0, 0], [t, 0], [w / 2, h * (w / 2 - t) / dx], [w - t, 0], [w, 0], [w / 2 + a, h], [w / 2 - a, h]]];
+    }
+  },
+  X: {
+    share: 0.98,
+    hang: (w, h, s) => slant(s, w - s, h) / 2,
+    shape(w, h, s) {
+      const t = slant(s, w - s, h);
+      return [[
+        [0, 0],
+        [t, 0],
+        [w / 2, h * (w - 2 * t) / (2 * (w - t))],
+        [w - t, 0],
+        [w, 0],
+        [(w + t) / 2, h / 2],
+        [w, h],
+        [w - t, h],
+        [w / 2, h * w / (2 * (w - t))],
+        [t, h],
+        [0, h],
+        [(w - t) / 2, h / 2]
+      ]];
+    }
+  },
+  Y: {
+    share: 1,
+    hang: (w, h, s) => slant(s, w / 2, h * 0.5) / 2,
+    shape(w, h, s) {
+      const jy = h * 0.5, t = slant(s, w / 2, jy), c = (w / 2 - t / 2) / jy;
+      const ya = (w / 2 - s / 2) / c, yj = (w / 2 - t) / c;
+      return [[[0, 0], [t, 0], [w / 2, yj], [w - t, 0], [w, 0], [w / 2 + s / 2, ya], [w / 2 + s / 2, h], [w / 2 - s / 2, h], [w / 2 - s / 2, ya]]];
+    }
+  },
+  Z: {
+    share: 0.86,
+    hang: (w) => w / 2,
+    shape(w, h, s) {
+      const arm = s * 0.95, t = slant(s, w - s, h - 2 * arm);
+      return [[[0, 0], [w, 0], [w, arm], [t, h - arm], [w, h - arm], [w, h], [0, h], [0, h - arm], [w - t, arm], [0, arm]]];
+    }
+  }
+};
+var area = (pts) => pts.reduce((sum, p, i) => {
+  const q = pts[(i + 1) % pts.length];
+  return sum + p[0] * q[1] - q[0] * p[1];
+}, 0);
+function inset(polys, d) {
+  return polys.map((pts, k) => {
+    const sign = (area(pts) > 0 ? 1 : -1) * (k === 0 ? 1 : -1);
+    return pts.map((p, i) => {
+      const a = pts[(i - 1 + pts.length) % pts.length];
+      const b = pts[(i + 1) % pts.length];
+      let ax = p[0] - a[0], ay = p[1] - a[1], bx = b[0] - p[0], by = b[1] - p[1];
+      const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1;
+      ax /= la;
+      ay /= la;
+      bx /= lb;
+      by /= lb;
+      const n1x = -ay * sign, n1y = ax * sign, n2x = -by * sign, n2y = bx * sign;
+      const k2 = Math.max(0.2, 1 + n1x * n2x + n1y * n2y);
+      return [p[0] + d * (n1x + n2x) / k2, p[1] + d * (n1y + n2y) / k2];
+    });
+  });
+}
+var r2 = (v) => Math.round(v * 100) / 100;
+var clipOf = (polys) => 'path(evenodd, "' + polys.map((pts) => "M" + pts.map((p) => r2(p[0]) + " " + r2(p[1])).join("L") + "Z").join("") + '")';
+
+// agent-skills/text/letter-lamps/assets/room-light.js
+var MAX_LAMPS = 8;
+var ROOM = {
+  wall: [0.275, 0.28, 0.285],
+  // graphite limewash
+  cloth: [0.92, 0.89, 0.83],
+  // linen
+  ambient: [0.31, 0.325, 0.355],
+  // cool room light, so the lamps carry the warmth
+  warm: [1, 0.76, 0.52],
+  // lamplight
+  hot: [1, 0.9, 0.78],
+  // the middle of a pool
+  clothAmbient: 0.1
+  // how much room light the cloth gets with no lamp over it. Linen reads dark at .1, raise it for wood
+};
+var VERT = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+var FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uPx;
+uniform float uTable;
+uniform float uFront;
+uniform float uBreath;
+uniform int uCount;
+uniform vec4 uLamp[${MAX_LAMPS}];
+uniform vec4 uPool[${MAX_LAMPS}];
+uniform float uTilt[${MAX_LAMPS}];
+uniform vec3 uWall;
+uniform vec3 uCloth;
+uniform vec3 uAmb;
+uniform float uClothAmb;
+uniform vec3 uWarm;
+uniform vec3 uHot;
+out vec4 frag;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(0.1031, 0.1030));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x);
+}
+float vnoise(vec2 x) {
+  vec2 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec3 warm = uWarm, hot = uHot, amb = uAmb;
+  float clothH = max(uFront - uTable, 1.0);
+  float cy = uTable + clothH * 0.48;
+  float ry = clothH * 0.62;
+  vec3 col;
+
+  if (p.y < uTable) {
+    // The wall: limewash mottle at three scales, a halo round each lit letter, its light up the wall and on the ceiling,
+    // a faint beam down to the cloth and the cloth's bounce along the wall's foot.
+    vec3 alb = lin(uWall);
+    float lime = 0.55 * vnoise(p / (260.0 * uPx)) + 0.3 * vnoise(p / (70.0 * uPx)) + 0.15 * vnoise(p / (14.0 * uPx));
+    alb *= 0.86 + 0.26 * lime;
+    vec3 L = amb * mix(0.6, 1.0, smoothstep(0.0, 1.0, p.y / max(uTable, 1.0)));
+    float sheen = 0.0;
+    for (int i = 0; i < ${MAX_LAMPS}; i++) {
+      if (i >= uCount) break;
+      vec4 b = uLamp[i];
+      vec4 q = uPool[i];
+      if (q.z < 0.002) continue;
+      vec2 d = (p - b.xy) / (b.zw * 1.3 + 36.0 * uPx);
+      float halo = exp(-dot(d, d) * 0.85);
+      L += warm * q.z * 4.6 * halo;
+      L += warm * q.z * 0.75 * exp(-length(p - b.xy) / (260.0 * uPx));
+      float up = (p.x - b.x) / (b.z * 3.0 + 120.0 * uPx);
+      L += warm * q.z * 0.9 * exp(-up * up) * exp(-p.y / (40.0 * uPx));
+      float v = (p.y - q.w) / max(uTable - q.w, 1.0);
+      if (v > 0.0 && v < 1.0) {
+        float axis = b.x + (p.y - b.y) * uTilt[i];
+        float hw = mix(b.z * 0.8, q.y * 0.7, v);
+        L += warm * q.z * 0.6 * smoothstep(hw, hw * 0.1, abs(p.x - axis)) * (0.35 + 0.65 * v);
+      }
+      float ex = (p.x - q.x) / q.y;
+      L += hot * q.z * 1.4 * exp(-ex * ex * 1.6) * exp(-(uTable - p.y) / (46.0 * uPx));
+      sheen += q.z * halo;
+    }
+    col = alb * L + warm * sheen * 0.014;
+  } else if (p.y < uFront) {
+    // The cloth: a linen weave and one elliptical pool per lamp, hotter in the middle.
+    vec3 alb = lin(uCloth);
+    float weave = 0.5 * vnoise(vec2(p.x / (1.6 * uPx), p.y / (26.0 * uPx))) + 0.5 * vnoise(vec2(p.x / (26.0 * uPx), p.y / (1.6 * uPx)));
+    alb *= 0.95 + 0.07 * weave;
+    vec3 L = amb * uClothAmb;
+    for (int i = 0; i < ${MAX_LAMPS}; i++) {
+      if (i >= uCount) break;
+      vec4 q = uPool[i];
+      if (q.z < 0.002) continue;
+      float ex = (p.x - q.x) / q.y;
+      float ey = (p.y - cy) / ry;
+      float e = ex * ex + ey * ey;
+      L += mix(warm, hot, exp(-e * 2.2)) * q.z * (2.3 * exp(-e * 1.7) + 1.8 * exp(-e * 6.0));
+    }
+    L *= uBreath;
+    L *= 0.62 + 0.38 * smoothstep(0.0, 16.0 * uPx, p.y - uTable);
+    col = alb * L;
+  } else {
+    // The cloth falling over the table's edge, in shadow: soft folds, a lit lip and a little spill below it.
+    vec3 alb = lin(uCloth);
+    float weave = 0.5 * vnoise(vec2(p.x / (1.6 * uPx), p.y / (26.0 * uPx))) + 0.5 * vnoise(vec2(p.x / (26.0 * uPx), p.y / (1.6 * uPx)));
+    alb *= 0.95 + 0.07 * weave;
+    float fold = 0.5 + 0.5 * sin(p.x / (58.0 * uPx) + 2.4 * vnoise(vec2(p.x / (210.0 * uPx), 0.5)));
+    float down = (p.y - uFront) / max(uRes.y - uFront, 1.0);
+    float spill = 0.0;
+    for (int i = 0; i < ${MAX_LAMPS}; i++) {
+      if (i >= uCount) break;
+      vec4 q = uPool[i];
+      float ex = (p.x - q.x) / q.y;
+      float ez = (uFront - cy) / ry;
+      spill += q.z * exp(-(ex * ex + ez * ez) * 1.7);
+    }
+    spill *= uBreath;
+    float lip = 5.0 * uPx;
+    vec3 L = amb * 0.14 * (0.72 + 0.45 * fold) * (1.0 - 0.45 * down);
+    if (p.y < uFront + lip) {
+      L += hot * spill * 2.2 * (1.0 - 0.4 * (p.y - uFront) / lip);
+    } else {
+      L += warm * spill * 0.5 * exp(-(p.y - uFront - lip) / (14.0 * uPx));
+    }
+    col = alb * L;
+  }
+
+  col = 1.0 - exp(-col * 1.05);
+  col = pow(col, vec3(1.0 / 2.2));
+  col += (hash(gl_FragCoord.xy) + hash(gl_FragCoord.xy + 71.7) - 1.0) / 255.0;
+  frag = vec4(col, 1.0);
+}`;
+function createRoomLight(canvas, palette = {}) {
+  const room2 = { ...ROOM, ...palette };
+  let gl = null, u = {};
+  function boot() {
+    try {
+      gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+    } catch (error) {
+      gl = null;
+    }
+    if (!gl) return false;
+    const make = (type, source) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
+    };
+    const vertex = make(gl.VERTEX_SHADER, VERT), fragment = make(gl.FRAGMENT_SHADER, FRAG);
+    if (!vertex || !fragment) {
+      gl = null;
+      return false;
+    }
+    const program = gl.createProgram();
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl = null;
+      return false;
+    }
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, "aPos");
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    u = {};
+    for (const name of ["uRes", "uPx", "uTable", "uFront", "uBreath", "uCount", "uLamp", "uPool", "uTilt", "uWall", "uCloth", "uAmb", "uClothAmb", "uWarm", "uHot"]) u[name] = gl.getUniformLocation(program, name);
+    gl.uniform3fv(u.uWall, room2.wall);
+    gl.uniform3fv(u.uCloth, room2.cloth);
+    gl.uniform3fv(u.uAmb, room2.ambient);
+    gl.uniform1f(u.uClothAmb, room2.clothAmbient);
+    gl.uniform3fv(u.uWarm, room2.warm);
+    gl.uniform3fv(u.uHot, room2.hot);
+    return true;
+  }
+  if (!boot()) return null;
+  const api = { lost: false, onChange: null };
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    gl = null;
+    api.lost = true;
+    api.onChange?.(false);
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    if (boot()) {
+      api.lost = false;
+      api.onChange?.(true);
+    }
+  });
+  const boxes = new Float32Array(MAX_LAMPS * 4), pools = new Float32Array(MAX_LAMPS * 4), tilts = new Float32Array(MAX_LAMPS);
+  api.draw = (f) => {
+    if (!gl) return;
+    const cssWidth = canvas.clientWidth, cssHeight = canvas.clientHeight;
+    if (!cssWidth || !cssHeight) return;
+    const density = Math.min(window.devicePixelRatio || 1, 1.5);
+    const width = Math.round(cssWidth * density), height = Math.round(cssHeight * density);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0, 0, width, height);
+    }
+    const k = width / cssWidth;
+    const count = Math.min(MAX_LAMPS, f.lamps.length);
+    for (let i = 0; i < count; i += 1) {
+      const l = f.lamps[i];
+      boxes.set([l.cx * k, l.cy * k, l.hw * k, l.hh * k], i * 4);
+      pools.set([l.poolX * k, l.poolR * k, l.power, l.bottom * k], i * 4);
+      tilts[i] = l.tilt;
+    }
+    gl.uniform2f(u.uRes, width, height);
+    gl.uniform1f(u.uPx, k);
+    gl.uniform1f(u.uTable, f.table * k);
+    gl.uniform1f(u.uFront, f.front * k);
+    gl.uniform1f(u.uBreath, f.breath);
+    gl.uniform1i(u.uCount, count);
+    gl.uniform4fv(u.uLamp, boxes);
+    gl.uniform4fv(u.uPool, pools);
+    gl.uniform1fv(u.uTilt, tilts);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  api.sample = (x, y) => {
+    if (!gl) return null;
+    const k = canvas.width / canvas.clientWidth, out = new Uint8Array(4);
+    gl.readPixels(Math.round(x * k), Math.round(canvas.height - y * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    return [...out.slice(0, 3)];
+  };
+  return api;
+}
+
+// agent-skills/text/letter-lamps/assets/letter-lamps.js
+var DEFAULTS = {
+  stroke: 0.21,
+  // letter stroke, in units (the letter height is 1.22 units wide screen, 1.5 phone)
+  gap: [0.22, 0.5],
+  // space between letters, in units: narrow (< 640 px), otherwise
+  tall: [1.5, 1.22],
+  // letter height in units: narrow, otherwise
+  spring: 44,
+  // the cord's stiffness (1/s²). A lamp let go bounces three or four times
+  damp: 4,
+  // the cord's damping (1/s)
+  cordScale: 55e-4,
+  // metres of pendulum per px of cord: a longer cord swings slower (about 2.5 s on a desktop)
+  swingDamp: 0.9,
+  // pendulum damping (1/s)
+  swingMax: 0.14,
+  // the most a lamp may swing, radians (8°)
+  air: 0.017,
+  // the draft that keeps every lamp moving a little, radians
+  bobPeriods: [5.4, 6.3, 5.8, 6.8, 6.1, 5.6, 6.5, 6],
+  // seconds, one per lamp, so they never bob together
+  bobScale: 0.03,
+  // bob amplitude as a share of the letter height (at least 1.4 px)
+  dimmer: 0.75,
+  // how bright a lamp gets from the pull alone, at full reach. Selection takes it to 1
+  keepAt: 0.5,
+  // let go below this share of the reach and the lamp springs back off
+  reveal: [0.62, 0.38],
+  // a word lights from brightness d × .62 over the next .38 (d = its distance from the pool's middle, 0 to 1)
+  stretchX: 1.7,
+  // distances are measured in a pool squashed this much sideways, the shape of the light
+  handover: [0.36, 0.14, 0.5],
+  // the lit quote is gone once another lamp reaches .36. A pulled lamp's quote starts at .14 and is full by .64
+  warmUp: 1050,
+  // ms for a selected lamp to come to full brightness (after a 140 ms beat)
+  quoteWidth: [360, 440]
+  // the quote's measure: below 1024 px, otherwise
+};
+var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+var n = (v) => Math.round(v * 100) / 100;
+var soft = (k) => 1 - Math.pow(1 - k, 3);
+var linear = (k) => k;
+var settle = (k) => k >= 1 ? 1 : 1 - Math.exp(-6 * k) * Math.cos(7 * k);
+var fall = (k) => k * k * k;
+var CSS = `
+.ll-room { position: relative; isolation: isolate; --ll-cord: #cf5833; --ll-cord-dark: #7d2f1b; --ll-cord-mid: #a8412a; --ll-focus: #f3efe7; }
+.ll-ceiling { position: absolute; top: 0; left: 0; right: 0; height: 0; z-index: 2; pointer-events: none; }
+.ll-rose { position: absolute; top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(90deg, #2c2210 0%, #6b5229 22%, #c3a061 44%, #7a5d2d 66%, #2a200e 100%);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, .35), 0 6px 14px rgba(0, 0, 0, .3); }
+.ll-lamp { --lit: 0; --near: 0; --ls: 0; --rs: 0; --s: 20px; --depth: 4px; --dx: 0px;
+  position: absolute; top: 0; left: 0; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  cursor: grab; touch-action: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.ll-lamp:active { cursor: grabbing; }
+.ll-lamp:focus { outline: 0; }
+.ll-lamp:focus-visible { outline: 2px solid var(--ll-focus); outline-offset: 12px; border-radius: 6px; }
+.ll-cord { position: absolute; border-radius: 2px;
+  background: repeating-linear-gradient(152deg, var(--ll-cord-dark) 0 1.2px, var(--ll-cord) 1.2px 2.4px, var(--ll-cord-mid) 2.4px 3.6px); }
+.ll-cord::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(255 222 176 / 0) 50%, rgb(255 222 176 / calc(var(--lit) * .7))); }
+.ll-cap { position: absolute; overflow: hidden; border-radius: 45% 45% 1px 1px / 70% 70% 1px 1px;
+  background: linear-gradient(90deg, #35280f 0%, #6f5428 20%, #a8864a 46%, #6e532a 74%, #2f230d 100%); }
+.ll-cap::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(255 214 150 / 0) 30%, rgb(255 222 168 / calc(var(--lit) * .85))); }
+.ll-cap::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(10, 8, 4, .55); }
+.ll-glint { position: absolute; top: 0; bottom: 0; left: 30%; width: 40%; will-change: transform;
+  background: radial-gradient(ellipse 50% 80% at 50% 30%, rgba(255, 243, 210, .95), rgba(255, 226, 160, .32) 48%, rgba(255, 226, 160, 0) 78%); }
+.ll-body { position: absolute; inset: 0; }
+.ll-side, .ll-glyph, .ll-core { position: absolute; inset: 0; display: block; }
+.ll-side { transform: translate(var(--dx), var(--depth));
+  background: linear-gradient(90deg, #3a2c12 0%, #85663a 16%, #c9a865 30%, #7a5d2f 47%, #b99550 66%, #4a3717 100%); }
+.ll-side::after { content: ""; position: absolute; inset: 0; opacity: var(--lit);
+  background: linear-gradient(90deg, #a77a35, #ffe2a3 35%, #e7b867 60%, #ffdc98 80%, #9a6e2c); }
+.ll-glyph { background: linear-gradient(180deg, #fffdf7, #fff0d4); }
+.ll-glyph::before { content: ""; position: absolute; inset: 0; opacity: calc(1 - var(--lit));
+  background: linear-gradient(180deg, #e9e5dd 0%, #bdb8af 55%, #938f88 100%); }
+.ll-core { background: radial-gradient(ellipse 72% 62% at 50% 44%, #fffdf9 0%, #fff4e0 34%, #ffe3b4 72%, #ffd08e 100%); }
+.ll-core::before { content: ""; position: absolute; inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .36 0 0 0 -.18'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 80% 55% at 50% 30%, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #aca79f 0%, #95918a 52%, #7e7a74 100%);
+  opacity: calc(1 - var(--lit) - var(--near) * (1 - var(--lit)) * .26); }
+.ll-core::after { content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgb(255 204 140 / calc(var(--ls) * .85)) 0, rgb(255 204 140 / calc(var(--ls) * .3)) calc(var(--s) * .4), rgb(255 204 140 / 0) calc(var(--s) * 1.2)),
+    linear-gradient(270deg, rgb(255 204 140 / calc(var(--rs) * .85)) 0, rgb(255 204 140 / calc(var(--rs) * .3)) calc(var(--s) * .4), rgb(255 204 140 / 0) calc(var(--s) * 1.2)),
+    linear-gradient(114deg, rgb(255 255 255 / 0) 32%, rgb(255 255 255 / calc(.17 * (1 - var(--lit)))) 44%, rgb(255 255 255 / 0) 55%); }
+.ll-place { --mx: 50%; --my: 50%; --rx: 300px; --ry: 120px; position: absolute; top: 50%; left: 0; width: 400px; margin: 0;
+  visibility: hidden; transform: translateY(-50%);
+  -webkit-mask-image: radial-gradient(var(--rx) var(--ry) at var(--mx) var(--my), #000 0%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(var(--rx) var(--ry) at var(--mx) var(--my), #000 0%, #000 60%, transparent 100%); }
+.ll-place[aria-hidden="true"] { pointer-events: none; }
+.ll-w { display: inline-block; }
+.ll-w, .ll-caption { opacity: 0; }
+.ll-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ll-front { display: none; }
+.ll-xray .ll-place { -webkit-mask-image: none; mask-image: none; }
+.ll-xray .ll-w { position: relative; outline: 1px dashed rgb(211 90 51 / .55); outline-offset: 1px; }
+.ll-xray .ll-w::after { content: attr(data-d); position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: -3px;
+  font: 600 9.5px/1 ui-monospace, Menlo, monospace; color: #d35a33; opacity: 1; letter-spacing: 0; white-space: nowrap; }
+.ll-xray .ll-front { display: block; position: absolute; border: 1.5px dashed #d35a33; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); }
+.ll-xray .ll-lamp::after { content: attr(data-lit); position: absolute; left: 50%; top: 100%; margin-top: 18px; transform: translateX(-50%);
+  padding: 2px 6px; border-radius: 4px; background: rgb(211 90 51 / .92); color: #fff; font: 600 11px/1.2 ui-monospace, Menlo, monospace; white-space: nowrap; }
+.ll-xray .ll-reach { display: block; }
+.ll-reach { display: none; position: absolute; height: 0; border-top: 1px dashed rgb(243 239 231 / .5); pointer-events: none; }
+.ll-reach::after { content: attr(data-label); position: absolute; left: 6px; top: 4px; font: 600 10px/1 ui-monospace, Menlo, monospace; color: rgb(243 239 231 / .7); white-space: nowrap; }
+@media (max-width: 639px) { .ll-xray .ll-lamp::after { margin-top: 14px; padding: 1px 4px; font-size: 9px; } }
+`;
+function installCSS() {
+  if (document.getElementById("ll-style")) return;
+  const style = document.createElement("style");
+  style.id = "ll-style";
+  style.textContent = CSS;
+  document.head.appendChild(style);
+}
+function splitWords(quote) {
+  const text = quote.textContent.replace(/\s+/g, " ").trim();
+  quote.textContent = "";
+  const whole = document.createElement("span");
+  whole.className = "ll-sr";
+  whole.textContent = text;
+  const shown = document.createElement("span");
+  shown.setAttribute("aria-hidden", "true");
+  quote.append(whole, shown);
+  return text.split(/(\s+)/).filter(Boolean).map((token) => {
+    if (/^\s+$/.test(token)) {
+      shown.appendChild(document.createTextNode(" "));
+      return null;
+    }
+    const span = document.createElement("span");
+    span.className = "ll-w";
+    span.textContent = token;
+    shown.appendChild(span);
+    return { el: span, d: 0, v: 0 };
+  }).filter(Boolean);
+}
+function createLetterLamps(room2, opts = {}) {
+  const o = { ...DEFAULTS, ...opts };
+  const glyphs = { ...GLYPHS, ...opts.shapes || {} };
+  const letters = [...opts.letters || opts.word || ""].filter((c) => c.trim()).map((c) => c.toUpperCase());
+  if (!letters.length) throw Error("Letter Lamps: pass word or letters");
+  if (letters.length > MAX_LAMPS) throw Error("Letter Lamps: at most " + MAX_LAMPS + " letters");
+  for (const c of letters) if (!glyphs[c]) throw Error('Letter Lamps: no shape for "' + c + '". The skill ships ' + Object.keys(GLYPHS).join("") + ". Pass shapes: { " + c + ": { share, hang, shape } }");
+  const root = document.documentElement;
+  const reduced = opts.reduced ?? window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wall = opts.wall || room2.querySelector(".wall");
+  const cloth = opts.cloth || room2.querySelector(".cloth");
+  const places = [...opts.places || cloth.querySelectorAll("figure")];
+  const names = [...opts.names || []];
+  const thread = opts.thread || null;
+  const labels = opts.labels || letters.map((c, i) => "The letter " + c + ", lamp " + (i + 1));
+  if (places.length !== letters.length) throw Error("Letter Lamps: one place (figure) per letter, found " + places.length);
+  installCSS();
+  room2.classList.add("ll-room");
+  const ceiling = document.createElement("div");
+  ceiling.className = "ll-ceiling";
+  ceiling.setAttribute("aria-hidden", "true");
+  room2.appendChild(ceiling);
+  wall.setAttribute("role", "tablist");
+  const stage = { base: 1 };
+  const lamps2 = letters.map((letter, index) => {
+    const place = places[index];
+    if (!place.id) place.id = "ll-place-" + index;
+    const el = document.createElement("button");
+    el.className = "ll-lamp";
+    el.type = "button";
+    el.setAttribute("role", "tab");
+    el.setAttribute("aria-controls", place.id);
+    el.setAttribute("aria-label", labels[index]);
+    el.innerHTML = '<span class="ll-cord"></span><span class="ll-cap"><span class="ll-glint"></span></span><span class="ll-body"><span class="ll-side"></span><span class="ll-glyph"><span class="ll-core"></span></span></span>';
+    wall.appendChild(el);
+    const reachMark = document.createElement("span");
+    reachMark.className = "ll-reach";
+    reachMark.setAttribute("aria-hidden", "true");
+    wall.appendChild(reachMark);
+    const rose = document.createElement("span");
+    rose.className = "ll-rose";
+    ceiling.appendChild(rose);
+    place.classList.add("ll-place");
+    place.setAttribute("role", "tabpanel");
+    const words = splitWords(place.querySelector("blockquote") || place);
+    const caption = place.querySelector("figcaption");
+    if (caption) {
+      caption.classList.add("ll-caption");
+      words.push({ el: caption, d: 1, v: 0, last: true });
+    }
+    const front = document.createElement("span");
+    front.className = "ll-front";
+    front.setAttribute("aria-hidden", "true");
+    place.appendChild(front);
+    return {
+      el,
+      place,
+      words,
+      rose,
+      front,
+      reachMark,
+      letter,
+      glyph: glyphs[letter],
+      body: el.querySelector(".ll-body"),
+      glyphEl: el.querySelector(".ll-glyph"),
+      core: el.querySelector(".ll-core"),
+      side: el.querySelector(".ll-side"),
+      cord: el.querySelector(".ll-cord"),
+      cap: el.querySelector(".ll-cap"),
+      glint: el.querySelector(".ll-glint"),
+      x: 0,
+      w: 0,
+      h: 0,
+      s: 0,
+      hang: 0,
+      rx: 0,
+      capW: 8,
+      capH: 6,
+      placeLeft: 0,
+      mx: 0,
+      my: 0,
+      far: 1,
+      drop: 1,
+      lit: 0,
+      near: 0,
+      show: 0,
+      pull: 0,
+      pullTo: 0,
+      pullV: 0,
+      bob: 0,
+      swing: 0,
+      spin: 0,
+      angle: 0,
+      cx: 0,
+      cy: 0,
+      ty: 0,
+      tilt: 0,
+      poolX: 0,
+      phase: index * 1.7 + 0.4,
+      bobW: Math.PI * 2 / o.bobPeriods[index % o.bobPeriods.length],
+      grab: null,
+      dragged: false,
+      brushed: 0
+    };
+  });
+  let current = clamp(opts.current ?? 0, 0, lamps2.length - 1);
+  let firstTry = false, xray = false;
+  let lastSize = "", arrived = false;
+  let hangY = 80, reach = 60, clothMid = 0, ry = 100, wallTop = 0, arrivedAt = -1;
+  lamps2[current].lit = 1;
+  let now = 0, paused = false;
+  const api = { timeScale: 1 };
+  const tweens = [], timers = [];
+  let raf = 0;
+  function go(target, key, to, ms, ease, delay) {
+    stop(target, key);
+    if (reduced) {
+      target[key] = to;
+      wake();
+      return;
+    }
+    tweens.push({ target, key, to, ms, ease, at: now + (delay || 0), from: null });
+    wake();
+  }
+  function stop(target, key) {
+    for (let i = tweens.length - 1; i >= 0; i -= 1) if (tweens[i].target === target && tweens[i].key === key) tweens.splice(i, 1);
+  }
+  function later(ms, fn) {
+    timers.push({ at: now + ms, fn });
+    wake();
+  }
+  function step() {
+    for (let i = tweens.length - 1; i >= 0; i -= 1) {
+      const t = tweens[i];
+      if (now < t.at) continue;
+      if (t.from === null) t.from = t.target[t.key];
+      const k = Math.min(1, (now - t.at) / Math.max(1, t.ms));
+      t.target[t.key] = t.from + (t.to - t.from) * t.ease(k);
+      if (k >= 1) tweens.splice(i, 1);
+    }
+    for (let i = timers.length - 1; i >= 0; i -= 1) if (now >= timers[i].at) timers.splice(i, 1)[0].fn();
+  }
+  const written = /* @__PURE__ */ new WeakMap();
+  function put(el, name, value) {
+    const text = typeof value === "number" ? String(Math.round(value * 1e4) / 1e4) : value;
+    let cache = written.get(el);
+    if (!cache) {
+      cache = {};
+      written.set(el, cache);
+    }
+    if (cache[name] === text) return;
+    cache[name] = text;
+    if (name.charCodeAt(0) === 45) el.style.setProperty(name, text);
+    else el.style[name] = text;
+  }
+  const sized = () => wall.clientWidth + "x" + wall.clientHeight + "x" + cloth.clientHeight + "x" + (thread?.offsetParent?.clientWidth || 0) + "x" + window.innerWidth;
+  function placeThread(instant) {
+    const name = names[current];
+    if (!name || !thread || !thread.offsetParent) return;
+    const box = thread.offsetParent.getBoundingClientRect();
+    const r = name.getBoundingClientRect();
+    if (instant) thread.style.transition = "none";
+    thread.style.left = n(r.left - box.left) + "px";
+    thread.style.top = n(r.bottom - box.top - 1) + "px";
+    thread.style.width = n(r.width) + "px";
+    if (instant) {
+      void thread.offsetWidth;
+      thread.style.transition = "";
+    }
+  }
+  function layout() {
+    lastSize = sized();
+    const W = wall.clientWidth, wallH = wall.clientHeight;
+    if (!W || !wallH) return;
+    wallTop = wall.offsetTop;
+    const wide = W >= 1024, narrow = W < 640;
+    const m = wide ? clamp(W * 0.046, 32, 80) : clamp(W * 0.05, 20, 40);
+    const gap = o.gap[narrow ? 0 : 1], tall = o.tall[narrow ? 0 : 1];
+    const span = lamps2.reduce((sum, l) => sum + l.glyph.share, 0) + gap * (lamps2.length - 1);
+    const unit = Math.max(16, Math.min((W - 2 * m) / span, wallH * 0.4 / tall));
+    const h = unit * tall, s = unit * o.stroke;
+    reach = Math.max(16, Math.min(h * 0.34, (wallH - h - 52) * 0.5));
+    hangY = Math.max(40, (wallH - h - reach) * (narrow ? 0.58 : 0.45));
+    const depth = Math.max(1.5, s * 0.12), rim = Math.max(1, s * 0.065);
+    let x = (W - unit * span) / 2;
+    lamps2.forEach((lamp) => {
+      lamp.w = lamp.glyph.share * unit;
+      lamp.h = h;
+      lamp.s = s;
+      lamp.x = x;
+      lamp.hang = lamp.glyph.hang(lamp.w, h, s);
+      lamp.capW = Math.max(6, s * 0.52);
+      lamp.capH = Math.max(4, s * 0.34);
+      const st = lamp.el.style;
+      st.left = n(lamp.x) + "px";
+      st.top = n(hangY) + "px";
+      st.width = n(lamp.w) + "px";
+      st.height = n(h) + "px";
+      st.transformOrigin = n(lamp.hang) + "px " + n(-hangY) + "px";
+      st.setProperty("--s", n(s) + "px");
+      st.setProperty("--depth", n(depth) + "px");
+      const off = (lamp.x + lamp.w / 2 - W / 2) / (W / 2);
+      st.setProperty("--dx", n(clamp(-off * depth * 0.9, -depth, depth)) + "px");
+      const cordW = Math.max(1.4, s * 0.056);
+      Object.assign(lamp.cord.style, { left: n(lamp.hang - cordW / 2) + "px", width: n(cordW) + "px", bottom: "calc(100% + " + n(lamp.capH - 1) + "px)" });
+      Object.assign(lamp.cap.style, { left: n(lamp.hang - lamp.capW / 2) + "px", top: n(-lamp.capH) + "px", width: n(lamp.capW) + "px", height: n(lamp.capH) + "px" });
+      const roseW = Math.max(12, s * 1.05);
+      Object.assign(lamp.rose.style, { left: n(wall.offsetLeft + lamp.x + lamp.hang - roseW / 2) + "px", width: n(roseW) + "px", height: n(Math.max(5, s * 0.26)) + "px" });
+      Object.assign(lamp.reachMark.style, { left: n(lamp.x - 6) + "px", width: n(lamp.w + 12) + "px", top: n(hangY + reach + h) + "px" });
+      lamp.reachMark.dataset.label = lamp === lamps2[0] ? "reach " + Math.round(reach) + " px" : "";
+      const polys = lamp.glyph.shape(lamp.w, h, s);
+      const outline = clipOf(polys);
+      lamp.glyphEl.style.clipPath = outline;
+      lamp.side.style.clipPath = outline;
+      lamp.core.style.clipPath = clipOf(inset(polys, rim));
+      x += lamp.w + gap * unit;
+    });
+    const clothH = cloth.clientHeight;
+    clothMid = cloth.offsetTop - wallTop + clothH * 0.48;
+    ry = clothH * 0.62;
+    const fw = Math.min(o.quoteWidth[wide ? 1 : 0], W - 2 * m);
+    lamps2.forEach((lamp) => {
+      const cx = lamp.x + lamp.w / 2;
+      const left = clamp(cx - fw / 2, m, W - m - fw);
+      const drop = clothMid - (hangY + reach + h);
+      let rx = Math.max(lamp.w * 1.5, drop * 0.95 + lamp.w * 0.45, narrow ? W * 0.5 : 0);
+      rx = Math.max(rx, Math.max(cx - left, left + fw - cx) / 0.62);
+      lamp.rx = rx;
+      lamp.placeLeft = left;
+      const st = lamp.place.style;
+      st.left = n(left) + "px";
+      st.width = n(fw) + "px";
+      st.setProperty("--mx", n(cx - left) + "px");
+      st.setProperty("--rx", n(rx) + "px");
+      st.setProperty("--ry", n(ry) + "px");
+    });
+    lamps2.forEach((lamp) => {
+      lamp.my = lamp.place.offsetHeight / 2 - clothH * 0.02;
+      lamp.mx = lamp.x + lamp.w / 2 - lamp.placeLeft;
+      lamp.place.style.setProperty("--my", n(lamp.my) + "px");
+      let far = 1;
+      lamp.words.forEach((word) => {
+        if (word.last) return;
+        const el = word.el;
+        word.d = Math.hypot((el.offsetLeft + el.offsetWidth / 2 - lamp.mx) / o.stretchX, el.offsetTop + el.offsetHeight / 2 - lamp.my);
+        far = Math.max(far, word.d);
+      });
+      lamp.far = far * 1.08;
+      lamp.words.forEach((word) => {
+        if (!word.last) word.d /= lamp.far;
+        word.el.dataset.d = word.d.toFixed(2);
+      });
+    });
+    if (arrived || reduced) {
+      lamps2.forEach((lamp, i) => {
+        const queued = tweens.find((t) => t.target === lamp && t.key === "pullTo");
+        if (queued) queued.to = queued.to > 0 ? reach : 0;
+        else lamp.pullTo = i === current ? reach : 0;
+        if (reduced) lamp.pull = lamp.pullTo;
+      });
+    }
+    placeThread(true);
+  }
+  let clock = 0;
+  function physics(dt) {
+    clock += dt;
+    lamps2.forEach((lamp) => {
+      if (reduced) {
+        if (!lamp.grab) lamp.pull = lamp.pullTo;
+        lamp.bob = 0;
+        lamp.angle = 0;
+        return;
+      }
+      if (!lamp.grab && !firstTry) {
+        lamp.pullV += (-o.spring * (lamp.pull - lamp.pullTo) - o.damp * lamp.pullV) * dt;
+        lamp.pull += lamp.pullV * dt;
+      }
+      lamp.bob = firstTry ? 0 : Math.max(1.4, lamp.h * o.bobScale) * Math.sin(clock * lamp.bobW + lamp.phase) * (0.75 + 0.25 * Math.sin(clock * 0.17 + lamp.phase * 1.3)) * lamp.drop;
+      const cord = (hangY + lamp.pull + lamp.h * 0.5) * (firstTry ? 26e-4 : o.cordScale);
+      const w0 = Math.sqrt(9.81 / Math.max(cord, 0.3));
+      lamp.spin += (-w0 * w0 * lamp.swing - (firstTry ? 1.1 : o.swingDamp) * lamp.spin) * dt;
+      const max = firstTry ? 0.12 : o.swingMax;
+      lamp.swing = clamp(lamp.swing + lamp.spin * dt, -max, max);
+      const air = (firstTry ? 85e-4 : o.air) * Math.sin(w0 * 0.97 * clock + lamp.phase) * (0.62 + 0.38 * Math.sin(clock * 0.19 + lamp.phase * 2));
+      lamp.angle = (air + lamp.swing) * lamp.drop;
+    });
+  }
+  const nudge = (lamp, amount) => {
+    if (!reduced) lamp.spin = clamp(lamp.spin + amount, -0.5, 0.5);
+  };
+  const kick = (lamp, amount) => {
+    if (!reduced && !lamp.grab && !firstTry) lamp.pullV = clamp(lamp.pullV + amount, -900, 900);
+  };
+  function pose(lamp) {
+    lamp.ty = lamp.pull + lamp.bob - (1 - lamp.drop) * (hangY + lamp.h + 60);
+    const px = lamp.x + lamp.hang, lx = lamp.w / 2 - lamp.hang, ly = hangY + lamp.ty + lamp.h / 2;
+    const c = Math.cos(lamp.angle), sn = Math.sin(lamp.angle);
+    lamp.cx = px + lx * c - ly * sn;
+    lamp.cy = lx * sn + ly * c;
+    lamp.tilt = -Math.tan(lamp.angle);
+    lamp.poolX = lamp.cx + (clothMid - lamp.cy) * lamp.tilt;
+  }
+  function apply() {
+    const other = lamps2.reduce((most, lamp, i) => i === current ? most : Math.max(most, lamp.lit), 0);
+    const [hOut, hIn, hSpan] = o.handover, [rLo, rSpan] = o.reveal;
+    lamps2.forEach((lamp, index) => {
+      pose(lamp);
+      const deg = Math.round(lamp.angle * 57.29578 * 1e3) / 1e3;
+      put(lamp.el, "transform", "rotate(" + deg + "deg) translate3d(0," + n(lamp.ty) + "px,0)");
+      put(lamp.cord, "height", n(Math.max(0, hangY + lamp.ty - lamp.capH + 1)) + "px");
+      put(lamp.glint, "transform", "translate3d(" + n(clamp(-lamp.angle * lamp.capW * 9, -lamp.capW * 0.42, lamp.capW * 0.42)) + "px,0,0)");
+      put(lamp.el, "--lit", lamp.lit);
+      put(lamp.el, "--near", lamp.near);
+      put(lamp.el, "--ls", index > 0 ? lamps2[index - 1].lit : 0);
+      put(lamp.el, "--rs", index < lamps2.length - 1 ? lamps2[index + 1].lit : 0);
+      const k = Math.round(lamp.lit * 100) / 100, glow = [];
+      if (k > 0.01) {
+        glow.push("drop-shadow(0 0 " + n(lamp.s * 0.22) + "px rgba(255,240,212," + n(0.95 * k) + "))");
+        glow.push("drop-shadow(0 0 " + n(lamp.s * 1.15) + "px rgba(255,186,112," + n(0.62 * k) + "))");
+      }
+      if (k < 0.99) glow.push("drop-shadow(0 " + n(lamp.s * 0.3) + "px " + n(lamp.s * 0.5) + "px rgba(8,9,10," + n(0.4 * (1 - k)) + "))");
+      put(lamp.body, "filter", glow.join(" "));
+      lamp.show = firstTry ? lamp.lit : index === current ? lamp.lit * (1 - clamp(other / hOut, 0, 1)) : clamp((lamp.lit - hIn) / hSpan, 0, 1);
+      put(lamp.place, "visibility", lamp.show > 3e-3 ? "visible" : "hidden");
+      if (lamp.show > 3e-3 || lamp.words[0].v > 0) {
+        lamp.words.forEach((word) => {
+          let v;
+          if (firstTry) v = Math.round(lamp.lit * 100) / 100;
+          else {
+            v = clamp((lamp.show - word.d * rLo) / rSpan, 0, 1);
+            v = Math.round(v * v * (3 - 2 * v) * 100) / 100;
+          }
+          word.v = v;
+          put(word.el, "opacity", v);
+          put(word.el, "filter", v > 0.98 || firstTry ? "none" : "blur(" + n((1 - v) * 6) + "px)");
+          put(word.el, "transform", v > 0.98 || firstTry ? "none" : "translateY(" + n((1 - v) * 5) + "px)");
+        });
+      }
+      put(lamp.place, "--mx", Math.round((lamp.poolX - lamp.placeLeft) * 2) / 2 + "px");
+      if (xray) {
+        lamp.el.dataset.lit = "lit " + lamp.lit.toFixed(2);
+        const r = clamp((lamp.show - rSpan / 2) / rLo, 0, 1.6) * lamp.far;
+        put(lamp.front, "left", n(lamp.mx) + "px");
+        put(lamp.front, "top", n(lamp.my) + "px");
+        put(lamp.front, "width", n(2 * r * o.stretchX) + "px");
+        put(lamp.front, "height", n(2 * r) + "px");
+        put(lamp.front, "opacity", lamp.show > 3e-3 && !firstTry ? 1 : 0);
+      }
+    });
+    put(room2, "--ll-base", stage.base);
+  }
+  const light = opts.canvas ? createRoomLight(opts.canvas, opts.light) : null;
+  const setGL = (on) => room2.classList.toggle("no-gl", !on);
+  setGL(!!light);
+  if (light) light.onChange = (on) => {
+    setGL(on);
+    wake();
+  };
+  function draw() {
+    if (!light || light.lost) return;
+    const frameLamps = lamps2.map((lamp) => {
+      const bottom = lamp.cy + lamp.h / 2;
+      const fallTo = Math.max(20, clothMid - bottom);
+      const close = clamp(Math.pow((clothMid - (hangY + reach + lamp.h)) / fallTo, 1.1), 0.55, 1.5);
+      return {
+        cx: lamp.cx,
+        cy: wallTop + lamp.cy,
+        hw: lamp.w / 2,
+        hh: lamp.h / 2,
+        poolX: lamp.poolX,
+        poolR: lamp.rx * clamp(Math.sqrt(1 / close), 0.8, 1.3),
+        power: lamp.lit * clamp(lamp.drop, 0, 1) * close,
+        bottom: wallTop + bottom,
+        tilt: lamp.tilt
+      };
+    });
+    light.draw({
+      table: cloth.offsetTop,
+      front: cloth.offsetTop + cloth.offsetHeight,
+      breath: reduced ? 1 : 1 + 0.03 * Math.sin(now / 1e3 * Math.PI * 2 / 7.5),
+      lamps: frameLamps
+    });
+  }
+  let visible = true, last = 0;
+  function tick(ms) {
+    now += ms;
+    step();
+    physics(ms / 1e3);
+  }
+  function frame(t) {
+    raf = 0;
+    const real = last ? Math.min(40, t - last) : 16;
+    last = t;
+    if (sized() !== lastSize) layout();
+    if (!paused) tick(real * api.timeScale);
+    apply();
+    draw();
+    if (!reduced && visible && !document.hidden) wake();
+    else if (tweens.length || timers.length) wake();
+    else last = 0;
+  }
+  function wake() {
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) wake();
+  });
+  function lightUp(index, delay) {
+    lamps2.forEach((lamp, i) => {
+      const on = i === index;
+      go(lamp, "lit", on ? 1 : 0, on ? o.warmUp : 420, soft, (delay || 0) + (on ? 140 : 0));
+      if (firstTry) go(lamp, "pull", on ? reach : 0, on ? 1100 : 1300, settle, delay || 0);
+      else go(lamp, "pullTo", on ? reach : 0, 1, linear, delay || 0);
+      if (on) go(lamp, "near", 0, 240, soft, delay);
+    });
+  }
+  function select(index, focus) {
+    const next = clamp(index, 0, lamps2.length - 1);
+    if (next !== current) {
+      const was = current;
+      current = next;
+      lamps2.forEach((lamp, i) => {
+        lamp.el.setAttribute("aria-selected", String(i === next));
+        lamp.el.tabIndex = i === next ? 0 : -1;
+        lamp.place.setAttribute("aria-hidden", String(i !== next));
+      });
+      names.forEach((name, i) => {
+        name.classList.toggle("on", i === next);
+        if (i === next) name.setAttribute("aria-current", "true");
+        else name.removeAttribute("aria-current");
+      });
+      placeThread(false);
+      if (arrived) {
+        lightUp(next, 0);
+        nudge(lamps2[next], next > was ? 0.1 : -0.1);
+        nudge(lamps2[was], next > was ? -0.06 : 0.06);
+      } else {
+        lamps2.forEach((lamp, i) => {
+          lamp.lit = i === next ? lamp.lit : 0;
+        });
+      }
+      opts.onSelect?.(next);
+    }
+    if (focus) lamps2[next].el.focus({ preventScroll: true });
+  }
+  lamps2.forEach((lamp, i) => {
+    lamp.el.setAttribute("aria-selected", String(i === current));
+    lamp.el.tabIndex = i === current ? 0 : -1;
+    lamp.place.setAttribute("aria-hidden", String(i !== current));
+  });
+  names.forEach((name, i) => {
+    name.setAttribute("aria-controls", lamps2[i]?.place.id || "");
+    name.classList.toggle("on", i === current);
+    if (i === current) name.setAttribute("aria-current", "true");
+  });
+  lamps2.forEach((lamp, index) => {
+    lamp.el.addEventListener("pointerdown", (event) => {
+      if (!arrived || event.button > 0) return;
+      lamp.grab = { id: event.pointerId, x: event.clientX, y: event.clientY, pull: lamp.pull, lx: event.clientX, t: performance.now() };
+      lamp.dragged = false;
+      try {
+        lamp.el.setPointerCapture(event.pointerId);
+      } catch (error) {
+      }
+    });
+    lamp.el.addEventListener("pointermove", (event) => {
+      const grab = lamp.grab;
+      if (!grab || grab.id !== event.pointerId) return;
+      const dy = event.clientY - grab.y;
+      if (Math.abs(dy) > 5 || Math.abs(event.clientX - grab.x) > 5) lamp.dragged = true;
+      if (!lamp.dragged) return;
+      let pull = grab.pull + dy;
+      if (pull > reach) pull = reach + (pull - reach) * 0.3;
+      pull = clamp(pull, -8, reach * 1.5);
+      const t = performance.now();
+      const v = (pull - lamp.pull) / Math.max(8e-3, (t - grab.t) / 1e3);
+      lamp.pullV = clamp(lamp.pullV * 0.5 + v * 0.5, -900, 900);
+      grab.t = t;
+      stop(lamp, "pull");
+      lamp.pull = pull;
+      if (index !== current) {
+        stop(lamp, "lit");
+        lamp.lit = clamp(lamp.pull / reach, 0, 1) * o.dimmer;
+      }
+      nudge(lamp, (event.clientX - grab.lx) * -15e-4);
+      grab.lx = event.clientX;
+      wake();
+    });
+    const release = (event) => {
+      const grab = lamp.grab;
+      if (!grab || grab.id !== event.pointerId) return;
+      lamp.grab = null;
+      if (!lamp.dragged) return;
+      if (index !== current && lamp.pull > reach * o.keepAt) select(index, false);
+      else {
+        if (index !== current) go(lamp, "lit", 0, 380, soft, 0);
+        if (firstTry) go(lamp, "pull", lamp.pullTo, 1300, settle, 0);
+        nudge(lamp, 0.05);
+      }
+    };
+    lamp.el.addEventListener("pointerup", release);
+    lamp.el.addEventListener("pointercancel", release);
+    lamp.el.addEventListener("click", () => {
+      if (lamp.dragged) {
+        lamp.dragged = false;
+        return;
+      }
+      if (index === current) {
+        nudge(lamp, 0.07);
+        kick(lamp, 150);
+      }
+      select(index, false);
+    });
+    lamp.el.addEventListener("pointerenter", (event) => {
+      if (arrived && event.pointerType === "mouse" && index !== current) go(lamp, "near", 1, 260, soft, 0);
+    });
+    lamp.el.addEventListener("pointerleave", () => go(lamp, "near", 0, 380, soft, 0));
+    lamp.el.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = index + 1;
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = index - 1;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = lamps2.length - 1;
+      if (next === null) return;
+      event.preventDefault();
+      select(next, true);
+    });
+  });
+  names.forEach((name, index) => {
+    if (!lamps2[index]) return;
+    const greet = () => {
+      if (!arrived) return;
+      kick(lamps2[index], 140);
+      if (index !== current) go(lamps2[index], "near", 1, 260, soft, 0);
+    };
+    const part = () => go(lamps2[index], "near", 0, 380, soft, 0);
+    name.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") greet();
+    });
+    name.addEventListener("pointerleave", part);
+    name.addEventListener("focus", greet);
+    name.addEventListener("blur", part);
+    name.addEventListener("click", () => select(index, false));
+  });
+  let bx = null, bt = 0;
+  wall.addEventListener("pointermove", (event) => {
+    if (!arrived || event.pointerType !== "mouse") return;
+    const t = performance.now();
+    if (bx !== null && t - bt < 80) {
+      const vx = (event.clientX - bx) / Math.max(1, t - bt);
+      lamps2.forEach((lamp) => {
+        if (lamp.grab || t - lamp.brushed < 350) return;
+        const r = lamp.el.getBoundingClientRect();
+        if (event.clientX > r.left && event.clientX < r.right && event.clientY > r.top && event.clientY < r.bottom) {
+          lamp.brushed = t;
+          nudge(lamp, clamp(-vx * 0.09, -0.14, 0.14));
+          kick(lamp, Math.min(90, Math.abs(vx) * 60));
+        }
+      });
+    }
+    bx = event.clientX;
+    bt = t;
+  });
+  window.addEventListener("resize", () => {
+    layout();
+    wake();
+  });
+  if (reduced) setInterval(() => {
+    if (sized() !== lastSize) wake();
+  }, 400);
+  layout();
+  if (!reduced) {
+    stage.base = 0;
+    lamps2.forEach((lamp) => {
+      lamp.drop = 0;
+      lamp.lit = 0;
+      lamp.pull = 0;
+      lamp.pullTo = 0;
+    });
+  }
+  apply();
+  room2.classList.add("ll-live");
+  root.classList.remove("arriving");
+  wake();
+  function arrive() {
+    if (arrived) return;
+    arrived = true;
+    arrivedAt = now;
+    layout();
+    if (!reduced) {
+      lamps2.forEach((lamp, index) => {
+        go(lamp, "drop", 1, 1500, settle, 120 + index * 110);
+        lamp.spin = (index % 2 ? 1 : -1) * 0.05;
+      });
+      const lightAt = 120 + (lamps2.length - 1) * 110 + 1100;
+      lightUp(current, lightAt);
+      go(stage, "base", 1, 900, soft, lightAt + 500);
+    }
+    opts.onArrive?.();
+    wake();
+  }
+  const fonts = opts.fonts || (document.fonts?.ready ?? Promise.resolve());
+  const ready = Promise.race([Promise.resolve(fonts).catch(() => {
+  }), new Promise((resolve) => setTimeout(resolve, 1400))]);
+  ready.then(() => {
+    layout();
+    wake();
+  });
+  document.fonts?.ready?.then(() => {
+    layout();
+    wake();
+  });
+  const seen = new Promise((resolve) => {
+    if (opts.arrive === "now" || !("IntersectionObserver" in window)) {
+      resolve();
+      return;
+    }
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        watch.disconnect();
+        resolve();
+      }
+    }, { threshold: 0.3 });
+    watch.observe(wall);
+  });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      visible = entries.some((entry) => entry.isIntersecting);
+      if (visible) wake();
+    }).observe(room2);
+  }
+  Promise.all([ready, seen]).then(arrive, arrive);
+  Object.defineProperties(api, Object.getOwnPropertyDescriptors({
+    get current() {
+      return current;
+    },
+    get arrived() {
+      return arrived;
+    },
+    select: (i) => select(i, false),
+    /* Lamps rise into the ceiling, then come down again as they did on arrival. */
+    replay() {
+      if (reduced || !arrived) return;
+      arrived = false;
+      lamps2.forEach((lamp, i) => {
+        lamp.grab = null;
+        go(lamp, "drop", 0, 560, fall, i * 50);
+        go(lamp, "lit", 0, 320, soft, 0);
+        go(lamp, "near", 0, 200, soft, 0);
+        stop(lamp, "pull");
+        lamp.pullTo = 0;
+      });
+      go(stage, "base", 0, 400, soft, 0);
+      later(900, () => {
+        lamps2.forEach((lamp) => {
+          lamp.pull = 0;
+          lamp.pullV = 0;
+          lamp.swing = 0;
+          lamp.spin = 0;
+        });
+        arrive();
+      });
+    },
+    get firstTry() {
+      return firstTry;
+    },
+    set firstTry(on) {
+      on = !!on;
+      if (on === firstTry) return;
+      firstTry = on;
+      lamps2.forEach((lamp) => {
+        lamp.pullV = 0;
+        if (on) go(lamp, "pull", lamp.pullTo, 700, settle, 0);
+        else stop(lamp, "pull");
+        lamp.words.forEach((word) => {
+          written.get(word.el) && delete written.get(word.el).filter;
+        });
+      });
+      wake();
+    },
+    get xray() {
+      return xray;
+    },
+    set xray(on) {
+      xray = !!on;
+      room2.classList.toggle("ll-xray", xray);
+      wake();
+    },
+    /* Hooks for checks and recordings: hold the clock, step it, read the state. */
+    debug: {
+      pause(on = true) {
+        paused = on;
+        wake();
+      },
+      advance(ms) {
+        for (let left = ms; left > 0; left -= 1e3 / 60) tick(Math.min(1e3 / 60, left));
+        apply();
+        draw();
+      },
+      state: () => ({
+        now,
+        arrivedAt,
+        current,
+        arrived,
+        reach,
+        hangY,
+        firstTry,
+        lamps: lamps2.map((l) => ({ letter: l.letter, lit: l.lit, pull: l.pull, pullTo: l.pullTo, ty: l.ty, bob: l.bob, angle: l.angle, drop: l.drop, near: l.near, show: l.show, poolX: l.poolX, cx: l.cx, cy: l.cy })),
+        words: lamps2.map((l) => l.words.map((w) => ({ d: w.d, v: w.v, last: !!w.last })))
+      }),
+      sample: (x, y) => light?.sample(x, y) ?? null,
+      gl: !!light
+    }
+  }));
+  return api;
+}
+
+// agent-skills/text/letter-lamps/demo/src/main.js
+var $ = (s) => document.querySelector(s);
+var params = new URLSearchParams(location.search);
+var room = $(".room");
+window.__demo = { ready: null };
+var lamps = createLetterLamps(room, {
+  word: "TAFEL",
+  labels: [
+    "Noor Haddad, front of house, the letter T",
+    "Ilse de Wit, bread and pastry, the letter A",
+    "Joris Veldkamp, chef, the letter F",
+    "Tom\xE1s Ferreira, wine, the letter E",
+    "Kofi Mensah, cook, the letter L"
+  ],
+  places: room.querySelectorAll(".place"),
+  names: room.querySelectorAll(".who"),
+  thread: $(".thread"),
+  canvas: params.has("nogl") ? null : $("#light"),
+  current: 2,
+  fonts: Promise.all([
+    document.fonts.load('400 46px "Mozilla Headline"'),
+    document.fonts.load('400 15px "Mozilla Text"'),
+    document.fonts.load('640 15px "Mozilla Text"')
+  ]),
+  onArrive: () => {
+    window.__demo.ready = performance.now();
+  }
+});
+window.__demo.lamps = lamps;
+var note = $("#note");
+var NOTES = {
+  start: "Pull a letter down. How far you pull is how bright it gets, and the brightness lights its quote from the middle out.",
+  replay: "The lamps go back up into the ceiling and come down again, then the chef\u2019s lamp is pulled down and lights.",
+  slowOn: "A quarter of the speed: the cords, the swing, the bob and the light all run on the lamps\u2019 own clock.",
+  slowOff: "Back to full speed.",
+  xrayOn: "Each word shows its distance from the middle of the light. The ring is how far the light reaches, and it grows with the brightness. The dashed line under the letters is how far a lamp can be pulled.",
+  xrayOff: "X-ray off.",
+  words: "Word by word: the brightness decides which words are lit, nearest first. Only one quote is read at a time.",
+  first: "The first try (Pull a Lamp): no spring and no bob, and the quote fades in whole. Pull a second lamp and two quotes sit on top of each other."
+};
+var say = (key) => {
+  note.textContent = NOTES[key];
+};
+say("start");
+var press = (el, on) => el.setAttribute("aria-pressed", String(on));
+$("#replay").addEventListener("click", () => {
+  lamps.replay();
+  say("replay");
+});
+$("#slow").addEventListener("click", (e) => {
+  const on = lamps.timeScale === 1;
+  lamps.timeScale = on ? 0.25 : 1;
+  press(e.currentTarget, on);
+  say(on ? "slowOn" : "slowOff");
+});
+$("#xray").addEventListener("click", (e) => {
+  lamps.xray = !lamps.xray;
+  press(e.currentTarget, lamps.xray);
+  say(lamps.xray ? "xrayOn" : "xrayOff");
+});
+var setFirst = (on) => {
+  lamps.firstTry = on;
+  press($("#mode-words"), !on);
+  press($("#mode-first"), on);
+  say(on ? "first" : "words");
+};
+$("#mode-words").addEventListener("click", () => setFirst(false));
+$("#mode-first").addEventListener("click", () => setFirst(true));
+if (params.has("slow")) $("#slow").click();
+if (params.has("xray")) $("#xray").click();
+if (params.has("first")) setFirst(true);
+var btn = $(".btn");
+btn.addEventListener("pointermove", (event) => {
+  const r = btn.getBoundingClientRect();
+  btn.style.setProperty("--bx", Math.round(event.clientX - r.left) + "px");
+});
+btn.addEventListener("pointerleave", () => btn.style.removeProperty("--bx"));
+</script>
+</body>
+</html>

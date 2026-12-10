@@ -1,0 +1,4 @@
+interface:
+  display_name: "Letter Lamps"
+  short_description: "A word hung as letter lamps. Pull one to light its quote"
+  default_prompt: "Use $letter-lamps to hang this section's word as letter lamps, one per person, where pulling a lamp down lights that person's quote."
