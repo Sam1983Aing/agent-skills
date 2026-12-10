@@ -14,7 +14,7 @@ Each folder is named after the part of the page its skills change, the word you'
 | [text](agent-skills/text/) | Headlines, copy and type in motion | 5 |
 | [3d](agent-skills/3d/) | The 3D scene: light, camera moves, materials, transitions between products | 11 |
 | [scroll](agent-skills/scroll/) | How the page moves under the scroll: rests, pace, pinned passages | 3 |
-| [ui](agent-skills/ui/) | Buttons, icons, cursors, the small things you hover | 3 |
+| [ui](agent-skills/ui/) | Buttons, icons, cursors, the small things you hover | 4 |
 | [sound](agent-skills/sound/) | Sound that follows the page, off until the visitor turns it on | 1 |
 | [loading](agent-skills/loading/) | Loaders, intros and the handover to the page | 2 |
 
@@ -58,6 +58,7 @@ Each folder is named after the part of the page its skills change, the word you'
 | --- | --- | --- | --- |
 | <img src="agent-skills/ui/chronograph-button/demo/preview.jpg" width="240" alt="Chronograph Button demo"> | **[Chronograph Button](agent-skills/ui/chronograph-button/SKILL.md)**<br>[demo](agent-skills/ui/chronograph-button/demo/index.html) · [source](agent-skills/ui/chronograph-button/SOURCE.md) | Chronos · Frozen in Time | Replace a button's generic arrow with a small icon that tells a story about the product when you reach for it, with real timing. |
 | <img src="agent-skills/ui/compass-button/demo/preview.jpg" width="240" alt="Compass Button demo"> | **[Compass Button](agent-skills/ui/compass-button/SKILL.md)**<br>[demo](agent-skills/ui/compass-button/demo/index.html) · [source](agent-skills/ui/compass-button/SOURCE.md) | Ferrow | Put a small compass in a button whose needle is a damped spring stepped every frame. |
+| <img src="agent-skills/ui/light-strings/demo/preview.jpg" width="240" alt="Light Strings demo"> | **[Light Strings](agent-skills/ui/light-strings/SKILL.md)**<br>[demo](agent-skills/ui/light-strings/demo/index.html) · [source](agent-skills/ui/light-strings/SOURCE.md) | AFTERIMAGE | A fan of fine light threads that leaves one point on the page, such as a headline's full stop, and lands on a stack of cards, each third of the spectrum on its own card, then carries on under the frosted glass and fades out before the price. |
 | <img src="agent-skills/ui/running-hourglass/demo/preview.jpg" width="240" alt="Running Hourglass demo"> | **[Running Hourglass](agent-skills/ui/running-hourglass/SKILL.md)**<br>[demo](agent-skills/ui/running-hourglass/demo/index.html) · [source](agent-skills/ui/running-hourglass/SOURCE.md) | Chronos · Frozen in Time | Give a logo mark a small physical behaviour that runs on real time and answers the pointer. |
 
 ## Sound

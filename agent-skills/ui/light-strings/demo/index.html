@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light Strings · AFTERIMAGE pricing</title>
+<meta name="description" content="A fan of light threads leaves the headline's full stop and lands on three pricing cards. Each card's position is read from the page, so each third of the fan lands on its own card, carries on under its glass and parts softly around the pointer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@100..500&family=Mona+Sans:wdth,wght@75..125,300..700&display=swap">
+<style>
+:root{
+  --hall:#0a1b20;      /* the hall, lights on: deep teal */
+  --paper:#f3efe5;
+  --mute:#a3b6b5;
+  --display:'M PLUS 1',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+  --text:'Mona Sans',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+  --m:clamp(22px,5.2vw,96px);
+  --h:clamp(40px,min(5.1vw,11.2vh),100px);
+  --tw:clamp(420px,35vw,580px);
+  --travel:clamp(80px,11vw,240px);
+  --stub:clamp(176px,12.6vw,200px);
+  --pad:clamp(14px,2.3vh,24px);
+  --nz:clamp(19px,min(1.7vw,3.4vh),27px);
+  --pz:clamp(32px,min(3.2vw,6.4vh),54px);
+  --wz:clamp(13.5px,min(.96vw,2.15vh),15px);
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{background:var(--hall);color:var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;font:400 16px/1.5 var(--text);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+button{font:inherit;color:inherit}
+::selection{background:var(--paper);color:var(--hall)}
+
+.page{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;isolation:isolate}
+#light,#xray,.still{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#light,.still{z-index:0}
+#xray{z-index:2;opacity:0;transition:opacity .4s}
+html.xray #xray{opacity:1}
+html:not(.gl) #light{display:none}
+html.gl .still{display:none}
+
+/* No WebGL: a still beam and fan, so the page keeps its picture */
+.still::before{content:"";position:absolute;left:0;top:calc(var(--cy,46%) - 1px);width:var(--cx,40%);height:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 55%);box-shadow:0 0 12px rgba(205,228,255,.75)}
+.still::after{content:"";position:absolute;left:var(--cx,40%);top:calc(var(--cy,46%) - 60vh);width:calc(100% - var(--cx,40%));height:120vh;
+  background:conic-gradient(from 52deg at 0 50%,rgba(106,77,255,0) 0deg,#6a4dff 8deg,#3aa0ff 22deg,#2fd8b8 36deg,#6fe35c 48deg,#f3df4c 60deg,#ff9838 70deg,#ff4a4a 78deg,rgba(255,74,74,0) 86deg,rgba(255,74,74,0) 360deg);
+  -webkit-mask-image:radial-gradient(circle farthest-side at 0 50%,#000 0,rgba(0,0,0,.85) 35%,transparent 96%);
+          mask-image:radial-gradient(circle farthest-side at 0 50%,#000 0,rgba(0,0,0,.85) 35%,transparent 96%);
+  filter:blur(10px);opacity:.7}
+
+.stage{position:relative;z-index:1;min-height:100vh;min-height:100svh}
+.line{margin:0;font:100 var(--h)/1.06 var(--display);letter-spacing:-.024em;white-space:nowrap;text-shadow:0 0 .12em rgba(243,239,229,.34)}
+.base{display:inline-block;width:0;height:0;vertical-align:baseline}
+html.gl .stop{color:transparent;text-shadow:none}   /* the full stop is drawn in light */
+.say{margin-top:clamp(16px,3vh,34px);max-width:27em;font-size:clamp(15px,1.06vw,17.5px)}
+.lede{margin:0;font:400 1em/1.6 var(--text);color:var(--mute);text-wrap:pretty}
+
+/* ---------- the cards: frosted glass, lit through the left edge ---------- */
+.tickets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(12px,1.9vh,18px)}
+/* where the pointer is on a card glides after it, so the sheen and the reflection drift instead of sticking to it */
+@property --mx{syntax:'<length-percentage>';inherits:true;initial-value:220px}
+@property --my{syntax:'<length-percentage>';inherits:true;initial-value:60px}
+.tk{position:relative;display:flex;flex:1 1 0;min-height:0;transition:--mx 1s cubic-bezier(.22,.6,.25,1),--my 1s cubic-bezier(.22,.6,.25,1)}
+html.stiff .tk{transition:none}
+.shade{position:absolute;inset:0;border-radius:var(--r);pointer-events:none;
+  box-shadow:0 1px 2px rgba(0,0,0,.3),6px 12px 20px -8px rgba(0,0,0,.5),16px 30px 54px -16px rgba(0,0,0,.72);transition:box-shadow 1.1s cubic-bezier(.25,.6,.3,1)}
+.tk.is-focus .shade{box-shadow:0 1px 2px rgba(0,0,0,.3),7px 15px 24px -9px rgba(0,0,0,.52),19px 37px 64px -18px rgba(0,0,0,.77)}
+.tk-card{position:relative;flex:1;min-width:0;border-radius:var(--r);overflow:hidden;
+  -webkit-mask-image:radial-gradient(circle 9px at calc(100% - var(--stub)) 0,transparent 96%,#000 100%),radial-gradient(circle 9px at calc(100% - var(--stub)) 100%,transparent 96%,#000 100%);
+  -webkit-mask-composite:source-in;
+          mask-image:radial-gradient(circle 9px at calc(100% - var(--stub)) 0,transparent 96%,#000 100%),radial-gradient(circle 9px at calc(100% - var(--stub)) 100%,transparent 96%,#000 100%);
+          mask-composite:intersect}
+.glass{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 32%),
+             linear-gradient(168deg,rgba(226,246,246,.1),rgba(226,246,246,.038) 52%,rgba(226,246,246,.058));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.035),inset 0 -28px 38px -32px rgba(0,0,0,.55),inset 12px 0 26px -20px rgba(255,255,255,.07),inset 0 0 22px rgba(225,245,245,.035)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:linear-gradient(138deg,rgba(255,255,255,.36),rgba(255,255,255,.08) 24%,rgba(255,255,255,.03) 60%,rgba(255,255,255,.13));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+          mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(112deg,transparent 33%,rgba(255,255,255,.05) 39%,rgba(255,255,255,.105) 42%,rgba(255,255,255,.03) 45%,transparent 48%,rgba(255,255,255,.045) 50%,transparent 52.5%) no-repeat;
+  background-size:230% 100%;background-position:calc(58% - var(--mx,260px) * .07) 0;transition:background-position .6s ease-out}
+/* the colour the light leaves in the glass, for when the canvas cannot draw it */
+.tk-card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(90% 150% at 0 50%,color-mix(in srgb,var(--e1,#4fd0c0) 26%,transparent),transparent 66%)}
+html:not(.gl) .tk-card::before{opacity:1}
+.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
+  background:radial-gradient(300px circle at var(--mx,40%) var(--my,30%),rgba(255,255,255,.06),transparent 70%)}
+.tk.is-focus .sheen{opacity:1}
+.edge{position:absolute;z-index:2;left:0;top:18px;bottom:18px;width:1.5px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(180deg,var(--e0,#7a6cff),var(--e1,#4fd0c0) 50%,var(--e2,#f0b050));
+  box-shadow:0 0 8px var(--e1,#4fd0c0),0 0 22px 1px color-mix(in srgb,var(--e1,#4fd0c0) 40%,transparent);
+  opacity:.45;transition:opacity 1.1s ease}
+.tk.is-focus .edge{opacity:.85}
+.tickets.has-focus .tk:not(.is-focus) .edge{opacity:.3}
+
+.tk-in{position:relative;z-index:1;height:100%;display:grid;grid-template-columns:minmax(0,1fr) var(--stub)}
+.tk-main{display:flex;flex-direction:column;min-width:0;padding:var(--pad) var(--pad) calc(var(--pad) - 1px) calc(var(--pad) + 6px)}
+.tk-head{display:flex;flex-wrap:wrap;align-items:center;gap:.3em .75em}
+.tk-name{margin:0;font:300 var(--nz)/1.4 var(--display);letter-spacing:-.012em;text-shadow:0 1px 16px rgba(4,14,17,.55)}
+.tag{display:inline-flex;align-items:center;gap:.5em;height:22px;padding:0 9px 0 8px;border-radius:99px;font:500 11.5px/1 var(--text);color:rgba(243,239,229,.8);box-shadow:inset 0 0 0 1px rgba(243,239,229,.15)}
+.tag::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--e1,#4fd0c0);box-shadow:0 0 6px var(--e1,#4fd0c0)}
+.tk-what{margin:.4em 0 0;max-width:24em;font:400 var(--wz)/1.5 var(--text);color:#bac8c5;text-wrap:pretty;text-shadow:0 1px 10px rgba(4,14,17,.75),0 0 2px rgba(4,14,17,.45)}
+.night{margin-top:auto;padding-top:.8em}
+.bar{position:relative;height:3px;border-radius:3px;background:rgba(243,239,229,.1)}
+.bar i{position:absolute;top:0;bottom:0;left:calc(var(--a) * 100%);width:calc((var(--b) - var(--a)) * 100%);min-width:3px;border-radius:3px;
+  background:linear-gradient(90deg,var(--e0,#7a6cff),var(--e1,#4fd0c0));box-shadow:0 0 9px color-mix(in srgb,var(--e1,#4fd0c0) 75%,transparent);transition:filter 1s ease}
+.tk.is-focus .bar i{filter:brightness(1.2)}
+.ends{display:flex;justify-content:space-between;margin-top:7px;font:500 11px/1.2 var(--text);color:rgba(243,239,229,.56);text-shadow:0 1px 3px rgba(4,14,17,.6)}
+.tk-stub{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:.7em;padding:var(--pad);
+  background:radial-gradient(circle,rgba(243,239,229,.36) 0 1px,transparent 1.6px) -1.5px 14px/3px 8px repeat-y,linear-gradient(rgba(255,255,255,.024),rgba(255,255,255,.024))}
+.tk-stub::before,.tk-stub::after{content:"";position:absolute;left:-10px;width:20px;height:20px;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(232,250,250,.1)}
+.tk-stub::before{top:-10px}
+.tk-stub::after{bottom:-10px}
+.tk-price{margin:0;display:flex;flex-wrap:wrap;align-items:flex-start;font:200 var(--pz)/.92 var(--display);letter-spacing:-.03em;text-shadow:0 0 .12em rgba(243,239,229,.3);transition:text-shadow 1.1s ease}
+.tk.is-focus .tk-price{text-shadow:0 0 .14em color-mix(in srgb,var(--e1,#4fd0c0) 70%,transparent)}
+.cur{font-size:.46em;font-weight:300;margin:.14em .1em 0 0;letter-spacing:0}
+.per{flex-basis:100%;margin-top:.62em;font:450 12px/1.3 var(--text);letter-spacing:0;color:var(--mute);text-shadow:none}
+.buy{-webkit-appearance:none;appearance:none;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:.62em;height:2.9em;margin:0;padding:0 1.15em 0 .95em;
+  border:1px solid transparent;border-radius:99px;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(#0b1f24,#0b1f24) padding-box,linear-gradient(90deg,var(--e0,#7a6cff),var(--e1,#4fd0c0),var(--e2,#f0b050)) border-box;
+  box-shadow:0 6px 14px -6px rgba(0,0,0,.6);color:var(--paper);font:560 max(13px,.82em)/1 var(--text);letter-spacing:.005em;transition:color .5s ease,transform .25s,box-shadow .6s ease}
+.buy::before{content:"";position:absolute;z-index:-1;left:calc(.95em + 4px);top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
+  background:color-mix(in srgb,var(--paper) 86%,var(--e1,#4fd0c0));transform:scale(0);transition:transform .75s cubic-bezier(.3,.6,.25,1)}
+.buy:hover::before,.buy:focus-visible::before,.tk.is-feat .buy::before{transform:scale(56)}
+.buy:hover,.buy:focus-visible,.tk.is-feat .buy{color:#08171b}
+.buy:active{transform:scale(.975)}
+.dot{position:relative;display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--e1,#4fd0c0);box-shadow:0 0 9px var(--e1,#4fd0c0);transition:background-color .5s,box-shadow .5s}
+.buy:hover .dot,.buy:focus-visible .dot,.tk.is-feat .dot{background:#08171b;box-shadow:0 0 0 transparent}
+:focus-visible{outline:2px solid var(--paper);outline-offset:4px;border-radius:4px}
+.buy:focus-visible{border-radius:99px}
+.spill{display:none}
+
+/* ---------- the demo panel: names the technique and holds the teaching controls ---------- */
+.panel{position:relative;z-index:3;margin:28px var(--m) 32px;max-width:400px;padding:14px 16px 13px;border-radius:14px;
+  background:rgba(8,22,26,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(243,239,229,.11),0 10px 30px -12px rgba(0,0,0,.6)}
+.panel p{margin:0}
+.stack{font:500 11.5px/1.3 var(--text);color:rgba(243,239,229,.6)}
+.pname{margin-top:4px!important;font:300 20px/1.2 var(--display);letter-spacing:-.01em}
+.how{margin-top:5px!important;font:400 13px/1.5 var(--text);color:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ctrl+.ctrl{margin-top:6px}
+.ctrl button{-webkit-appearance:none;appearance:none;height:32px;padding:0 12px;border:0;border-radius:99px;cursor:pointer;
+  background:rgba(243,239,229,.08);box-shadow:inset 0 0 0 1px rgba(243,239,229,.14);font:500 12.5px/1 var(--text);color:rgba(243,239,229,.9);transition:background-color .3s,color .3s}
+.ctrl button:hover{background:rgba(243,239,229,.14)}
+.ctrl button[aria-pressed="true"]{background:var(--paper);color:#08171b}
+.ctrl button:focus-visible{border-radius:99px}
+.ctrl .lbl{font:500 11.5px/32px var(--text);color:rgba(243,239,229,.55);margin-right:2px}
+.note{margin-top:9px!important;min-height:2.9em;font:400 12.5px/1.45 var(--text);color:rgba(243,239,229,.72)}
+
+/* ---------- wide: words on the left, the light crosses into the cards on the right ---------- */
+@media (min-width:1024px){
+  html,body{height:100%;overflow:hidden}
+  .page{height:100vh;height:100dvh;min-height:0}
+  .stage{height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--tw);grid-template-rows:minmax(0,1fr);column-gap:var(--travel);align-items:center;
+    padding:clamp(36px,7vh,84px) var(--m)}
+  .tickets{height:min(100%,590px)}
+  .panel{position:absolute;left:var(--m);bottom:clamp(14px,3vh,28px);margin:0;width:min(400px,calc(100% - var(--tw) - var(--travel) - 2 * var(--m)))}
+}
+@media (min-width:1024px) and (max-height:820px){
+  .how{display:none}
+  .stage{align-items:start}
+}
+/* ---------- narrow: the light pours down, the cards stack below ---------- */
+@media (max-width:1023px){
+  :root{--h:clamp(40px,12.2vw,84px);--nz:clamp(20px,5.4vw,26px);--pz:clamp(34px,9vw,48px);--wz:14.5px;--pad:18px}
+  .stage{display:flex;flex-direction:column;padding:clamp(52px,9svh,88px) var(--m) 20px}
+  .spill{display:block;flex:none;height:clamp(170px,28svh,300px)}
+  .tickets{gap:16px;width:100%;max-width:640px}
+  .tk{flex:none}
+  .tk-card::before{opacity:1;background:radial-gradient(110% 120% at 0 0,color-mix(in srgb,var(--e1,#4fd0c0) 22%,transparent),transparent 62%)}
+  .tk-main{min-height:150px}
+  .say{max-width:min(27em,calc(100% - 84px))}
+}
+@media (max-width:559px){
+  .tk-card{-webkit-mask-image:none;mask-image:none}
+  .tk-in{grid-template-columns:1fr}
+  .tk-main{min-height:0;padding-bottom:calc(var(--pad) - 2px)}
+  .tk-stub{flex-direction:row;align-items:flex-end;flex-wrap:wrap;
+    background:radial-gradient(circle,rgba(243,239,229,.36) 0 1px,transparent 1.6px) 14px -1.5px/8px 3px repeat-x,linear-gradient(rgba(255,255,255,.024),rgba(255,255,255,.024))}
+  .tk-stub::before,.tk-stub::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .buy,.buy::before,.edge,.shade,.sheen,.bar i,.glass::after,.tk,#xray{transition-duration:.01s}
+}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <canvas id="light" aria-hidden="true"></canvas>
+  <div class="still" aria-hidden="true"></div>
+  <canvas id="xray" aria-hidden="true"></canvas>
+
+  <main class="stage">
+    <div class="intro">
+      <h1 class="line" id="line">Choose how<br>long you look<span class="stop" id="stop">.</span><span class="base" id="base"></span></h1>
+      <div class="say">
+        <p class="lede">The longer you look at a light, the longer it stays when you close your eyes. The tickets work the same way.</p>
+      </div>
+    </div>
+
+    <div class="spill" id="spill" aria-hidden="true"></div>
+
+    <ol class="tickets" id="tickets" aria-label="Tickets">
+      <li class="tk">
+        <span class="shade" aria-hidden="true"></span>
+        <div class="tk-card">
+          <span class="glass" aria-hidden="true"></span><span class="sheen" aria-hidden="true"></span>
+          <div class="tk-in">
+            <div class="tk-main">
+              <div class="tk-head"><h2 class="tk-name">Glance</h2></div>
+              <p class="tk-what">One forty-minute set at 23:00, standing at the back of the hall.</p>
+              <div class="night" aria-hidden="true"><div class="bar"><i style="--a:.2105;--b:.2807"></i></div><div class="ends"><span>21:00</span><span>Dawn</span></div></div>
+            </div>
+            <div class="tk-stub">
+              <p class="tk-price"><span class="cur">€</span><span class="num">28</span><span class="per">a person</span></p>
+              <button class="buy" type="button" aria-label="Choose Glance, 28 euros"><span class="dot" aria-hidden="true"></span><span aria-hidden="true">Choose Glance</span></button>
+            </div>
+          </div>
+        </div>
+        <span class="edge" aria-hidden="true"></span>
+      </li>
+      <li class="tk is-feat">
+        <span class="shade" aria-hidden="true"></span>
+        <div class="tk-card">
+          <span class="glass" aria-hidden="true"></span><span class="sheen" aria-hidden="true"></span>
+          <div class="tk-in">
+            <div class="tk-main">
+              <div class="tk-head"><h2 class="tk-name">Gaze</h2><span class="tag">Most chosen</span></div>
+              <p class="tk-what">The whole night, 21:00 to 02:00, on a mat right under the beam.</p>
+              <div class="night" aria-hidden="true"><div class="bar"><i style="--a:0;--b:.5263"></i></div><div class="ends"><span>21:00</span><span>Dawn</span></div></div>
+            </div>
+            <div class="tk-stub">
+              <p class="tk-price"><span class="cur">€</span><span class="num">54</span><span class="per">a person</span></p>
+              <button class="buy" type="button" aria-label="Choose Gaze, 54 euros"><span class="dot" aria-hidden="true"></span><span aria-hidden="true">Choose Gaze</span></button>
+            </div>
+          </div>
+        </div>
+        <span class="edge" aria-hidden="true"></span>
+      </li>
+      <li class="tk">
+        <span class="shade" aria-hidden="true"></span>
+        <div class="tk-card">
+          <span class="glass" aria-hidden="true"></span><span class="sheen" aria-hidden="true"></span>
+          <div class="tk-in">
+            <div class="tk-main">
+              <div class="tk-head"><h2 class="tk-name">Stare</h2></div>
+              <p class="tk-what">The whole night, then the dawn set at 05:40 for thirty people.</p>
+              <div class="night" aria-hidden="true"><div class="bar"><i style="--a:0;--b:.5263"></i><i style="--a:.9123;--b:.9825"></i></div><div class="ends"><span>21:00</span><span>Dawn</span></div></div>
+            </div>
+            <div class="tk-stub">
+              <p class="tk-price"><span class="cur">€</span><span class="num">120</span><span class="per">a person</span></p>
+              <button class="buy" type="button" aria-label="Choose Stare, 120 euros"><span class="dot" aria-hidden="true"></span><span aria-hidden="true">Choose Stare</span></button>
+            </div>
+          </div>
+        </div>
+        <span class="edge" aria-hidden="true"></span>
+      </li>
+    </ol>
+  </main>
+
+  <aside class="panel" aria-label="About this demo">
+    <p class="stack">WebGL2 · instanced threads · cards measured from the DOM</p>
+    <p class="pname">Light Strings</p>
+    <p class="how">The cards tell the light where to land. Each third of the fan bends onto one card, carries on under its glass, and leans softly away from your hand.</p>
+    <div class="ctrl">
+      <button type="button" id="b-replay">Replay</button>
+      <button type="button" id="b-slow" aria-pressed="false">Slow motion</button>
+      <button type="button" id="b-xray" aria-pressed="false">X-ray</button>
+    </div>
+    <div class="ctrl" role="group" aria-label="First tries">
+      <span class="lbl" aria-hidden="true">First tries:</span>
+      <button type="button" id="b-glass" aria-pressed="false">No glass light</button>
+      <button type="button" id="b-stiff" aria-pressed="false">Stiff hover</button>
+    </div>
+    <p class="note" id="note" aria-live="polite">Move through the strings, then rest on a ticket.</p>
+  </aside>
+</div>
+
+<script>
+(() => {
+'use strict';
+const root = document.documentElement;
+const $ = id => document.getElementById(id);
+const page = $('page'), canvas = $('light'), xcan = $('xray'), line = $('line'), list = $('tickets'), spill = $('spill');
+const stop = $('stop'), base = $('base');
+
+const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reduce = reduceMQ.matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sat = v => clamp(v, 0, 1);
+const smooth = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeInOut = t => t * t * (3 - 2 * t);
+const easeOut3 = t => 1 - Math.pow(1 - t, 3);
+const easeOut5 = t => 1 - Math.pow(1 - t, 5);
+
+/* ---------- the two ways of answering the hand: calm (approved, v4) and the first try (v3, "too stiff") ---------- */
+const CALM  = { follow: 'spring', w: 5.5, R: 125, push: 17, soft: 34, drag: true, focLo: 0.55, focHi: 0.7, gather: 0.14, lift: -3, liftW: 6.5, focusW: 4.2 };
+const STIFF = { follow: 'ease', tau: 0.07, R: 95, push: 30, soft: 4, drag: false, focLo: 0.26, focHi: 1.3, gather: 0.26, lift: -4, liftTau: 0.16, focusTau: 0.2 };
+let H = CALM;
+let glassOn = true, timeScale = 1, xrayOn = false;
+
+/* ---------- the cards: each one owns a third of the spectrum ---------- */
+const tks = Array.from(list.querySelectorAll('.tk')).map((el, i) => ({
+  el, i, card: el.querySelector('.tk-card'), btn: el.querySelector('.buy'), stubEl: el.querySelector('.tk-stub'),
+  qc: (i + 0.5) / 3, on: false, at: 0, reach: 0,
+  x: 0, y: 0, w: 0, h: 0, stub: 180, b0: i / 3, b1: (i + 1) / 3, ls: { x: 0, v: 0 }, liftT: 0, liftShown: 0, e1: '#4fd0c0'
+}));
+
+// the same curve the shader uses, so the CSS colours of a card match the light that lands on it
+function spec(q) {
+  const l = 424 + 228 * q;
+  let r = Math.exp(-Math.pow((l - 612) / 70, 2)) + 0.42 * Math.exp(-Math.pow((l - 424) / 30, 2));
+  let g = Math.exp(-Math.pow((l - 538) / 60, 2));
+  let b = Math.exp(-Math.pow((l - 458) / 50, 2));
+  const mx = Math.max(r, g, b); r /= mx; g /= mx; b /= mx;
+  const y = 0.3 * r + 0.59 * g + 0.11 * b;
+  const k = 0.62 / (y + (0.62 - y) * 0.45);
+  return [r, g, b].map(v => clamp(v * k * 0.84 + 0.16, 0, 1));
+}
+const rgb = c => 'rgb(' + c.map(v => Math.round(v * 255)).join(' ') + ')';
+for (const t of tks) {
+  const q0 = t.i / 3, q1 = (t.i + 1) / 3, w = q1 - q0;
+  t.el.style.setProperty('--e0', rgb(spec(q0 + w * 0.1)));
+  t.el.style.setProperty('--e1', t.e1 = rgb(spec(t.qc)));
+  t.el.style.setProperty('--e2', rgb(spec(q1 - w * 0.1)));
+}
+
+/* ---------- geometry: the page tells the light where to go ---------- */
+const G = { W: 0, H: 0, cx: 0, cy: 0, L: 100, F: 100, ax: 0, fs: 100, narrow: false, r: 3, land: 0, ldx: 0, dimA: 2, dimB: 2, lx: 0, ly: 0, lw: 0, lh: 0 };
+const dot = { key: '', cx: 0.105, cy: 0.034, r: 0.03 };
+const bands = new Float32Array(6), cardR = new Float32Array(12), cardK = new Float32Array(12);
+
+// where the ink of the full stop sits inside its glyph box, read once per font from a 2D canvas
+function measureDot(cs, key) {
+  dot.key = key;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 140; c.height = 140;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    if (!x) return;
+    x.font = cs.fontStyle + ' ' + cs.fontWeight + ' 200px ' + cs.fontFamily;
+    x.textBaseline = 'alphabetic';
+    x.fillStyle = '#000';
+    x.fillText('.', 30, 100);
+    const d = x.getImageData(0, 0, 140, 140).data;
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let j = 0; j < 140; j++) for (let i = 0; i < 140; i++) {
+      if (d[(j * 140 + i) * 4 + 3] > 110) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    }
+    if (x1 < 0) return;
+    dot.cx = ((x0 + x1 + 1) / 2 - 30) / 200;
+    dot.cy = (100 - (y0 + y1 + 1) / 2) / 200;
+    dot.r = Math.max(x1 - x0 + 1, y1 - y0 + 1) / 400;
+  } catch (e) { /* keep the estimate */ }
+}
+
+let fontsIn = false;
+function measure() {
+  const pr = page.getBoundingClientRect();
+  if (pr.width < 2 || pr.height < 2) return false;
+  const cs = getComputedStyle(line);
+  const fs = parseFloat(cs.fontSize) || 100;
+  const key = cs.fontWeight + '|' + cs.fontFamily + '|' + (fontsIn ? 1 : 0);
+  if (dot.key !== key) measureDot(cs, key);
+  const br = base.getBoundingClientRect(), sr = stop.getBoundingClientRect(), hr = line.getBoundingClientRect();
+  const ox = pr.left, oy = pr.top;
+  const cx = sr.left - ox + dot.cx * fs;
+  const cy = br.top - oy + 0.014 * fs;
+  const narrow = pr.width < 1024;
+  let L, F, ax, land = 0, ldx = 0;
+  if (!narrow) {
+    // the fan opens towards the cards and splits into three beams, one landing on each card's left edge
+    const lr = list.getBoundingClientRect();
+    const lx = lr.left - pr.left - 2;
+    const top = lr.top - pr.top, Hh = Math.max(40, lr.height), scy = top + Hh / 2;
+    ax = Math.atan2(scy - cy, lx - cx);
+    L = Math.max(80, Math.hypot(lx - cx, scy - cy));
+    F = Hh * Math.cos(ax);              // spread the fan so it covers the stack from top to bottom
+    land = 1; ldx = lx - cx;
+    const ins = Math.min(16, Hh * 0.03);
+    for (const t of tks) {
+      const r = t.card.getBoundingClientRect();
+      t.x = r.left - pr.left; t.y = r.top - pr.top - t.liftShown; t.w = r.width; t.h = r.height;
+      t.stub = t.stubEl ? t.stubEl.getBoundingClientRect().width : 180;
+      t.b0 = (t.y - top + ins) / Hh; t.b1 = (t.y + t.h - top - ins) / Hh;
+    }
+    G.lx = lr.left - pr.left; G.ly = top; G.lw = lr.width; G.lh = Hh;
+  } else {
+    // the fan pours down into the gap above the cards
+    const sp = spill.getBoundingClientRect();
+    const tx = sp.left - pr.left + sp.width * 0.8, ty = sp.bottom - pr.top - 6;
+    ax = Math.atan2(ty - cy, tx - cx);
+    L = Math.max(120, Math.hypot(tx - cx, ty - cy) * 1.04);
+    F = pr.width * 1.02;
+  }
+  tks.forEach((t, i) => { bands[i * 2] = t.b0; bands[i * 2 + 1] = t.b1; });
+  const changed = Math.abs(cx - G.cx) > 0.2 || Math.abs(cy - G.cy) > 0.2 || Math.abs(L - G.L) > 0.5 || Math.abs(F - G.F) > 0.5 ||
+    Math.abs(pr.width - G.W) > 0.5 || Math.abs(pr.height - G.H) > 0.5 || narrow !== G.narrow || Math.abs(ldx - G.ldx) > 0.2;
+  G.W = pr.width; G.H = pr.height; G.cx = cx; G.cy = cy; G.L = L; G.F = F; G.ax = ax; G.fs = fs; G.narrow = narrow; G.land = land; G.ldx = ldx;
+  G.r = Math.max(1.6, dot.r * fs * 1.1);
+  // the beam passes behind the words: it dims from the first letter until just before the full stop
+  const span = Math.max(1, cx + 60);
+  G.dimA = (hr.left - ox - 14 + 60) / span;
+  G.dimB = (sr.left - ox - 6 + 60) / span;
+  // wide: the middle card is lit first, the outer two as the fan opens. narrow: top to bottom
+  const order = narrow ? [0, 1, 2] : [1, 0, 2];
+  order.forEach((ti, k) => { if (tks[ti]) tks[ti].at = (narrow ? 2.0 : 2.3) + k * (narrow ? 0.16 : 0.13); });
+  if (changed) { page.style.setProperty('--cx', cx.toFixed(1) + 'px'); page.style.setProperty('--cy', cy.toFixed(1) + 'px'); }
+  return changed;
+}
+
+/* ---------- WebGL ---------- */
+const FULL_VS = `#version 300 es
+out vec2 vUv;
+void main(){
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+// One thread of the fan: a cubic curve leaving the full stop, drawn as a soft hairline.
+// Wide: each third of the fan lands on its own card's left edge. A hand in the fan parts the threads.
+const THREAD_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aV;   // x: along the thread 0..1, y: side -1 or +1
+layout(location=1) in vec4 aI;   // q across the fan, seed, brightness, half width
+uniform vec2 uRes, uCore, uAx, uPtr, uDrag;
+uniform vec2 uB[3];
+uniform float uLen, uFan, uT, uGrow, uOpen, uPx, uGain, uLand, uLandDX, uFq, uFw, uFoc, uPtrOn, uPtrR, uPtrPush, uPtrSoft, uFocLo, uFocHi, uGather;
+out vec3 vCol;
+out float vSide, vS, vSeed;
+vec3 spectrum(float q){
+  float l = mix(424.0, 652.0, q);
+  float r = exp(-pow((l - 612.0) / 70.0, 2.0)) + 0.42 * exp(-pow((l - 424.0) / 30.0, 2.0));
+  float g = exp(-pow((l - 538.0) / 60.0, 2.0));
+  float b = exp(-pow((l - 458.0) / 50.0, 2.0));
+  vec3 c = vec3(r, g, b);
+  c /= max(c.r, max(c.g, c.b));
+  float y = dot(c, vec3(0.30, 0.59, 0.11));
+  c *= 0.62 / mix(y, 0.62, 0.45);      // lift the hues the eye reads as dark
+  return mix(c, vec3(1.0), 0.16);
+}
+void main(){
+  float q = aI.x, s = aV.x;
+  float ph = q * 4.8 + uT * 0.34;
+  float fw = exp(-pow((q - uFq) / uFw, 2.0));
+  // which card this thread belongs to, and where on its edge it lands
+  float k = clamp(floor(q * 3.0), 0.0, 2.0);
+  float lq0 = q * 3.0 - k;
+  vec2 b = k < 0.5 ? uB[0] : (k < 1.5 ? uB[1] : uB[2]);
+  float lq = mix(lq0, 0.5, 0.1 * uFoc * fw);
+  float endOpen = (q - 0.54) * uFan * uOpen;
+  endOpen = mix(endOpen, (uFq - 0.54) * uFan * uOpen, uGather * uFoc * fw);
+  float endY = mix(endOpen, (mix(b.x, b.y, lq) - 0.5) * uFan * uOpen, uLand);
+  // solve the end so it lands exactly on the cards' left edge, whatever the fan's angle
+  float x3 = mix(uLen * (0.74 + 0.20 * sin(3.14159265 * q)), (uLandDX + endY * uAx.y) / max(uAx.x, 0.2), uLand);
+  vec2 p1 = vec2(x3 * mix(0.36, 0.3, uLand), (q - 0.5) * uFan * 0.05 * uOpen);
+  vec2 p2 = vec2(x3 * (mix(0.71, 0.62, uLand) + 0.06 * sin(q * 5.1 + uT * 0.45)),
+                 endY + (sin(ph) * 0.19 + sin(q * 13.0 + uT * 0.21 + 1.3) * 0.024) * uFan * uOpen * mix(1.0, 0.7, uLand));
+  vec2 p3 = vec2(x3, endY);
+  float m = 1.0 - s;
+  vec2 p = 3.0 * m * m * s * p1 + 3.0 * m * s * s * p2 + s * s * s * p3;
+  vec2 d = 3.0 * m * m * p1 + 6.0 * m * s * (p2 - p1) + 3.0 * s * s * (p3 - p2);
+  vec2 n = normalize(vec2(-d.y, d.x) + vec2(0.0, 1e-5));
+  float w = max(aI.w * uPx, 0.78) * (1.0 + 0.55 * s);
+  p += n * aV.y * w;
+  vec2 sp = uCore + vec2(p.x * uAx.x - p.y * uAx.y, p.x * uAx.y + p.y * uAx.x);
+  // a hand in the beam: the threads lean softly away from it and are carried a little the way it moves,
+  // like strings in moving air. No hard parting line, and the ends stay on their card.
+  vec2 nS = vec2(n.x * uAx.x - n.y * uAx.y, n.x * uAx.y + n.y * uAx.x);
+  vec2 dv = sp - uPtr;
+  float dn = dot(dv, nS);
+  float near = exp(-dot(dv, dv) / (uPtrR * uPtrR)) * uPtrOn * smoothstep(0.06, 0.26, s) * (1.0 - smoothstep(0.84, 0.97, s));
+  sp += (nS * (dn / sqrt(dn * dn + uPtrSoft * uPtrSoft)) * uPtrPush + uDrag) * near;
+  vec2 c = sp / uRes * 2.0 - 1.0;
+  gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+  float head = 1.0 - smoothstep(uGrow - 0.12, uGrow, s);
+  head *= 1.0 + 1.5 * exp(-pow((s - (uGrow - 0.07)) / 0.05, 2.0));
+  float tailOpen = pow(1.0 - smoothstep(0.42, 1.0, s), 1.35);
+  // landing: a bump of brightness in the last few percent, like light striking a surface
+  float tailLand = 0.36 + 0.64 * (1.0 - smoothstep(0.3, 0.9, s)) + 2.2 * exp(-pow((1.0 - s) / 0.06, 2.0));
+  float tail = mix(tailOpen, tailLand, uLand);
+  float neck = mix(0.2, 1.0, smoothstep(0.0, 0.26, s));
+  float depth = 0.84 + 0.24 * cos(ph + 0.7) * smoothstep(0.12, 0.7, s);
+  float mid = mix(0.42 + 0.58 * sin(3.14159265 * q), 0.62 + 0.38 * sin(3.14159265 * q), uLand);
+  // soft edges: the fan, and each of the three beams, fade out at their sides instead of stopping on a hard thread
+  float rim = smoothstep(0.0, 0.05, q) * smoothstep(1.0, 0.95, q);
+  float beamRim = mix(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.1, lq0) * smoothstep(1.0, 0.9, lq0), uLand * smoothstep(0.55, 0.95, s));
+  float focus = mix(1.0, uFocLo + uFocHi * fw, uFoc);
+  float a = aI.z * head * tail * neck * depth * mid * rim * beamRim * focus * uGain * (1.0 + 0.3 * near);
+  vec3 col = mix(vec3(0.8, 0.88, 1.0), spectrum(q), smoothstep(0.0, 0.2, s));
+  vCol = col * a;
+  vSide = aV.y;
+  vS = s;
+  vSeed = aI.y;
+}`;
+// a few threads carry a pulse of light that travels from the full stop to the cards
+const THREAD_FS = `#version 300 es
+precision highp float;
+in vec3 vCol;
+in float vSide, vS, vSeed;
+uniform float uClock, uPulse;
+out vec4 o;
+void main(){
+  float carry = step(vSeed, 0.13);
+  float ph = fract(vS * 0.85 - uClock * 0.11 - vSeed * 6.1);
+  float pulse = exp(-pow((ph - 0.5) / 0.024, 2.0)) * carry * smoothstep(0.1, 0.3, vS);
+  o = vec4(vCol * (1.0 + uPulse * 2.4 * pulse) * exp(-vSide * vSide * 3.0), 1.0);
+}`;
+
+// The incoming beam, the full stop, and the light on the wall behind the cards.
+const SPRITE_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aP;
+uniform vec2 uRes, uCtr, uHalf;
+out vec2 vP;
+void main(){
+  vP = aP;
+  vec2 c = (uCtr + aP * uHalf) / uRes * 2.0 - 1.0;
+  gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+}`;
+const SPRITE_FS = `#version 300 es
+precision highp float;
+in vec2 vP;
+uniform vec3 uCol;
+uniform vec2 uDim;
+uniform float uMode, uHead, uHot, uT;
+out vec4 o;
+void main(){
+  float a;
+  if (uMode < 0.5) {
+    float along = vP.x * 0.5 + 0.5;
+    a = exp(-vP.y * vP.y * 3.2) * (1.0 - smoothstep(uHead - 0.02, uHead, along));
+    a *= 1.0 + 0.07 * sin(along * 61.0 - uT * 0.9) * sin(along * 17.0 + uT * 0.37);
+    // behind the words the beam is only a trace, so it never strikes through them
+    float inText = smoothstep(uDim.x - 0.02, uDim.x + 0.015, along) * (1.0 - smoothstep(uDim.y - 0.03, uDim.y, along));
+    float hot = uHot < 0.0 ? 0.0 : smoothstep(uHot - 0.1, uHot - 0.015, along);
+    a *= mix(1.0, 0.08, inText * (1.0 - hot));
+  } else {
+    a = exp(-dot(vP, vP) * 4.0);
+  }
+  o = vec4(uCol * a, 1.0);
+}`;
+
+const DOWN_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+in vec2 vUv;
+out vec4 o;
+void main(){
+  vec2 h = uTexel;
+  vec3 s = texture(uTex, vUv).rgb * 4.0;
+  s += texture(uTex, vUv - h).rgb;
+  s += texture(uTex, vUv + h).rgb;
+  s += texture(uTex, vUv + vec2(h.x, -h.y)).rgb;
+  s += texture(uTex, vUv - vec2(h.x, -h.y)).rgb;
+  o = vec4(s / 8.0, 1.0);
+}`;
+const UP_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uLow, uSame;
+uniform vec2 uTexel;
+uniform float uW, uWL;
+in vec2 vUv;
+out vec4 o;
+void main(){
+  vec2 h = uTexel * 0.5;
+  vec3 s = texture(uLow, vUv + vec2(-h.x * 2.0, 0.0)).rgb;
+  s += texture(uLow, vUv + vec2(-h.x, h.y)).rgb * 2.0;
+  s += texture(uLow, vUv + vec2(0.0, h.y * 2.0)).rgb;
+  s += texture(uLow, vUv + vec2(h.x, h.y)).rgb * 2.0;
+  s += texture(uLow, vUv + vec2(h.x * 2.0, 0.0)).rgb;
+  s += texture(uLow, vUv + vec2(h.x, -h.y)).rgb * 2.0;
+  s += texture(uLow, vUv + vec2(0.0, -h.y * 2.0)).rgb;
+  s += texture(uLow, vUv + vec2(-h.x, -h.y)).rgb * 2.0;
+  o = vec4(s / 12.0 * uWL + texture(uSame, vUv).rgb * uW, 1.0);
+}`;
+
+// The hall, its haze, and the light, which goes on under the glass of each card as far as the price.
+const FINAL_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uScene, uBloom, uMid, uWide;
+uniform vec3 uHall;
+uniform vec2 uRes;
+uniform vec4 uCard[3];    // each card's rect in drawing-buffer pixels, y up
+uniform vec4 uCardK[3];   // gain, how far the arrival has reached, the price stub's width, rim
+uniform float uExp, uGlow, uRad, uPx, uCardOn, uClock;
+in vec2 vUv;
+out vec4 o;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float sdCard(vec2 p, vec4 c){
+  vec2 hs = c.zw * 0.5;
+  vec2 q = abs(p - (c.xy + hs)) - (hs - uRad);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRad;
+}
+float gnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a0 = hash(i) * 6.2831853, a1 = hash(i + vec2(1.0, 0.0)) * 6.2831853;
+  float a2 = hash(i + vec2(0.0, 1.0)) * 6.2831853, a3 = hash(i + vec2(1.0, 1.0)) * 6.2831853;
+  float n0 = dot(vec2(cos(a0), sin(a0)), f), n1 = dot(vec2(cos(a1), sin(a1)), f - vec2(1.0, 0.0));
+  float n2 = dot(vec2(cos(a2), sin(a2)), f - vec2(0.0, 1.0)), n3 = dot(vec2(cos(a3), sin(a3)), f - vec2(1.0, 1.0));
+  return 0.5 + 0.75 * mix(mix(n0, n1, u.x), mix(n2, n3, u.x), u.y);
+}
+// haze in the hall, held still here: it only shows where the light reaches it
+float haze(vec2 p){
+  const mat2 R = mat2(0.8, -0.6, 0.6, 0.8);
+  vec2 w = vec2(gnoise(p * 1.1), gnoise(R * p * 1.1 + vec2(4.7, 0.0)));
+  p += (w - 0.5) * 1.1;
+  return clamp(gnoise(p * 1.7) * 0.62 + gnoise(R * p * 3.6) * 0.28 + gnoise(R * R * p * 7.9) * 0.10, 0.0, 1.0);
+}
+// light that reaches a card's left edge enters the frosted glass, runs on under it as streaks
+// that spread and soften, and fades out at the perforation before the price
+vec3 glassLight(vec2 fc, vec2 uv){
+  vec3 acc = vec3(0.0);
+  if (uCardOn < 0.5) return acc;
+  for (int i = 0; i < 3; i++) {
+    vec4 c = uCard[i];
+    float sd = sdCard(fc, c);
+    float inside = 1.0 - smoothstep(-1.0, 0.5, sd);
+    if (inside <= 0.0) continue;
+    vec4 k = uCardK[i];
+    float dx = max(fc.x - c.x, 0.0);
+    float reach = k.y * (c.z + 80.0 * uPx);
+    float lit = 1.0 - smoothstep(reach - 80.0 * uPx, reach, dx);
+    float u = dx / max(c.z - k.z, 40.0 * uPx);          // 0 at the edge, 1 at the perforation
+    float far = 1.0 - smoothstep(0.58, 0.97, u);
+    // sample the light just outside the card's edge, on this row, at three blur levels
+    vec2 su = vec2((c.x - 3.0 * uPx) / uRes.x, uv.y);
+    vec3 sharp = texture(uScene, su).rgb;
+    vec3 soft = texture(uMid, su).rgb;
+    vec3 wide = texture(uWide, su).rgb;
+    // each streak keeps its own strength, and a slow ripple runs along it towards the price
+    float row = fc.y / (2.6 * uPx);
+    float fib = 0.6 + 0.8 * vnoise(vec2(row, uClock * 0.12 + float(i) * 7.0));
+    float flow = 0.86 + 0.14 * sin(u * 10.0 - uClock * 1.05 + vnoise(vec2(row * 0.21, 9.0 + float(i))) * 6.2832);
+    vec3 l = sharp * exp(-dx / (22.0 * uPx)) * 0.3
+           + soft * exp(-u * 4.2) * 0.95
+           + mix(soft, wide, smoothstep(0.0, 0.7, u)) * (0.5 * exp(-u * 0.85)) * far * fib * flow;
+    // the rim of the slab bends the light just outside it, a little apart by colour
+    vec2 e = vec2(uPx, 0.0);
+    vec2 n = normalize(vec2(sdCard(fc + e.xy, c) - sdCard(fc - e.xy, c), sdCard(fc + e.yx, c) - sdCard(fc - e.yx, c)) + 1e-6);
+    float rim = exp(min(sd, 0.0) / (4.5 * uPx));
+    vec2 ro = fc + n * (3.0 * uPx - min(sd, 0.0));
+    vec3 bent = vec3(texture(uScene, (ro + n * uPx) / uRes).r, texture(uScene, (ro + n * 4.0 * uPx) / uRes).g, texture(uScene, (ro + n * 7.0 * uPx) / uRes).b)
+              + texture(uMid, ro / uRes).rgb * 0.5;
+    acc += (l * lit + bent * rim * 0.55 * k.w) * inside * k.x;
+  }
+  return acc;
+}
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  float hz = haze(fc / uRes.y);
+  vec3 light = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * uGlow + glassLight(fc, vUv);
+  light += texture(uWide, vUv).rgb * max(hz * 2.3 - 0.7, 0.0);
+  vec3 hall = uHall * (1.0 + (hz - 0.5) * 1.25);
+  vec3 col = hall + (1.0 - hall) * (1.0 - exp(-light * uExp));   // light adds to the hall, never past white
+  col += (hash(fc) + hash(fc + 37.0) - 1.0) / 255.0;
+  o = vec4(col, 1.0);
+}`;
+
+const N = 520, SEG = 44, LEVELS = 5;
+const GLOW_OPEN = [0.24, 0.34, 0.52, 0.8, 1.08];
+// The ground, read from the CSS once, so the shader and the page can never disagree. Change --hall only.
+function cssRGB(v) { const e = document.createElement('i'); e.style.color = `var(${v})`; document.body.appendChild(e); const m = getComputedStyle(e).color.match(/[\d.]+/g).map(Number); e.remove(); return [m[0] / 255, m[1] / 255, m[2] / 255]; }
+const HALL = cssRGB('--hall');
+let gl = null, glOk = false, hdr = true, P = null, vaoThread = null, vaoQuad = null, vaoTri = null;
+let scene = null, D = [], U = [], dprNow = 1, dprCap = 1.6;
+const PIXEL_CAP = 3.2e6;
+
+function sh(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log || 'shader'); }
+  return s;
+}
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+function target(w, h) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, hdr ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  return { tex, fb, w, h, ok };
+}
+function drop(t) { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } }
+function alloc(w, h) {
+  drop(scene); D.forEach(drop); U.forEach(drop); D = []; U = [];
+  scene = target(w, h);
+  if (!scene.ok && hdr) { hdr = false; drop(scene); scene = target(w, h); }
+  for (let k = 0; k < LEVELS; k++) {
+    const lw = Math.max(1, w >> (k + 1)), lh = Math.max(1, h >> (k + 1));
+    D.push(target(lw, lh));
+    if (k < LEVELS - 1) U.push(target(lw, lh));
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+function initGL() {
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'default' });
+  if (!gl) return false;
+  hdr = !!gl.getExtension('EXT_color_buffer_float');
+  P = {
+    thread: prog(THREAD_VS, THREAD_FS),
+    sprite: prog(SPRITE_VS, SPRITE_FS),
+    down: prog(FULL_VS, DOWN_FS),
+    up: prog(FULL_VS, UP_FS),
+    final: prog(FULL_VS, FINAL_FS)
+  };
+  // one strip of SEG segments, drawn once per thread with instancing: 520 threads in one draw call
+  const strip = new Float32Array((SEG + 1) * 4);
+  for (let i = 0; i <= SEG; i++) { const s = i / SEG; strip.set([s, -1, s, 1], i * 4); }
+  const inst = new Float32Array(N * 4);
+  let seed = 20261013;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < N; i++) {
+    const q = (i + rnd()) / N, hero = i % 11 === 5;
+    inst[i * 4] = q;
+    inst[i * 4 + 1] = rnd();
+    inst[i * 4 + 2] = (0.3 + 0.7 * rnd()) * (0.72 + 0.28 * Math.sin(q * 41 + 1.3)) * (hero ? 2.3 : 1) * 1.3;
+    inst[i * 4 + 3] = hero ? 0.95 : 0.52 + 0.2 * rnd();
+  }
+  vaoThread = gl.createVertexArray();
+  gl.bindVertexArray(vaoThread);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, strip, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, inst, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(1, 1);
+  vaoQuad = gl.createVertexArray();
+  gl.bindVertexArray(vaoQuad);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  vaoTri = gl.createVertexArray();
+  gl.bindVertexArray(null);
+  gl.disable(gl.DEPTH_TEST);
+  if (canvas.width > 1 && canvas.height > 1) alloc(canvas.width, canvas.height);
+  return true;
+}
+
+/* ---------- state ---------- */
+let last = performance.now();
+let tw = 2.4;                 // thread time
+let tA = -1, done = false;    // arrival clock
+let beam = 0, grow = 0, open = 0.08, flash = 0;
+let focT = 0, fqT = 0.5, foc = 0, fq = 0.5, focI = -1;
+const focS = { x: 0, v: 0 }, fqS = { x: 0.5, v: 0 };
+const gt = { x: 0, y: 0 }, gs = { x: 0, y: 0 };
+const ptr = { x: -999, y: -999, seen: false }, pp = { x: -999, y: -999 }, drag = { x: 0, y: 0 };
+const ppX = { x: -999, v: 0 }, ppY = { x: -999, v: 0 };
+let ptrOnT = 0, ptrOn = 0;
+let dirty = true, started = false, onScreen = true, tick = 0, paused = false, draws = 0;
+let slow = 0, slowN = 0, frozen = false;
+const M = {};                 // the uniforms of the last frame, in CSS pixels, for the X-ray and the checks
+
+// a critically damped spring: it sets off gently, arrives gently and never overshoots
+function spring(s, target, dt, w) {
+  if (reduce) { const moved = s.x !== target || s.v !== 0; s.x = target; s.v = 0; return moved; }
+  for (let left = dt; left > 1e-6; left -= 1 / 120) {
+    const h = Math.min(left, 1 / 120);
+    s.v += (-2 * w * s.v - w * w * (s.x - target)) * h;
+    s.x += s.v * h;
+  }
+  if (Math.abs(s.x - target) < 1e-4 && Math.abs(s.v) < 1e-3) { s.x = target; s.v = 0; return false; }
+  return s.x !== target;
+}
+// the first try: a plain exponential ease, which sets off at full speed the moment the target moves
+function ease(s, target, dt, tau) {
+  if (reduce) { const moved = s.x !== target; s.x = target; s.v = 0; return moved; }
+  const before = s.x;
+  s.x += (target - s.x) * (1 - Math.exp(-dt / tau));
+  s.v = dt > 0 ? (s.x - before) / dt : 0;
+  if (Math.abs(s.x - target) < 1e-4) { s.x = target; s.v = 0; return false; }
+  return true;
+}
+
+function sprite(u, cx, cy, hx, hy, mode, head, r, g, b) {
+  gl.uniform2f(u.uCtr, cx, cy);
+  gl.uniform2f(u.uHalf, hx, hy);
+  gl.uniform1f(u.uMode, mode);
+  gl.uniform1f(u.uHead, head);
+  gl.uniform3f(u.uCol, r, g, b);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function draw() {
+  const W = canvas.width, Hc = canvas.height, d = dprNow;
+  if (!scene || W < 2 || Hc < 2) return;
+  draws++;
+  const gain = hdr ? 1 : 0.5;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb);
+  gl.viewport(0, 0, W, Hc);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);           // light adds up
+
+  let u = P.sprite.u;
+  gl.useProgram(P.sprite.p);
+  gl.uniform2f(u.uRes, W, Hc);
+  gl.uniform1f(u.uT, tw);
+  gl.uniform2f(u.uDim, G.dimA, G.dimB);
+  gl.uniform1f(u.uHot, done ? -1 : beam * 1.03);
+  gl.bindVertexArray(vaoQuad);
+  if (G.land) {
+    // the wall behind the cards catches some of the light, so their shadows have somewhere to fall
+    const sx = (G.lx + G.lw * 0.42) * d, sy = (G.ly + G.lh * 0.5) * d, k = 0.016 * gain * Math.min(1, open * 1.2);
+    const fc = spec(fq).map(v => lerp(0.62, v, foc * 0.8));
+    sprite(u, sx, sy, G.lw * 0.95 * d, G.lh * 0.78 * d, 1, 1, fc[0] * k, fc[1] * k * 1.05, fc[2] * k * 1.1);
+  }
+  const x0 = -60, half = (G.cx - x0) * 0.5, mx = (G.cx + x0) * 0.5;
+  const head = beam * 1.03;
+  sprite(u, mx * d, G.cy * d, half * d, 30 * d, 0, head, 0.018 * gain, 0.026 * gain, 0.036 * gain);       // haze round the beam
+  sprite(u, mx * d, G.cy * d, half * d, 1.5 * d, 0, head, 3.0 * gain, 3.3 * gain, 3.7 * gain);           // the beam
+  const pop = (beam >= 1 ? 1 : 0) * (1 + flash * 2.2);
+  sprite(u, G.cx * d, G.cy * d, G.r * 2.1 * d, G.r * 2.1 * d, 1, 1, 3.8 * gain * pop, 4.1 * gain * pop, 4.6 * gain * pop);   // the full stop
+  sprite(u, G.cx * d, G.cy * d, 44 * d, 13 * d, 1, 1, 0.26 * gain * pop, 0.3 * gain * pop, 0.38 * gain * pop);           // its halo
+
+  const lean = G.narrow ? gs.x * -0.05 : 0;
+  const ax = G.ax + lean;
+  const T = tw + (G.narrow ? gs.y : gs.x) * 0.3;
+  const pOn = G.narrow ? 0 : ptrOn;
+  Object.assign(M, { cx: G.cx, cy: G.cy, ax, len: G.L, fan: G.F, T, open, land: G.land, ldx: G.ldx, fq, foc,
+    px: pp.x, py: pp.y, ptrOn: pOn, R: H.R, push: H.push, soft: H.soft, dragX: drag.x, dragY: drag.y, gather: H.gather });
+  u = P.thread.u;
+  gl.useProgram(P.thread.p);
+  gl.uniform2f(u.uRes, W, Hc);
+  gl.uniform2f(u.uCore, G.cx * d, G.cy * d);
+  gl.uniform2f(u.uAx, Math.cos(ax), Math.sin(ax));
+  gl.uniform1f(u.uLen, G.L * d);
+  gl.uniform1f(u.uFan, G.F * d);
+  gl.uniform1f(u.uT, T);
+  gl.uniform1f(u.uGrow, grow);
+  gl.uniform1f(u.uOpen, open);
+  gl.uniform1f(u.uPx, d);
+  gl.uniform1f(u.uGain, 0.2 * gain);
+  gl.uniform1f(u.uLand, G.land);
+  gl.uniform1f(u.uLandDX, G.ldx * d);
+  gl.uniform1f(u.uFq, fq);
+  gl.uniform1f(u.uFw, 0.17);
+  gl.uniform1f(u.uFoc, foc);
+  gl.uniform1f(u.uFocLo, H.focLo);
+  gl.uniform1f(u.uFocHi, H.focHi);
+  gl.uniform1f(u.uGather, H.gather);
+  gl.uniform2fv(u.uB, bands);
+  gl.uniform2f(u.uPtr, pp.x * d, pp.y * d);
+  gl.uniform1f(u.uPtrOn, pOn);
+  gl.uniform1f(u.uPtrR, H.R * d);
+  gl.uniform1f(u.uPtrPush, H.push * d);
+  gl.uniform1f(u.uPtrSoft, H.soft * d);
+  gl.uniform2f(u.uDrag, drag.x * d, drag.y * d);
+  gl.uniform1f(u.uClock, tw);
+  gl.uniform1f(u.uPulse, reduce ? 0 : 1);
+  gl.bindVertexArray(vaoThread);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEG + 1) * 2, N);
+  gl.disable(gl.BLEND);
+
+  // blur pyramid, going down
+  gl.bindVertexArray(vaoTri);
+  gl.useProgram(P.down.p);
+  gl.uniform1i(P.down.u.uTex, 0);
+  gl.activeTexture(gl.TEXTURE0);
+  let src = scene;
+  for (let k = 0; k < LEVELS; k++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, D[k].fb);
+    gl.viewport(0, 0, D[k].w, D[k].h);
+    gl.bindTexture(gl.TEXTURE_2D, src.tex);
+    gl.uniform2f(P.down.u.uTexel, 1 / src.w, 1 / src.h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    src = D[k];
+  }
+  // and back up, mixing in each level
+  gl.useProgram(P.up.p);
+  gl.uniform1i(P.up.u.uLow, 0);
+  gl.uniform1i(P.up.u.uSame, 1);
+  let low = D[LEVELS - 1];
+  for (let k = LEVELS - 2; k >= 0; k--) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, U[k].fb);
+    gl.viewport(0, 0, U[k].w, U[k].h);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, low.tex);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, D[k].tex);
+    gl.uniform2f(P.up.u.uTexel, 1 / low.w, 1 / low.h);
+    gl.uniform1f(P.up.u.uW, GLOW_OPEN[k]);
+    gl.uniform1f(P.up.u.uWL, k === LEVELS - 2 ? GLOW_OPEN[LEVELS - 1] : 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    low = U[k];
+  }
+
+  // where the glass of each card is this frame, lift included
+  tks.forEach((t, i) => {
+    cardR[i * 4] = t.x * d;
+    cardR[i * 4 + 1] = Hc - (t.y + t.liftShown + t.h) * d;
+    cardR[i * 4 + 2] = t.w * d;
+    cardR[i * 4 + 3] = t.h * d;
+    cardK[i * 4] = 1;
+    cardK[i * 4 + 1] = t.reach;
+    cardK[i * 4 + 2] = t.stub * d;
+    cardK[i * 4 + 3] = t.reach;
+  });
+  u = P.final.u;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, W, Hc);
+  gl.useProgram(P.final.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, U[0].tex);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, U[1].tex);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, U[LEVELS - 2].tex);
+  gl.uniform1i(u.uScene, 0);
+  gl.uniform1i(u.uBloom, 1);
+  gl.uniform1i(u.uMid, 2);
+  gl.uniform1i(u.uWide, 3);
+  gl.uniform1f(u.uClock, tw);
+  gl.uniform3f(u.uHall, HALL[0], HALL[1], HALL[2]);
+  gl.uniform2f(u.uRes, W, Hc);
+  gl.uniform4fv(u.uCard, cardR);
+  gl.uniform4fv(u.uCardK, cardK);
+  gl.uniform1f(u.uRad, 18 * d);
+  gl.uniform1f(u.uPx, d);
+  gl.uniform1f(u.uCardOn, G.land && glassOn ? 1 : 0);
+  gl.uniform1f(u.uExp, 1 / gain);
+  gl.uniform1f(u.uGlow, 0.24);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.activeTexture(gl.TEXTURE0);
+  if (xrayOn) drawXray();
+}
+
+/* ---------- the same curve on the CPU, for the X-ray and the checks (mirrors THREAD_VS line for line) ---------- */
+function threadAt(q, s, withHand = true) {
+  const u = M, cosA = Math.cos(u.ax), sinA = Math.sin(u.ax);
+  const ph = q * 4.8 + u.T * 0.34;
+  const fw = Math.exp(-Math.pow((q - u.fq) / 0.17, 2));
+  const k = clamp(Math.floor(q * 3), 0, 2), lq0 = q * 3 - k;
+  const b0 = bands[k * 2], b1 = bands[k * 2 + 1];
+  const lq = lerp(lq0, 0.5, 0.1 * u.foc * fw);
+  let endOpen = (q - 0.54) * u.fan * u.open;
+  endOpen = lerp(endOpen, (u.fq - 0.54) * u.fan * u.open, u.gather * u.foc * fw);
+  const endY = lerp(endOpen, (lerp(b0, b1, lq) - 0.5) * u.fan * u.open, u.land);
+  const x3 = lerp(u.len * (0.74 + 0.2 * Math.sin(Math.PI * q)), (u.ldx + endY * sinA) / Math.max(cosA, 0.2), u.land);
+  const p1x = x3 * lerp(0.36, 0.3, u.land), p1y = (q - 0.5) * u.fan * 0.05 * u.open;
+  const p2x = x3 * (lerp(0.71, 0.62, u.land) + 0.06 * Math.sin(q * 5.1 + u.T * 0.45));
+  const p2y = endY + (Math.sin(ph) * 0.19 + Math.sin(q * 13 + u.T * 0.21 + 1.3) * 0.024) * u.fan * u.open * lerp(1, 0.7, u.land);
+  const m = 1 - s;
+  const px = 3 * m * m * s * p1x + 3 * m * s * s * p2x + s * s * s * x3;
+  const py = 3 * m * m * s * p1y + 3 * m * s * s * p2y + s * s * s * endY;
+  const dx = 3 * m * m * p1x + 6 * m * s * (p2x - p1x) + 3 * s * s * (x3 - p2x);
+  const dy = 3 * m * m * p1y + 6 * m * s * (p2y - p1y) + 3 * s * s * (endY - p2y);
+  let nx = -dy, ny = dx + 1e-5; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+  let x = u.cx + px * cosA - py * sinA, y = u.cy + px * sinA + py * cosA;
+  let push = 0, dn = 0, near = 0;
+  if (withHand && u.ptrOn > 0) {
+    const nSx = nx * cosA - ny * sinA, nSy = nx * sinA + ny * cosA;
+    const vx = x - u.px, vy = y - u.py;
+    dn = vx * nSx + vy * nSy;
+    near = Math.exp(-(vx * vx + vy * vy) / (u.R * u.R)) * u.ptrOn * smooth(0.06, 0.26, s) * (1 - smooth(0.84, 0.97, s));
+    push = dn / Math.sqrt(dn * dn + u.soft * u.soft) * u.push * near;
+    x += nSx * push + u.dragX * near; y += nSy * push + u.dragY * near;
+  }
+  return { x, y, push, dn, near };
+}
+
+/* ---------- X-ray: the moving parts, drawn over the light ---------- */
+let xc = null;
+function drawXray() {
+  if (!xc) xc = xcan.getContext('2d');
+  if (!xc) return;
+  const d = dprNow;
+  if (xcan.width !== canvas.width || xcan.height !== canvas.height) { xcan.width = canvas.width; xcan.height = canvas.height; }
+  xc.setTransform(1, 0, 0, 1, 0, 0);
+  xc.clearRect(0, 0, xcan.width, xcan.height);
+  xc.setTransform(d, 0, 0, d, 0, 0);
+  xc.font = '500 11px "Mona Sans", system-ui, sans-serif';
+  xc.textBaseline = 'middle';
+  const label = (s, x, y, al = 'left') => { xc.textAlign = al; xc.fillStyle = 'rgba(8,22,26,.8)'; const w = xc.measureText(s).width;
+    xc.fillRect(al === 'left' ? x - 4 : al === 'right' ? x - w - 4 : x - w / 2 - 4, y - 9, w + 8, 18); xc.fillStyle = 'rgba(243,239,229,.92)'; xc.fillText(s, x, y); };
+  // sample threads, a few per band, with the hand's push
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 6; j++) {
+    const q = (k + (j + 0.5) / 6) / 3;
+    xc.beginPath();
+    for (let i = 0; i <= 48; i++) { const p = threadAt(q, i / 48 * Math.min(1, grow)); i ? xc.lineTo(p.x, p.y) : xc.moveTo(p.x, p.y); }
+    xc.strokeStyle = 'rgba(255,255,255,.5)'; xc.lineWidth = 1; xc.stroke();
+  }
+  // the origin
+  xc.beginPath(); xc.arc(G.cx, G.cy, Math.max(6, G.r * 2.4), 0, Math.PI * 2); xc.strokeStyle = '#fff'; xc.lineWidth = 1.2; xc.stroke();
+  label('origin: the ink of the full stop', G.cx + 14, G.cy - 18);
+  if (G.land) {
+    xc.setLineDash([4, 4]);
+    tks.forEach((t, i) => {
+      const y = t.y + t.liftShown;
+      xc.strokeStyle = 'rgba(255,255,255,.6)'; xc.lineWidth = 1;
+      xc.beginPath(); xc.roundRect ? xc.roundRect(t.x, y, t.w, t.h, 18) : xc.rect(t.x, y, t.w, t.h); xc.stroke();
+      const sx = t.x + t.w - t.stub;
+      xc.beginPath(); xc.moveTo(sx, y + 6); xc.lineTo(sx, y + t.h - 6); xc.strokeStyle = 'rgba(255,255,255,.35)'; xc.stroke();
+    });
+    xc.setLineDash([]);
+    tks.forEach((t, i) => {
+      const y0 = G.ly + t.b0 * G.lh, y1 = G.ly + t.b1 * G.lh;
+      xc.strokeStyle = t.e1; xc.lineWidth = 3;
+      xc.beginPath(); xc.moveTo(t.x - 8, y0); xc.lineTo(t.x - 8, y1); xc.stroke();
+      label('band ' + (i + 1) + ' lands here', t.x - 16, (y0 + y1) / 2, 'right');
+    });
+    const t0 = tks[0];
+    label('glass light fades out at the perforation', t0.x + t0.w - t0.stub, t0.y + t0.liftShown - 12, 'center');
+  }
+  if (ptr.seen && M.ptrOn > 0.02) {
+    xc.globalAlpha = Math.min(1, M.ptrOn);
+    xc.setLineDash([3, 4]);
+    xc.beginPath(); xc.arc(M.px, M.py, M.R, 0, Math.PI * 2); xc.strokeStyle = 'rgba(255,255,255,.45)'; xc.lineWidth = 1; xc.stroke();
+    xc.setLineDash([]);
+    xc.beginPath(); xc.arc(M.px, M.py, M.soft, 0, Math.PI * 2); xc.strokeStyle = 'rgba(255,255,255,.7)'; xc.stroke();
+    xc.beginPath(); xc.moveTo(ptr.x, ptr.y); xc.lineTo(M.px, M.py); xc.strokeStyle = '#fff'; xc.stroke();
+    xc.beginPath(); xc.arc(ptr.x, ptr.y, 4, 0, Math.PI * 2); xc.stroke();
+    xc.beginPath(); xc.arc(M.px, M.py, 3, 0, Math.PI * 2); xc.fillStyle = '#fff'; xc.fill();
+    label('hand: push ' + H.push + ' px, soft core ' + H.soft + ' px, ' + (H.follow === 'spring' ? 'spring ω ' + H.w : 'ease ' + H.tau + ' s'), M.px, M.py + M.R + 14, 'center');
+    xc.globalAlpha = 1;
+  }
+}
+function clearXray() { if (xc) { xc.setTransform(1, 0, 0, 1, 0, 0); xc.clearRect(0, 0, xcan.width, xcan.height); } }
+
+/* ---------- the clock ---------- */
+function finishArrival() {
+  done = true; beam = 1; grow = 1.14; open = 1; flash = 0;
+  tks.forEach(t => { t.on = true; t.reach = 1; });
+  dirty = true;
+}
+function replay() {
+  if (reduce || !glOk) { finishArrival(); return; }
+  tA = 0; done = false; beam = 0; grow = 0; open = 0.08; flash = 0;
+  tks.forEach(t => { t.on = false; t.reach = 0; });
+  dirty = true;
+}
+
+function step(dt) {
+  if (tA >= 0 && !done) {
+    tA += dt;
+    beam = easeInOut(sat((tA - 0.15) / 1.2));             // the beam writes in under the headline
+    if (tA > 1.4) {
+      const k = tA - 1.4;
+      grow = 1.14 * easeOut3(sat(k / 2.2));                // the threads grow out of the full stop
+      open = 0.08 + 0.92 * easeOut5(sat(k / 2.7));         // and the fan opens
+      flash = Math.exp(-k / 0.35);
+    }
+    for (const t of tks) {
+      if (!t.on && tA > t.at) t.on = true;
+      if (t.on) t.reach = easeOut3(sat((tA - t.at) / 1.05));   // the light runs in under the glass
+    }
+    if (tA > 4.25) finishArrival();
+  }
+
+  let settling = false;
+  // the light leans slowly towards the pointer across the page
+  const ox = gs.x, oy = gs.y, kg = 1 - Math.exp(-dt / 0.7);
+  gs.x += (gt.x - gs.x) * kg; gs.y += (gt.y - gs.y) * kg;
+  // the hand in the beam: the threads catch up with it on a soft spring (or, first try, a plain ease)
+  const opo = ptrOn;
+  if (ptr.seen) {
+    if (H.follow === 'spring') { if (spring(ppX, ptr.x, dt, H.w)) settling = true; if (spring(ppY, ptr.y, dt, H.w)) settling = true; }
+    else { if (ease(ppX, ptr.x, dt, H.tau)) settling = true; if (ease(ppY, ptr.y, dt, H.tau)) settling = true; }
+    pp.x = ppX.x; pp.y = ppY.x;
+  }
+  // carried a little the way it moves, and drifting back once it stops
+  const pvx = ptr.seen && H.drag ? ppX.v : 0, pvy = ptr.seen && H.drag ? ppY.v : 0;
+  const kd = 1 - Math.exp(-dt / 0.45);
+  drag.x += (clamp(pvx * 0.05, -20, 20) * ptrOn - drag.x) * kd;
+  drag.y += (clamp(pvy * 0.05, -20, 20) * ptrOn - drag.y) * kd;
+  if (Math.abs(drag.x) + Math.abs(drag.y) < 0.02) { drag.x = 0; drag.y = 0; } else settling = true;
+  ptrOn += (ptrOnT - ptrOn) * (1 - Math.exp(-dt / 0.6));
+  if (Math.abs(ptrOnT - ptrOn) < 1e-3) ptrOn = ptrOnT;
+  const moving = Math.abs(gs.x - ox) + Math.abs(gs.y - oy) > 2e-4 || ptrOn !== opo;
+
+  // a card you look at rises off the wall a little, and settles back just as softly
+  for (const t of tks) {
+    if (H.follow === 'spring' ? spring(t.ls, t.liftT, dt, H.liftW) : ease(t.ls, t.liftT, dt, H.liftTau)) settling = true;
+    const v = Math.abs(t.ls.x) < 0.01 ? 0 : t.ls.x;
+    if (v !== t.liftShown) { t.liftShown = v; t.el.style.transform = v ? 'translate3d(0,' + v.toFixed(2) + 'px,0)' : ''; }
+  }
+
+  if (!reduce && tA >= 0 && !frozen) tw += dt;
+  // the light swings over to the card you look at and eases in, rather than snapping across
+  if (H.follow === 'spring') { if (spring(focS, focT, dt, H.focusW)) settling = true; if (spring(fqS, fqT, dt, H.focusW)) settling = true; }
+  else { if (ease(focS, focT, dt, H.focusTau)) settling = true; if (ease(fqS, fqT, dt, H.focusTau)) settling = true; }
+  foc = clamp(focS.x, 0, 1); fq = fqS.x;
+  return moving || settling;
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = clamp((now - last) / 1000, 0, 0.05);
+  last = now;
+  if (paused) return;
+  const active = step(raw * timeScale);
+  if (!glOk || !onScreen) return;
+  const need = !reduce || dirty || active || (tA >= 0 && !done);
+  if (!need) return;
+  // at rest the threads only drift, so every other frame is enough
+  const calm = done && !dirty && !active && !xrayOn;
+  if (calm && (++tick & 1)) return;
+  draw(); dirty = false;
+  // a slow machine gets a lighter canvas, once
+  if (done && !document.hidden && dprCap > 1.1) {
+    slow += raw; slowN++;
+    if (slowN >= 150) { if (slow / slowN > 0.031) { dprCap = Math.max(1, dprNow * 0.72); fit(); } slow = 0; slowN = 0; }
+  }
+}
+
+function fit() {
+  const r = page.getBoundingClientRect();
+  const w = Math.round(r.width), h = Math.round(r.height);
+  if (w < 2 || h < 2) return;
+  let d = Math.min(window.devicePixelRatio || 1, dprCap);
+  if (w * h * d * d > PIXEL_CAP) d = Math.sqrt(PIXEL_CAP / (w * h));
+  const bw = Math.max(2, Math.round(w * d)), bh = Math.max(2, Math.round(h * d));
+  let changed = false;
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw; canvas.height = bh; dprNow = bw / w;
+    if (glOk) alloc(bw, bh);
+    changed = true;
+  }
+  if (measure()) changed = true;
+  if (changed) { dirty = true; if (glOk && onScreen) { draw(); dirty = false; } }
+}
+
+/* ---------- the one thing to do: look at a card ---------- */
+function setFocus(i) {
+  focI = i;
+  focT = i >= 0 ? 1 : 0;
+  if (i >= 0) fqT = tks[i].qc;
+  tks.forEach(t => { const on = t.i === i; t.el.classList.toggle('is-focus', on); t.liftT = on ? H.lift : 0; });
+  list.classList.toggle('has-focus', i >= 0);
+  dirty = true;
+}
+function keyboardTicket() {
+  const a = document.activeElement;
+  const t = tks.find(x => x.btn === a);
+  return t && a.matches(':focus-visible') ? t.i : -1;
+}
+tks.forEach(t => {
+  t.el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') setFocus(t.i); });
+  t.btn.addEventListener('focus', () => setFocus(t.i));
+  t.btn.addEventListener('blur', () => setTimeout(() => { if (!list.matches(':hover')) setFocus(keyboardTicket()); }, 0));
+});
+list.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') setFocus(keyboardTicket()); });
+// a soft sheen on the glass follows the pointer (the CSS lets it glide after it)
+list.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' || !(e.target instanceof Element)) return;
+  const li = e.target.closest('.tk');
+  if (!li) return;
+  const r = li.getBoundingClientRect();
+  li.style.setProperty('--mx', (e.clientX - r.left).toFixed(0) + 'px');
+  li.style.setProperty('--my', (e.clientY - r.top).toFixed(0) + 'px');
+}, { passive: true });
+list.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const i = tks.findIndex(t => t.btn === document.activeElement);
+  if (i < 0) return;
+  let j;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') j = Math.min(tks.length - 1, i + 1);
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') j = Math.max(0, i - 1);
+  else if (e.key === 'Home') j = 0;
+  else if (e.key === 'End') j = tks.length - 1;
+  else return;
+  e.preventDefault();
+  tks[j].btn.focus();
+});
+function handAt(x, y) {
+  ptr.x = x; ptr.y = y;
+  const w = Math.max(2, G.W), h = Math.max(2, G.H);
+  gt.x = clamp((x / w) * 2 - 1, -1, 1); gt.y = clamp((y / h) * 2 - 1, -1, 1);
+  if (!ptr.seen) { ppX.x = pp.x = x; ppY.x = pp.y = y; ppX.v = ppY.v = 0; ptr.seen = true; }
+  ptrOnT = 1;
+}
+window.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const r = page.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return;
+  handAt(e.clientX - r.left, e.clientY - r.top);
+}, { passive: true });
+document.addEventListener('pointerout', e => { if (!e.relatedTarget) ptrOnT = 0; });
+window.addEventListener('blur', () => { ptrOnT = 0; });
+
+/* ---------- the teaching controls ---------- */
+const note = $('note');
+const NOTES = {
+  replay: 'The beam writes in under the headline, the threads grow out of the full stop, and each card takes its third of the light.',
+  slow: 'A quarter speed. Watch the threads catch up with your hand: they set off slowly and arrive without overshooting.',
+  xray: 'The cards as the shader sees them, the band each third of the fan lands on, sample threads, and the hand with its push and soft core.',
+  glass: 'The first try (v1): the light stops at the card edge. "I don\'t like how it ends abruptly," Sam said. Now it carries on under the glass to the price.',
+  glassOn: 'The light runs on under the frosted glass and fades out at the perforation before the price.',
+  stiff: 'The first try (v3): a hard 4 px parting line, a 30 px push and an ease that sets off at full speed. "It feels a little bit too stiff," Sam said.',
+  calm: 'Approved (v4): a 34 px soft core, a 17 px push, a little drag and springs that start slowly and never overshoot.'
+};
+const press = (b, on) => b.setAttribute('aria-pressed', on ? 'true' : 'false');
+$('b-replay').addEventListener('click', () => { replay(); note.textContent = NOTES.replay; });
+$('b-slow').addEventListener('click', e => { timeScale = timeScale === 1 ? 0.25 : 1; press(e.currentTarget, timeScale !== 1); note.textContent = timeScale !== 1 ? NOTES.slow : NOTES.calm; });
+$('b-xray').addEventListener('click', e => { xrayOn = !xrayOn; root.classList.toggle('xray', xrayOn); press(e.currentTarget, xrayOn); if (xrayOn) { note.textContent = NOTES.xray; dirty = true; if (glOk) draw(); } else setTimeout(() => { if (!xrayOn) clearXray(); }, 450); });
+$('b-glass').addEventListener('click', e => { glassOn = !glassOn; press(e.currentTarget, !glassOn); note.textContent = glassOn ? NOTES.glassOn : NOTES.glass; dirty = true; });
+function setStiff(on) {
+  H = on ? STIFF : CALM;
+  root.classList.toggle('stiff', on);
+  press($('b-stiff'), on);
+  tks.forEach(t => { if (t.liftT) t.liftT = H.lift; });
+  note.textContent = on ? NOTES.stiff : NOTES.calm;
+  dirty = true;
+}
+$('b-stiff').addEventListener('click', () => setStiff(H !== STIFF));
+
+const onMotion = () => { reduce = reduceMQ.matches; if (reduce && started) finishArrival(); dirty = true; };
+if (reduceMQ.addEventListener) reduceMQ.addEventListener('change', onMotion); else if (reduceMQ.addListener) reduceMQ.addListener(onMotion);
+
+/* ---------- boot ---------- */
+try { glOk = initGL(); } catch (e) { glOk = false; if (window.console) console.info('Light Strings: no WebGL2, showing the still.', e); }
+if (glOk) root.classList.add('gl');
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glOk = false; root.classList.remove('gl'); });
+canvas.addEventListener('webglcontextrestored', () => {
+  try { scene = null; D = []; U = []; glOk = initGL(); } catch (e) { glOk = false; }
+  if (glOk) { root.classList.add('gl'); canvas.width = 0; fit(); }
+});
+
+function start() {
+  if (started) return;
+  started = true;
+  fontsIn = true;
+  dot.key = '';
+  fit();
+  if (reduce || !glOk) { finishArrival(); fit(); if (glOk) { draw(); dirty = false; } return; }
+  tA = 0;
+  last = performance.now();
+}
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); ro.observe(page); ro.observe(line); ro.observe(list); }
+window.addEventListener('resize', fit);
+window.addEventListener('pageshow', fit);
+document.addEventListener('visibilitychange', () => { last = performance.now(); fit(); });
+[300, 1000, 2400].forEach(ms => setTimeout(fit, ms));
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) dirty = true; }).observe(page);
+
+fit();
+requestAnimationFrame(frame);
+let fontWait = null;
+try { fontWait = Promise.all([document.fonts.load('100 80px "M PLUS 1"'), document.fonts.load('400 16px "Mona Sans"')]); } catch (e) { fontWait = null; }
+if (fontWait) fontWait.then(start, start);
+setTimeout(start, 1200);
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { dot.key = ''; fit(); });
+// if frames never come (a hidden tab), still end up on the finished picture
+setTimeout(() => { if (!done) { start(); finishArrival(); fit(); } }, 6200);
+
+/* ---------- the transfer test's hook: the same four answers any page built from the skill gives ---------- */
+window.__light = {
+  get ready() { return started && done; },
+  origin() { const p = page.getBoundingClientRect(); return { x: p.left + G.cx, y: p.top + G.cy }; },
+  cards() { return tks.map(t => { const r = t.card.getBoundingClientRect(), s = t.stubEl.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, priceLeft: s.left }; }); },
+  hand() { if (!ptr.seen || ptrOn < 0.01 || G.narrow) return null; const p = page.getBoundingClientRect(); return { x: p.left + pp.x, y: p.top + pp.y }; }
+};
+
+/* ---------- a handle for demo/check.mjs: step the clock by hand and measure the light ---------- */
+window.__demo = {
+  get ready() { return started && done && glOk; },
+  get gl() { return glOk; },
+  get draws() { return draws; },
+  pause(on) { paused = !!on; last = performance.now(); },
+  freeze(on) { frozen = !!on; },
+  advance(seconds, fps = 60) { const n = Math.max(1, Math.round(seconds * fps)); for (let i = 0; i < n; i++) step(1 / fps); fit(); draw(); },
+  run(seconds, fps = 60) { const n = Math.max(1, Math.round(seconds * fps)); for (let i = 0; i < n; i++) step(1 / fps); },
+  hand(x, y) { handAt(x, y); },
+  handOff() { ptrOnT = 0; },
+  handNow() { ptrOn = ptrOnT; },
+  focus(i) { setFocus(i); },
+  stiff(on) { setStiff(!!on); },
+  glass(on) { glassOn = !!on; press($('b-glass'), !glassOn); dirty = true; },
+  replay,
+  state() {
+    return { origin: { x: G.cx, y: G.cy }, narrow: G.narrow, land: G.land, foc, fq, ptrOn, pp: { x: pp.x, y: pp.y }, ptr: { x: ptr.x, y: ptr.y },
+      cards: tks.map(t => ({ x: t.x, y: t.y + t.liftShown, w: t.w, h: t.h, stub: t.stub, lift: t.liftShown, band: [G.ly + t.b0 * G.lh, G.ly + t.b1 * G.lh] })),
+      hand: { R: H.R, push: H.push, soft: H.soft, follow: H.follow } };
+  },
+  thread(q, s, withHand = true) { return threadAt(q, s, withHand); },
+  // the RGBA bytes of a CSS-pixel rectangle of a fresh frame, bottom row first
+  pixels(x, y, w, h) {
+    if (!glOk) return null;
+    draw();
+    const d = dprNow, px = Math.round(x * d), py = Math.round(canvas.height - (y + h) * d), pw = Math.max(1, Math.round(w * d)), ph = Math.max(1, Math.round(h * d));
+    const buf = new Uint8Array(pw * ph * 4);
+    gl.readPixels(px, py, pw, ph, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    return Array.from(buf);
+  },
+  // mean colour of a CSS-pixel rectangle of what was just drawn (read in the same task, so no preserveDrawingBuffer)
+  mean(x, y, w, h) {
+    if (!glOk) return null;
+    draw();
+    const d = dprNow, px = Math.round(x * d), py = Math.round(canvas.height - (y + h) * d), pw = Math.max(1, Math.round(w * d)), ph = Math.max(1, Math.round(h * d));
+    const buf = new Uint8Array(pw * ph * 4);
+    gl.readPixels(px, py, pw, ph, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    let r = 0, g = 0, b = 0; const n = pw * ph;
+    for (let i = 0; i < buf.length; i += 4) { r += buf[i]; g += buf[i + 1]; b += buf[i + 2]; }
+    return [r / n, g / n, b / n];
+  }
+};
+})();
+</script>
+</body>
+</html>

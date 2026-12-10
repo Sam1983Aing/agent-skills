@@ -1,0 +1,4 @@
+interface:
+  display_name: "Light Strings"
+  short_description: "Light threads that land on cards and part around the cursor"
+  default_prompt: "Use $light-strings to make a fan of light leave my headline's full stop and land on the three pricing cards, one band of the spectrum each."
